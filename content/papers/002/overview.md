@@ -1,6 +1,6 @@
 # Paper 002 · Exact correlation fibers and optimal certificates for projected Gold lifts
 
-**Open research draft v0.16 · 15 December 2026**
+**Open research draft v0.17 · 15 December 2026**
 
 ## What is the question?
 

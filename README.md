@@ -1,10 +1,9 @@
-# hackingmath.ai
+# hackingmath.ai · v0.17
 
-Human-directed, ChatGPT-assisted mathematical research, initiated and edited by Jeffrey Hoffmann. This repository is prepared for open research drafts seeking independent review; it is not a peer-reviewed journal. See `docs/index.html` for the finished website and `content/` for editable material.
+Human-directed, ChatGPT-assisted mathematics, initiated and edited by Jeffrey Hoffmann. Papers 001 and 002 are open research drafts seeking independent review. General proofs and historical originality remain unresolved; exact finite certificates cover the stated ranges.
 
-- Paper 001: Scalar switching of the Gold cube
-- Paper 002: Exact correlation fibers and optimal certificates for projected Gold lifts
+## Build
 
-Both papers include mathematical proofs in draft form and computational reproducibility materials. The site documents limitations, dependency relationships, AI assistance, and prior literature. Historical originality and external validation are unresolved.
+`content/papers/*/manuscript.md` is the canonical source (Markdown with LaTeX notation). `python typeset.py` regenerates standalone TeX and PDFs (Pandoc, XeLaTeX, DejaVu Serif and DejaVu Math TeX Gyre). `python build.py` builds the website into `dist/`. `python check_links.py` validates local links. Run `python prepare_launch.py --github-user jeffrey-hoffmann-jr --linkedin https://www.linkedin.com/in/jeffreyhoffmannjr/ --publish-ready` to build and copy to GitHub Pages `docs/` with CNAME. The v0.16 archives are immutable snapshots. The included `docs/` is already built; rebuilding is optional if deploying those files exactly.
 
-See `DEPLOYMENT.md` for GitHub Pages / Namecheap setup and `LICENSES.md` for licensing. Reviewers can use GitHub Issues and the mathematical-review template once the repository is published.
+Public review is through GitHub Issues. See LICENSES.md, DEPLOYMENT.md, and content/METHODOLOGY.md. No DNS or GitHub configuration changes are required for an already operating Pages deployment.

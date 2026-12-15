@@ -1,11 +1,18 @@
 # Revision history
 
-## v0.16 — 15 December 2026 (launch staging)
+## v0.17 — 15 December 2026 (prepared update)
+
+- LaTeX equation typesetting and regenerated PDF/MathML from a common manuscript source; no theorem changes intended.
+- Added learning pages and exact browser-based finite examples, stable theorem anchors, contents navigation, BibTeX, citation metadata, sitemap and versioned downloads.
+- Revised public-facing language; retained v0.16 download paths and the open-draft status.
+- The v0.17 package is prepared for deployment; live production checks are separate.
+
+## v0.16 — 15 December 2026 (initial public launch)
 
 - Added the approved human project identity, Jeffrey Hoffmann, and AI contribution statement to the manuscripts.
 - Added CC BY 4.0 for original research and site text and MIT for original code.
 - No mathematical claims, computational results or proof arguments changed.
-- Personal GitHub and LinkedIn links configured in the launch build. Public repository, review channel and domain deployment remain unverified until deployment.
+- Personal GitHub and LinkedIn links configured in the launch build. The root website was accessible publicly over HTTPS. New issue submission was not tested without authentication.
 
 ## v0.15 — 15 December 2026 (prepublication review edition)
 

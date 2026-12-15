@@ -1,0 +1,34 @@
+Z3 4.13.3.0 ; unbounded integer dimensions n>=7
+high_direct_unexpected unsat 0.054s
+high_product_unexpected unsat 0.233s
+high_product_missing unsat 0.037s
+low46_H_direct_unexpected unsat 0.003s
+low46_H_product_unexpected unsat 0.006s
+low46_A_direct_unexpected unsat 0.013s
+low46_A_product_unexpected unsat 0.014s
+low46_A_product_missing unsat 0.006s
+low46_B_direct_unexpected unsat 0.002s
+low46_B_product_unexpected unsat 0.005s
+low46_C_direct_unexpected unsat 0.029s
+low46_C_product_unexpected unsat 0.042s
+low46_E_direct_unexpected unsat 0.004s
+low46_E_product_unexpected unsat 0.009s
+low21_H_direct_unexpected unsat 0.002s
+low21_H_product_unexpected unsat 0.003s
+low21_C_direct_unexpected unsat 0.011s
+low21_C_product_unexpected unsat 0.022s
+low21_C_product_missing unsat 0.010s
+low21_E_direct_unexpected unsat 0.004s
+low21_E_product_unexpected unsat 0.015s
+projected_single_vs_pair unsat 0.005s
+projected_single_vs_two_pairs unsat 0.014s
+projected_negative_pair_vs_positive_pair unsat 0.008s
+projected_negative_single_vs_positive_pair unsat 0.004s
+projected_negative_pair_nonzero unsat 0.003s
+SUMMARY 26 queries; 26 unsat; 0 sat; 0 unknown
+control_high_9_0 sat 0.006s
+control_high_8_1 sat 0.004s
+control_high_1000000_1 sat 0.007s
+control_wrap sat 0.002s
+POSITIVE CONTROLS 4 sat
+CONCRETE CARRY CHECKS 48672 passed

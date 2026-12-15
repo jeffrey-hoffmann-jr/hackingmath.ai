@@ -1,0 +1,8 @@
+#switch-demo cube Maximum differential count: 2. APN in this finite field. Witness: a=1, b=1.
+#switch-demo switch Maximum differential count: 2. APN in this finite field. Witness: a=1, b=0.
+#switch-demo bad Maximum differential count: 4. Not APN in this finite field. Witness: a=8, b=13.
+#correlation-demo singular u=(8,0), v=(67,0); B(a,b)=1. Exact signed sums: P₀ = 8192; P₁ = 8192 (out of 8192 terms each).
+#correlation-demo balanced u=(1,0), v=(2,0); B(a,b)=6. Exact signed sums: P₀ = 0; P₁ = 0 (out of 8192 terms each).
+#correlation-demo witness u=(2,0), v=(8,0); B(a,b)=35. Exact signed sums: P₀ = 0; P₁ = 0 (out of 8192 terms each).
+#correlation-demo six Six x-points (y=0): 1, 18, 19, 2, 40, 42. XOR parity: P₀ = 0; P₁ = 1.
+All seven scripted demo outcomes passed.
