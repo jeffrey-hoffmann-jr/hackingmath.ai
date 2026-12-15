@@ -53,7 +53,10 @@ content_page('audit/index.html','AUDIT.md','Mathematical audit')
 content_page('reproduce/index.html','reproduce/README.md','Reproduce')
 page='review/index.html'; body=md((src/'REVIEW_GUIDE.md').read_text())
 if cfg['review_url']:
- body+=f'<h2>Send a report</h2><p><a href="{escape(cfg["review_url"],quote=True)}/new?template=mathematical-review.md">Submit a mathematical review →</a> · <a href="{escape(cfg["review_url"],quote=True)}">View public reviews</a></p><p class="small">Reviews are public GitHub issues. The links require the repository to be created and Issues enabled.</p>'
+ # Keep the archived review guide intact while showing current submission instructions.
+ body=body.replace('The planned channel is public GitHub Issues; an account is required to post.', 'Sign in to GitHub to submit a public review.')
+ body=body.replace(' The link must be configured and tested before launch.', '')
+ body+=f'<h2>Send a report</h2><p><a href="{escape(cfg["review_url"],quote=True)}/new?template=mathematical-review.md">Submit a mathematical review →</a> · <a href="{escape(cfg["review_url"],quote=True)}">View public reviews</a></p><p class="small">Anyone can read reports on GitHub. You can also download the template to draft your report offline.</p>'
 else:
  body+='<h2>Send a report</h2><p class="notice">Preview only: the submission channel is not connected. Download the review template to prepare a report; no information is sent from this page.</p>'
 body+=f'<p><a href="{rel("downloads/review-template.txt",page)}" download>Download review template</a></p>'
