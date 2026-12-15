@@ -1,0 +1,14 @@
+Python 3.13.5 ; exact carryless arithmetic; no generator imports
+n= 7 k= 1 | scalar planes=  21 rank2= 14 cubic nullity=0 | lift rank2= 64 cubic nullity=1 probes= 65 fiber bits=28 checks=  910
+n= 8 k= 1 | scalar planes=  37 rank2= 20 cubic nullity=0 | lift rank2= 89 cubic nullity=1 probes= 90 fiber bits=32 checks= 1440
+n= 8 k= 2 | scalar planes=  45 rank2= 20 cubic nullity=0 | lift rank2= 89 cubic nullity=1 probes= 90 fiber bits=32 checks= 1440
+n= 8 k= 4 | scalar planes=  45 rank2= 20 cubic nullity=0 | lift rank2= 89 cubic nullity=1 probes= 90 fiber bits=32 checks= 1440
+n= 9 k= 1 | scalar planes=  85 rank2= 27 cubic nullity=0 | lift rank2=118 cubic nullity=1 probes=119 fiber bits=36 checks= 2142
+n=10 k= 1 | scalar planes= 181 rank2= 35 cubic nullity=0 | lift rank2=151 cubic nullity=1 probes=152 fiber bits=40 checks= 3040
+n=10 k= 2 | scalar planes= 165 rank2= 35 cubic nullity=0 | lift rank2=151 cubic nullity=1 probes=152 fiber bits=40 checks= 3040
+n=10 k= 3 | scalar planes= 165 rank2= 35 cubic nullity=0 | lift rank2=151 cubic nullity=1 probes=152 fiber bits=40 checks= 3040
+n=11 k= 1 | scalar planes= 341 rank2= 44 cubic nullity=0 | lift rank2=188 cubic nullity=1 probes=189 fiber bits=44 checks= 4158
+n=12 k= 1 | scalar planes= 661 rank2= 54 cubic nullity=0 | lift rank2=229 cubic nullity=1 probes=230 fiber bits=48 checks= 5520
+n=12 k= 2 | scalar planes= 693 rank2= 54 cubic nullity=0 | lift rank2=229 cubic nullity=1 probes=230 fiber bits=48 checks= 5520
+n=12 k= 3 | scalar planes= 693 rank2= 54 cubic nullity=0 | lift rank2=229 cubic nullity=1 probes=230 fiber bits=48 checks= 5520
+PASS: 12 projection cases; 37210 direct reference and packed-kernel parity check pairs; both finite classifications verified.

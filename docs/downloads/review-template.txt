@@ -1,0 +1,7 @@
+Paper number and version:
+Theorem/section/equation:
+Category:
+Precise claim:
+Reasoning or reproducible example:
+Suggested correction:
+Attribution preference:

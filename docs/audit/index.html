@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Open AI-assisted mathematical research and reproducibility."><title>Mathematical audit | hackingmath.ai</title><link rel="stylesheet" href="../assets/site.css"></head><body><a class="skip" href="#main">Skip to content</a><div class="shell"><header><a class="brand" href="../index.html">hackingmath.ai</a><nav aria-label="Main"><a href="../index.html">Papers</a><a href="../methodology/index.html">Methodology</a><a href="../review/index.html">Review</a><a href="../about/index.html">About</a></nav></header><main id="main" class="reading"><h1 id="experiment-033-release-audit-and-dependency-ledger">Experiment 033 — Release audit and dependency ledger</h1>
+<p>15 December 2026 · v0.15. Internal AI-assisted adversarial audit, not peer review.</p>
+<h2 id="scope-and-outcome">Scope and outcome</h2>
+<p>Reopened the two v0.14 manuscripts and examined their actual arguments. Preserved the core claims and made the dependency of the universal results explicit. No counterexample or fatal proof error was identified in this limited audit. This is not a guarantee of correctness. Narrowed the main equivalence discussion to proved upper bounds and previously known switched representatives; the separate geometric separation argument is not required for either public manuscript and is not included as a new claim. The finite theorem in paper 001 is now justified independently of its universal polynomial argument, not simply by agreement with expected values.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Target</th>
+<th>Adversarial check</th>
+<th>Result / limitation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Scalar switching criterion</td>
+<td>Reduce derivative collisions to nonzero four-point differences; verify iff and arbitrary degree</td>
+<td>Matches established switching criterion</td>
+</tr>
+<tr class="even">
+<td>Trace representation</td>
+<td>Check disjoint exponent orbits, midpoint subfield kernel, dimension count</td>
+<td>Hand audit; no discrepancy identified</td>
+</tr>
+<tr class="odd">
+<td>Coefficient isolation</td>
+<td>Inspect cyclic carries including n=7,8; rerun unbounded QF_LIA SMT queries and separate modular exponent matching</td>
+<td>26 UNSAT, 4 SAT controls; 48,672 concrete carry checks; 1,161 independent target checks across 62 dimensions. Encodings and mathematical exhaustiveness remain review targets</td>
+</tr>
+<tr class="even">
+<td>Higher-degree exclusion</td>
+<td>Check alternating cubic contractions, gap-three support and no-triangle logic</td>
+<td>No flaw found; finite cubic prolongation independently zero in 12 cases</td>
+</tr>
+<tr class="odd">
+<td>Lift compatibility</td>
+<td>Evaluate actual reference and packed generators on affine information sets</td>
+<td>37,210 paired checks; all passed</td>
+</tr>
+<tr class="even">
+<td>Joint image and linear map</td>
+<td>Review elimination using H0(z)=z²+kz; justify component integrability of alternating binary forms; compare exponent pairs</td>
+<td>No discrepancy identified; finite rank bypasses lemma</td>
+</tr>
+<tr class="odd">
+<td>Cubic prolongation and optimality</td>
+<td>Check alternating contractions, degree-four contradiction, independent saturated constraints, quadratic impostor</td>
+<td>Finite cubic nullity one, augmented rank R+1, and zero probe independently verified in every tested case</td>
+</tr>
+<tr class="even">
+<td>Prior literature</td>
+<td>Verify titles/identifiers and selected passages; add modern switching and flat-count context</td>
+<td>Bibliographic audit in REFERENCES.md; not exhaustive, some inaccessible records</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dependencies">Dependencies</h2>
+<p>001 general: established switching criterion → quadratic trace representation → cyclic coefficient isolation → quadratic polar classification (Q) → cubic prolongation zero → unrestricted switching classification. Counting and minimum full-direction tests follow from this.</p>
+<p>002 general: Q + explicit compatible family → saturated wedge annihilator → cubic prolongation dimension one → complete signed fiber → matching upper and lower certificate bounds. The optional all-saturated variant uses the extra constant-coefficient obstruction. The main result does not depend on that variant or on general APN equivalence-class separation.</p>
+<p>Finite fallback: for every n=7–12, field and cube cosets checked → singular wedges and scalar polar independence and cubic rank checked (001) → independent direct saturation, known compatible functions, wedge rank, cubic rank and augmented sign rank checked (002). These finite arguments do not assume Q. They do not establish the general theorem.</p>
+<h2 id="executed-evidence">Executed evidence</h2>
+<ul>
+<li>Fresh deterministic generation: 12 cases, 3,132 singular planes, 24,677 candidate probes, 37,210 affine reference checks; all assertions passed.</li>
+<li>New finite verifier: independent carryless multiplication and low-pivot elimination, no generator imports; recomputed 12 scalar switching classifications and verified 12 projected certificates; 37,210 paired direct reference and packed-kernel checks passed. It reads generated certificates, so it is a verification implementation, not an independent discovery by a different researcher.</li>
+<li>Direct modular coefficient audit: 62 dimensions, 1,161 targets, all passed.</li>
+<li>SMT rerun: Z3 4.13.3, all 26 encoded counterexample queries UNSAT, four positive controls SAT. Solver proof objects not produced or checked. Full proof-assistant certification remains outstanding.</li>
+</ul>
+<p>The finite verifier and generator ran with Python 3.13.5. Runtime and precise solver timings are not claims of efficiency. Ordinary Python (not -O) is required for assertions. See reproduce/README.md.</p>
+<h2 id="release-decision">Release decision</h2>
+<p>The two manuscripts can be shared as open, versioned review drafts, not as validated new theorems. The owner approved the human project identity and licenses for v0.16; a functioning feedback route still needs configuration and testing. Public posting and independent review have not yet occurred. Keep claims of originality provisional. The site should expose the manuscripts directly as papers 001 and 002, with shared methodology and review guidance; no project-level directory. Older experimental records are preserved outside the release package and should not be mistaken for the current statements.</p>
+<h2 id="rendering-audit">Rendering audit</h2>
+<p>The initial PDF conversion exposed a presentation defect: literal angle brackets and asterisks in plain-text formulas could be interpreted as HTML or emphasis, dropping mathematical notation. The Markdown source was corrected to protect these tokens; the document AST was checked for unintended raw HTML and emphasis, then both PDFs were regenerated and visually inspected. This was a document-rendering defect, not a mathematical counterexample. The supplied Markdown/PDF versions are the corrected ones. Some detailed formulas retain explicit plain-text notation for faithful review; a fully typeset journal version may be prepared after external feedback.</p>
+</main><footer><span>hackingmath.ai · Open research drafts</span><span><a href="../originality/index.html">Prior art</a> · <a href="../licenses/index.html">Licensing</a> · <a href="../versions/index.html">Versions</a></span></footer></div></body></html>

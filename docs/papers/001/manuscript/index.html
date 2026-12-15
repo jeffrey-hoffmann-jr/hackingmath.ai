@@ -1,0 +1,163 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Open AI-assisted mathematical research and reproducibility."><title>Scalar switching of the Gold cube — manuscript | hackingmath.ai</title><link rel="stylesheet" href="../../../assets/site.css"></head><body><a class="skip" href="#main">Skip to content</a><div class="shell"><header><a class="brand" href="../../../index.html">hackingmath.ai</a><nav aria-label="Main"><a href="../../../index.html" aria-current="page">Papers</a><a href="../../../methodology/index.html">Methodology</a><a href="../../../review/index.html">Review</a><a href="../../../about/index.html">About</a></nav></header><main id="main" class="reading"><div class="links"><a href="../index.html">← Paper overview</a> <a href="../../../downloads/v0.16/papers/001/manuscript.pdf">PDF</a> <a href="../../../review/index.html">Review</a></div><br><h1 id="scalar-switching-of-the-gold-cube">Scalar switching of the Gold cube</h1>
+<p><strong>hackingmath.ai · Paper 001 · Open research draft v0.16 · 15 December 2026</strong></p>
+<p><strong>Human project initiator and editor:</strong> Jeffrey Hoffmann · ChatGPT-assisted research and proof drafting. See the shared methodology for contribution details.</p>
+<p><strong>License:</strong> <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, to the extent rights are held in the original material. Third-party material is excluded.</p>
+<p><strong>Review status:</strong> AI-assisted manuscript prepared for public scrutiny; not submitted to a journal, independently reviewed, or formally certified. Historical priority remains unresolved.</p>
+<h2 id="abstract">Abstract</h2>
+<p>For E=GF(2^n), n&gt;=7, and k in <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mo>*</mo></msup><annotation encoding="application/x-tex">E^*</annotation></semantics></math>, we give a proof draft that x^3+k h(x), for arbitrary Boolean h, is APN exactly when h is an affine function plus Tr(c x^3)+epsilon Tr(k<sup>(-3)x</sup>9), with Tr(ck)=0 and epsilon binary. The proof reduces the established switching criterion to a Laurent polynomial identity and isolates its coefficients by cyclic binary carries. A short alternating-form argument excludes all higher degrees. The proposed classification yields the dimension of a singular-plane span and exact labelled counts. We distinguish the general proof from finite computational verification.</p>
+<p><strong>Theorem 1 (general proof proposed for review).</strong> Let <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msub><mi>𝔽</mi><msup><mn>2</mn><mi>n</mi></msup></msub></mrow><annotation encoding="application/x-tex">E=\mathbb F_{2^n}</annotation></semantics></math> with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">n\geq7</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>≠</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">k\ne0</annotation></semantics></math>. For any Boolean function <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>:</mo><mi>E</mi><mo>→</mo><msub><mi>𝔽</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">h:E\to\mathbb F_2</annotation></semantics></math>, the map <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>↦</mo><msup><mi>x</mi><mn>3</mn></msup><mo>+</mo><mi>k</mi><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">x\mapsto x^3+kh(x)</annotation></semantics></math> is APN if and only if</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>ℓ</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mo>Tr</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><msup><mi>x</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>ϵ</mi><mo>Tr</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>k</mi><mrow><mi>−</mi><mn>3</mn></mrow></msup><msup><mi>x</mi><mn>9</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mo>Tr</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0</mn><mo>,</mo></mrow><annotation encoding="application/x-tex">h(x)=\ell(x)+\operatorname{Tr}(cx^3)+\epsilon\operatorname{Tr}(k^{-3}x^9),\qquad \operatorname{Tr}(ck)=0,</annotation></semantics></math></p>
+<p>where <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math> is affine, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>∈</mo><mi>E</mi></mrow><annotation encoding="application/x-tex">c\in E</annotation></semantics></math> and <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>∈</mo><msub><mi>𝔽</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\epsilon\in\mathbb F_2</annotation></semantics></math>. The switch space has binary dimension <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>n</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2n+1</annotation></semantics></math>, and the singular-plane wedge span defined below has dimension <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac linethickness="0"><mi>n</mi><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">\binom n2-n</annotation></semantics></math>. No initial degree restriction is imposed on <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>.</p>
+<h2 id="definitions-and-reduction">1. Definitions and reduction</h2>
+<p>All arithmetic on E and all Boolean values in this proof have characteristic two. Let q=2^n, M=q-1, and Tr:E-&gt;GF(2) be the absolute trace. For a Boolean function h define Delta_a h(x)=h(x+a)+h(x). Set B(a,b)=a b(a+b), the polar of the cube. An APN map has every nonzero directional derivative at most two-to-one. Since every derivative is invariant under translation by its direction, the APN property is equivalent to its second difference never vanishing for linearly independent binary directions a,b at any x.</p>
+<p>For F_h(x)=x^3+k h(x), the second difference is B(a,b)+k Delta_a Delta_b h(x). For independent a,b, B(a,b) is nonzero. This is the specialization of the rank-one switching criterion of Edel and Pott [2, Theorem 9], attributed there to Dillon. Thus</p>
+<pre><code>F_h is APN iff h belongs to H_k,
+H_k={h: Delta_a Delta_b h(x)=0 for all x and all a,b with B(a,b)=k}.   (1)</code></pre>
+<p>The condition B(a,b)=k already ensures independence. H_k is a linear space, stable under translations and finite differences. For quadratic or lower h, its polar is independent of x.</p>
+<p>Let U_k be the subspace of the exterior square of E as a binary space spanned by all a wedge b with B(a,b)=k. The dimension of admissible quadratic polars is binom(n,2)-dim U_k.</p>
+<h2 id="trace-representation-of-quadratic-functions">2. Trace representation of quadratic functions</h2>
+<p>Modulo affine functions, every Boolean function of degree at most two can be represented as</p>
+<pre><code>h(x) = Tr(sum_{i=1}^{floor(n/2)} c_i x^(2^i+1)).                    (2)</code></pre>
+<p>For i&lt;n/2 the coefficients c_i are independently and uniquely specified in E. For even n and i=n/2, the coefficient is specified modulo GF(2^(n/2)); the term vanishes exactly when c_i belongs to that subfield. Indeed, expanding the trace yields distinct binary cyclic exponent orbits of 2^i+1, of length n for i&lt;n/2 and n/2 at the even midpoint. In the latter case x<sup>(2</sup>(n/2)+1) lies in the subfield, so the trace term depends precisely on the relative trace c_i+c_i<sup>(2</sup>(n/2)). Uniqueness of the reduced univariate field polynomial establishes independence of the nonmidpoint terms and of the midpoint term modulo its kernel; their total dimension is binom(n,2), the dimension of quadratic polars. This proves (2). Affine terms can be freely added and never affect (1).</p>
+<p>Fix k!=0. Write b=a t for a!=0, and z=k/a^3. Then B(a,b)=k iff t^2+t=z. Such a t exists iff Tr(z)=0, since the image of the binary-linear map t-&gt;t^2+t is the trace-zero hyperplane (kernel {0,1}). For these t, t<sup>(2</sup>i)+t=sum_{j=0}^{i-1} z<sup>(2</sup>j). Substitution into the polar of (2) gives the following Boolean function, defined for every a!=0, even when no such t exists:</p>
+<pre><code>D(a) = Tr(sum_i c_i sum_{j=0}^{i-1} k^(2^j) a^(2^i+1-3*2^j)),
+T(a) = Tr(k a^(-3)).                                               (3)</code></pre>
+<p>Therefore the quadratic condition in (1) is equivalent to</p>
+<pre><code>(1+T(a)) D(a) = 0   for all a!=0.                                  (4)</code></pre>
+<p>Expand the traces into field polynomials, and reduce all exponents modulo M. Equation (4) says that <strong>every coefficient</strong> of this reduced Laurent polynomial is zero: a polynomial of degree at most M-1 vanishing on M distinct nonzero field elements must be identically zero. We use a few coefficients of this identity to classify the entire space, rather than enumerate the field.</p>
+<h2 id="isolate-all-trace-gaps-i-4">3. Isolate all trace gaps i &gt;= 4</h2>
+<p>For clarity, exponents of powers of two in this section are positions on the cyclic set Z/nZ, and powers of two themselves are considered modulo M. Any sum of at most five such powers is reduced to its cyclic binary representation by replacing two occurrences at position p by one at p+1, wrapping around n if necessary. Each replacement decreases the number of summands. Because n&gt;=7, no resulting list of distinct positions of size at most five is the all-ones representation of zero. A nonempty reduced list is consequently unique. This justifies comparison of these cyclic bit sets in the following argument.</p>
+<p>Fix a gap s with 4&lt;=s&lt;=floor(n/2). Consider the coefficient at exponent</p>
+<pre><code>e_s = -5*2^s-2  (mod M).                                          (5)</code></pre>
+<p>In the expansion of D, a term indexed by (i,j,l), with 1&lt;=i&lt;=floor(n/2), 0&lt;=j&lt;i, 0&lt;=l&lt;n, has exponent and coefficient</p>
+<pre><code>E_ijl = (2^i+1-3*2^j)2^l,
+C_ijl = c_i^(2^l) k^(2^(j+l)).                                    (6)</code></pre>
+<p>Multiplying it by a term of T indexed by t subtracts 3*2^t from its exponent and multiplies its coefficient by k<sup>(2</sup>t).</p>
+<p>We claim that the only term of TD at exponent e_s is (i,j,l,t)=(s,0,0,s+1), except that at the even midpoint n=2s there is also (s,1,s,0). There is no term from D at that exponent. Here is a complete cyclic-carry argument, including the midpoint exception.</p>
+<p>A contribution from TD at (5) requires</p>
+<pre><code>3*2^(j+l) + 3*2^t = 2^(i+l)+2^l + 2^1+2^s+2^(s+2) (mod M).        (7)</code></pre>
+<p>The left side is the sum of two cyclic adjacent bit pairs. If their starts are equal, it reduces to one adjacent bit pair; if their starts differ by one, it reduces to two bits separated by three cyclic positions; otherwise it consists of four distinct bits partitionable into adjacent pairs. In particular its weight is either two or four. A contribution from D satisfies the same equation but omits the second pair on the left, and hence requires weight two.</p>
+<p>Let S={1,s,s+2}. The cyclic gaps between successive positions of S are at least two; its unique gap of size two is from s to s+2. Let L={l,l+i} be the two distinct unknown positions on the right of (7).</p>
+<ul>
+<li>If L is disjoint from S, the right side has weight five. If both members of L lie in S, carrying at those two positions leaves three distinct bits: neither successor lies in S, and the successors are distinct. Both possibilities are impossible.</li>
+<li>Thus L={p,w} with p in S, w outside S. If w=p+1, two carries replace p and w by p+2. This gives weight three unless p+2 lies in S, which is possible only for p=s. In that case a further carry leaves the two bits {1,s+3}. The endpoints of L are then {s,s+1}, so the restriction on i implies l=s,i=1,j=0. Two adjacent pairs, one starting at s, can give weight two only if the other starts at s, s-1 or s+1. The resulting bit sets are {s+1,s+2}, {s-1,s+2}, {s,s+3}, respectively. None equals {1,s+3}. A lone pair starting at s cannot equal it either. This case is impossible.</li>
+<li>If w!=p+1, exactly one carry leaves four distinct bits (S{p}) union {p+1,w}. The two remaining original members of S are nonadjacent. For the four bits to split into adjacent pairs, p+1 must neighbor one of those remaining members. The unique size-two gap of S forces p=s, with p+1 paired to s+2. The other new bit w must be adjacent to 1, so w=0 or 2.</li>
+<li>When w=2, the unknown endpoints are {2,s}. The restriction i&lt;=floor(n/2) forces l=2 and i=s-2. But the two starts on the left of (7) must be 1 and s+1, neither in the allowed interval l&lt;=j+l&lt;l+i, namely 2,…,s-1. This is impossible. When w=0, the endpoints are {0,s}. The required starts are 0 and s+1. If l=0,i=s then j=0 and t=s+1. The reverse orientation is permitted only when n=2s; in that case l=s,i=s and j=1,t=0. These are exactly the claimed terms.</li>
+</ul>
+<p>In the four-bit case a direct term from D cannot occur. The only possible two-bit case was already excluded. This proves the claim for all n&gt;=7 (there is no s to consider at n=7). The inequalities used at the midpoint are valid also for n=8,s=4: the gaps other than s to s+2 are at least three and s+3&lt;=n-1.</p>
+<p>The coefficient in (4) at (5) is therefore</p>
+<pre><code>k^(1+2^(s+1)) c_s,                         if 2s&lt;n,
+k^(1+2^(s+1)) (c_s+c_s^(2^s)),             if 2s=n.                (8)</code></pre>
+<p>Since k!=0, all terms with gap s&gt;=4 vanish as Boolean functions, including the even midpoint by the subfield criterion of Section 2. This is an all-dimension combinatorial argument, not an extrapolation from numerical ranks.</p>
+<h2 id="isolate-the-remaining-gaps-1-2-and-3">4. Isolate the remaining gaps 1, 2 and 3</h2>
+<p>With all gaps &gt;=4 removed, the trace identities Tr(v^2)=Tr(v) and Tr(A a<sup>2)=Tr(A</sup>(q/2) a) put (3) in the form</p>
+<pre><code>D(a)=H+Tr(A a + B_1 a^(-1) + C a^3 + E_1 a^(-3)),
+H=Tr(c_1 k),
+A=(c_2 k)^(q/2), B_1=c_2 k^2,
+C=(c_3 k)^(q/2)+c_3 k^2, E_1=c_3 k^4.                            (9)</code></pre>
+<p>We use two more isolated coefficients in (4).</p>
+<p><strong>Coefficient at exponent -46.</strong> The binary representation of 46 has positions {1,2,3,5}. The direct terms in (9) cannot have this negative exponent: a positive single bit or adjacent pair has a negative residue of weight n-1 or n-2, and the negative single bit and adjacent pair have weight one or two. H and H T also cannot contribute. Products from the B_1 term have negative-exponent weight at most three, and products from E_1 have negative-exponent weight two or four, with any weight-four result split into two adjacent pairs. The set {1,2,3,5} cannot split that way (bit 5 is isolated).</p>
+<p>For a product from A the required equality is 3*2<sup>t=46+2</sup>l (mod M). A carry can occur only at l=1,2,3,5; the corresponding ordinary integers are 48,50,54,78. Only 48=3*2^4 is an adjacent bit pair. For a product from C the equality is 3*2<sup>t=46+3*2</sup>l (mod M). A collision requires l in {0,1,2,3,4,5}; the sums are 49,52,58,70,94,142. None is a cyclic adjacent bit pair, including 142 mod 127 =15 at n=7. Without a collision the weights are five or six respectively. Hence the only contribution is A^2 k^16=c_2 k^17, which vanishes. Since k!=0, c_2=0.</p>
+<p><strong>Coefficient at exponent -21.</strong> Now A=B_1=0. The target has negative-exponent positions {0,2,4} (weight three), excluding the direct and H terms and E_1 products as above. A C product requires 3*2<sup>t=21+3*2</sup>l (mod M). A collision requires l in {0,1,2,3,4,n-1}; the ordinary sums for l=0,…,4 are 24,27,33,45,69. Only 24=3*2^3 is an adjacent pair (33 has two nonadjacent bits). For l=n-1, the cyclic carry at bit 0 leaves four distinct bits at 1,2,4,n-1. Without a collision the weight is five. Consequently the only term is C k^8, which vanishes, and C=0.</p>
+<p>Squaring the equality (c_3 k)^(q/2)=c_3 k^2 yields c_3 k=c_3^2 k^4, so c_3=0 or k^(-3). For c_3=epsilon k^(-3), equation (9) becomes D=H+epsilon T. Equation (4) reduces to H(1+T)=0. The function T is not identically one on E^*: its reduced polynomial has zero constant coefficient (none of -3*2^t is zero mod M), whereas the constant function one has constant coefficient one. Hence H=0. Conversely these conditions on c_1,c_2,c_3 give D=epsilon T and satisfy (4) identically.</p>
+<p>We have proved the full quadratic classification:</p>
+<pre><code>h in H_k and deg h&lt;=2 iff
+h(x)=ell(x)+Tr(c x^3)+epsilon Tr(k^(-3) x^9), Tr(c k)=0.           (10)</code></pre>
+<p>The coefficients for gaps one and three are independent modulo affine functions for n&gt;=7, by Section 2. The affine space has dimension n+1, the c-space dimension n-1, and epsilon contributes one. Thus the quadratic part of H_k has dimension 2n+1, the admissible polar space has dimension n, and</p>
+<pre><code>dim U_k = binom(n,2)-n.                                          (11)</code></pre>
+<p>This proves the claimed quadratic rank formula for every n&gt;=7 and k!=0.</p>
+<h2 id="exclude-arbitrary-higher-degree-offsets">5. Exclude arbitrary higher-degree offsets</h2>
+<p>Let H_k be the translation-stable vector space of Boolean offsets with all second derivatives in singular directions B(a,b)=k vanishing at every basepoint. Suppose the quadratic classification has been proved for n&gt;=7. Its quadratic polar space is the binary space of forms</p>
+<pre><code>Tr(c B(a,b)) + epsilon Tr(k^(-3)(a^8 b+a b^8)),
+Tr(ck)=0, epsilon in F2.</code></pre>
+<p>Extend scalars to an algebraic closure L, and use the covectors e_i(x)=x<sup>(2</sup>i), i modulo n, which are linearly independent over L: a nonzero L-linear combination of x<sup>(2</sup>i) of degree at most 2^(n-1) cannot vanish at all 2^n points of E. They therefore form a basis of the extended dual space. The extended polar space is</p>
+<pre><code>H={sum_i C_i e_i wedge e_(i+1) : sum_i k^(2^i) C_i=0}
+   + L * (sum_i (k^(-3))^(2^i) e_i wedge e_(i+3)).</code></pre>
+<p>The gap-one and gap-three edge sets are disjoint, and the gap-three edges are distinct for n&gt;=7. Every coefficient in the indicated gap-three generator is nonzero.</p>
+<p>If h in H_k has algebraic degree exactly three, its third finite difference is a nonzero alternating trilinear form S. Each contraction of S with an input vector is the polar of the corresponding first derivative of h. Since H_k is stable under differences, all contractions lie in its quadratic polar space. After extending scalars, this holds for every L-linear direction. In particular, let f_j be the basis dual to e_j. The contraction i_(f_j) S contains no wedge involving e_j, by alternation. But the only possible source of the coefficient on e_j wedge e_(j+3) in H is the gap-three generator, where that coefficient is nonzero. Thus the gap-three coefficient of i_(f_j) S is zero. Every such contraction is therefore supported exclusively on the adjacent edges of the cyclic n-gon.</p>
+<p>Write S in the wedge basis of alternating three-forms. If any triple {i,j,l} has nonzero coefficient, contracting with f_i, f_j and f_l shows that each of its three pairs must be an adjacent edge of the n-gon. That would be a triangle in a cycle of length n&gt;=7, impossible. Thus S=0, a contradiction.</p>
+<p>If h has algebraic degree d&gt;3, take d-3 coordinate derivatives along distinct variables of a maximal-degree monomial. The result has degree exactly three: the chosen monomial survives with its remaining three variables, and no other monomial can yield that same coefficient. Difference stability keeps the result in H_k, contradicting the previous paragraph. Hence every member of H_k has degree at most two, as claimed.</p>
+<p>This completes the proposed proof of Theorem 1. The critical coefficient-isolation argument in §§3–4 and its consequences are open to public criticism.</p>
+<h2 id="corollaries-and-boundaries">6. Corollaries and boundaries</h2>
+<p>The direct switching space has 2^(2n+1) elements. For distinct nonzero directions k, the nonzero modifications are disjoint (a nonzero difference has exactly one nonzero vector in its binary output line). The number of labelled APN functions reachable by zero or one scalar switch is therefore 1+(2<sup>n-1)(2</sup>(2n+1)-1). This is not a count of EA/CCZ classes.</p>
+<p>The map z -&gt; z+k Tr(cz) is an involution when Tr(ck)=0, and fixes k. Thus every direct switch is EA-equivalent to either x^3 or the known representative x^3+k Tr(k<sup>(-3)x</sup>9). Here EA means input/output affine bijections and an affine output addition; CCZ means affine equivalence of graphs. Input scaling by s and output scaling by s^(-3) replace k by k/s^3; Frobenius conjugation replaces k by k^2. Consequently there are at most two EA classes in odd dimension and three in even dimension, including the centre. We state upper bounds only here; separation of the known EA/CCZ classes is unnecessary for Theorem 1 and is not claimed as a novel contribution of this manuscript. In particular the claim is not about iterated switching: Edel and Pott report 17 CCZ classes in the n=8 EA-switching closure [2, §3].</p>
+<p>Let S be the singular-plane wedge span. A basis of S gives R=binom(n,2)-n directional tests of the form Delta_a Delta_b h=0 at every basepoint. Their solution space is translation-stable and has the same quadratic polars; the proof of §5 works verbatim for that solution space, since it uses only its quadratic polar space and difference stability. Thus these R tests suffice. Fewer have a strictly larger quadratic polar annihilator and admit an invalid quadratic witness. This is optimal only in the specified full-direction test model, not in a truth-table query model.</p>
+<h2 id="finite-theorem-independent-of-the-laurent-argument">7. Finite theorem independent of the Laurent argument</h2>
+<p><strong>Theorem 2 (finite certification).</strong> The classification of Theorem 1 holds for every nonzero switching direction in dimensions 7 through 12, without relying on the general coefficient-isolation argument.</p>
+<p>The finite verifier <code>reproduce/verify_release.py</code> enumerates singular planes using the equation <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>t</mi><mn>2</mn></msup><mo>+</mo><mi>t</mi><mo>=</mo><mi>k</mi><mi>/</mi><msup><mi>a</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">t^2+t=k/a^3</annotation></semantics></math> and explicitly verifies the independent polar space generated by projected cube components and the switched trace. All of these polars vanish on the singular planes. Their computed dimension is n. The computed wedge rank is exactly binom(n,2)-n. Hence the computed polar annihilator equals the displayed n-dimensional space. To exclude all higher degrees independently of §5’s cycle argument, the verifier computes the rank of the rows obtained by wedging every basis singular wedge with every coordinate vector. This rank is binom(n,3): its annihilator, the cubic prolongation, is zero. A degree-three member would define a nonzero alternating trilinear form in that annihilator. The difference reduction in §5 then excludes every higher degree. All affine functions are free, so the finite switch dimension is exactly 2n+1.</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">Projection types checked</th>
+<th style="text-align: right;">Singular wedge rank</th>
+<th style="text-align: right;">Cubic prolongation dimension</th>
+<th style="text-align: right;">Switch dimension</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">17</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">27</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">35</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">21</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">23</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">54</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">25</td>
+</tr>
+</tbody>
+</table>
+<p>Transport by input scaling and output scaling covers all directions: replacing k by s^3 k gives the same switching problem under x -&gt; sx and the corresponding multiplication of the output by s^3. There is one cube coset for odd n and three for even n. The verifier checks that the representatives exhaust the cosets and that all defining field polynomials are irreducible. The exact output is in <code>reproduce/verifier_results.txt</code>. These certificates do not establish the result outside the tested dimensions.</p>
+<h2 id="validation-status-and-review-targets">8. Validation status and review targets</h2>
+<p>The universal coefficient-isolation lemma was rechecked in the hand proof and in 26 unbounded integer counterexample queries (all UNSAT, with four SAT positive controls). The direct modular exponent audit checks 1,161 targets in 62 dimensions. These two audits are supplied as <code>reproduce/audit_cyclic_smt.py</code> and <code>reproduce/audit_exponents.py</code>, together with solver inputs and logs. The SMT encodings verify specified arithmetic statements, not a machine-checked proof of the whole theorem. The finite certificates above have a separate exact linear-algebra justification. All computations were conducted within the same AI-assisted research process; no external endorsement is claimed. We welcome corrections to the cyclic case split, field coefficient comparison, degree reduction, or attribution. No conclusion about arbitrary APN centres, higher output rank, ABC or RH follows.</p>
+<h2 id="references-and-priority-notes">References and priority notes</h2>
+<p>[1] L. Budaghyan, C. Carlet, G. Leander, Constructing new APN functions from known ones, Finite Fields Appl. 15 (2009), 150–159. DOI 10.1016/j.ffa.2008.10.001. Corollary 1 and §2.1 give the switched cube and the quadratic search through dimension 15; the supplied 2007 preprint has the same subject.</p>
+<p>[2] Y. Edel, A. Pott, A new almost perfect nonlinear function which is not quadratic, Adv. Math. Commun. 3 (2009), 59–81. DOI 10.3934/amc.2009.3.59. Author-hosted manuscript https://www.yvesedel.de/Papers/switch.pdf, see also ePrint 2008/313; Theorem 9 and subsequent code formulation: the paper gives the general arbitrary-Boolean switching condition and distinguish direct neighbours from the switching closure. This prior framework is not claimed as new.</p>
+<p>[3] R. Arshad, Contributions to the theory of almost perfect nonlinear functions, PhD thesis, 2018. DOI 10.25673/13406. §4.3, Theorem 4.13 and Example 4.15 reproduce the general criterion and its finite linear algebra.</p>
+<p>[4] C. Beierle, C. Carlet, Gold functions and switched cube functions are not 0-extendable in dimension n &gt; 5, Des. Codes Cryptogr. 91 (2023), 433–449. DOI 10.1007/s10623-022-01111-6. An extension obstruction, not the present classification.</p>
+<p>[5] O. Kuznetsov, Dimension Rigidity and Projective Geometry of Trace-Product Switchings of the Gold Cube, arXiv:2608.04261v1 (2026). Classifies a restricted scalar family and particular rank-two updates. The supplied preprint is not a general arbitrary-degree scalar classification.</p>
+<p>[6] C. Carlet, Boolean Functions for Cryptography and Coding Theory, Cambridge University Press (2021). DOI 10.1017/9781108606806. Established context for the known switched classes.</p>
+<p>[7] H. Taniguchi, A. Polujan, A. Pott, R. Arshad, Changing almost perfect nonlinear functions on affine subspaces of small codimensions, Electronic Journal of Combinatorics 32(4) (2025), P4.61; arXiv:2501.03922. Section 2.1 gives generalized switching and projection criteria. Sections 3–4 concern restricted support modifications.</p>
+<p>[8] E. Bellini, Testing CCZ-equivalence to permutations via projections of Walsh zero spaces, with applications to APN functions, arXiv:2611.10269v1 (6 November 2026). Section 5 describes exact switching kernels, trivial parts and finite switching closures, including absence of nonquadratic neighbours for the classes examined in dimensions 8–10. Section 7 studies the same known switched-cube parameter family. These are substantial precedents; the proposed unrestricted uniform completeness argument is the point for review.</p>
+<p>The targeted searches did not establish an exact prior proof of the universal classification. The separate ITW 2009 paper (Budaghyan, Carlet, Leander, On a construction of quadratic APN functions, pp. 374–378) was located bibliographically but not inspected in full. See the release reference audit for access limitations. A bounded literature review cannot establish novelty. Reproduction of known examples is not originality.</p>
+</main><footer><span>hackingmath.ai · Open research drafts</span><span><a href="../../../originality/index.html">Prior art</a> · <a href="../../../licenses/index.html">Licensing</a> · <a href="../../../versions/index.html">Versions</a></span></footer></div></body></html>

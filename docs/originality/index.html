@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Open AI-assisted mathematical research and reproducibility."><title>Historical originality | hackingmath.ai</title><link rel="stylesheet" href="../assets/site.css"></head><body><a class="skip" href="#main">Skip to content</a><div class="shell"><header><a class="brand" href="../index.html">hackingmath.ai</a><nav aria-label="Main"><a href="../index.html">Papers</a><a href="../methodology/index.html">Methodology</a><a href="../review/index.html">Review</a><a href="../about/index.html">About</a></nav></header><main id="main" class="reading"><h1 id="historical-originality-follow-up-audit">Historical originality: follow-up audit</h1>
+<p>15 December 2026 · supplemental to research release v0.15. No claim of priority or independent proof validation.</p>
+<h2 id="paper-001-close-prior-art">Paper 001 — close prior art</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source</th>
+<th>Established overlap</th>
+<th>Distinction to check</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="https://doi.org/10.1016/j.ffa.2008.10.001">Budaghyan, Carlet &amp; Leander (2009)</a></td>
+<td>The switched cube and a finite quadratic search (through dimension 15 in the supplied 2007 preprint, §3.1).</td>
+<td>Not an identified all-dimension, arbitrary-Boolean classification for every nonzero direction.</td>
+</tr>
+<tr class="even">
+<td><a href="https://doi.org/10.3934/amc.2009.3.59">Edel &amp; Pott (2009)</a>, Theorem 9</td>
+<td>General rank-one switching criterion, arbitrary Boolean offsets and linear constraint method; finite switching classifications.</td>
+<td>The specific universal dimension and explicit basis of the Gold-cube kernel are the proposed contribution, not the criterion.</td>
+</tr>
+<tr class="odd">
+<td>Arshad (2018), dissertation, §4.3</td>
+<td>Switching criterion and exact finite example.</td>
+<td>Prior computational method, not a located uniform proof.</td>
+</tr>
+<tr class="even">
+<td><a href="https://doi.org/10.1007/s10623-022-01111-6">Beierle &amp; Carlet (2023)</a>, Theorem 2 and Remark 1</td>
+<td>Non-0-extendability for quadratic switched cubes; normalization for odd dimensions; cites earlier classification through n=9.</td>
+<td>Different property; theorem assumes quadratic offsets.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://arxiv.org/abs/2608.04261">Kuznetsov (2026)</a></td>
+<td>Universal dimension restrictions on a specific trace-product switching family; rank-two extensions.</td>
+<td>Restricted scalar family, not arbitrary Boolean offsets.</td>
+</tr>
+<tr class="even">
+<td><a href="https://arxiv.org/html/2611.10269v1">Bellini (2026)</a>, §§5, 7, 8.6</td>
+<td>Exact switching searches and the same parametrized switched-cube family; CCZ permutation-equivalence results.</td>
+<td>No uniform arbitrary-offset completeness theorem identified in inspected sections.</td>
+</tr>
+<tr class="odd">
+<td><a href="https://opencryptology.org/2026/2799">Baudrin, Galissant &amp; Perrin (2026)</a></td>
+<td>Algorithms for switching neighborhoods and removal of trivial neighbors.</td>
+<td>Full PDF obtained; §4.1–4.4 and selected §5 results inspected. Proposition 8 establishes the 2n-dimensional trivial subspace; Definition 5 factors it out. No uniform exact Gold-cube switch-space theorem located.</td>
+</tr>
+</tbody>
+</table>
+<p>The sharp claim to compare is: for all n≥7 and every k≠0, the entire binary space of offsets h with x³+kh(x) APN consists precisely of affine functions, trace components Tr(cx³) with Tr(ck)=0, and one extra generator Tr(k⁻³x⁹). Its dimension is 2n+1. No originality is asserted for the underlying APN functions, the general switching criterion, or the known equivalence-class count.</p>
+<h2 id="important-refinement-from-baudringalissantperrin">Important refinement from Baudrin–Galissant–Perrin</h2>
+<p>The full <a href="https://opencryptology.org/2026/2799.pdf">November 2026 preprint</a>, pp. 14–19 and 26–27, is now accessible. Proposition 8 and Definition 5 identify the general trivial switching subspace and its quotient. In their terminology Paper 001 proposes that the non-trivial quotient of the Gold cube is one-dimensional in every nonzero direction for n≥7, with the ninth-power trace as an explicit generator. Section 5.1.4 defines the neighbourhood spectrum. Paper 001 would give an exact constant spectrum, with 2^n−1 copies of 2^(2n+1) when restricted to nonzero directions. The spectrum concept and the 2n-dimensional trivial subspace are prior art, not new contributions. Their finite switching-neighbour graph results concern larger equivalence/iteration constructions, not the same direct-switch question. The public datasets are a useful external comparison target but have not been independently downloaded or evaluated here.</p>
+<h2 id="paper-002-adjacent-literature">Paper 002 — adjacent literature</h2>
+<p>Higher-order derivatives are classical: see <a href="https://doi.org/10.1016/j.ins.2014.02.108">Distinguishing properties and applications of higher order derivatives of Boolean functions (2014)</a> (abstract and introduction inspected). That work concerns fast points and degree reduction, not an identified exact fiber theorem for this reference. Related areas include differential equivalence, propagation criteria, Gowers uniformity norms and k-deck reconstruction; these are search directions, not evidence of historical priority. The precise observation here is the <strong>labelled signed sum of second derivatives over all basepoints</strong>, not the global average of those sums, the full four-point correlation on independently varying shifts, or a difference distribution table. The restriction matters.</p>
+<p>The specific claims to compare are the 2^(4n) fiber size, two classes modulo translations and affine additions, and exact aggregate query count 2n²−5n+2 for the projected Gold lift, against arbitrary Boolean candidates. The uniform results depend on Paper 001’s quadratic classification; n=7–12 have separate finite certificates. No exact predecessor was located in the targeted search. Coverage for this inverse problem is less complete than for APN switching.</p>
+<h2 id="assessment-and-unresolved-checks">Assessment and unresolved checks</h2>
+<p>Paper 001 has a precise candidate contribution with substantial nearby prior art. Paper 002 has a more distinctive combination of results but a less mature literature survey. Neither is certified original. No claim is made that a search engine exhausts the literature. In particular, compare the published Baudrin–Galissant–Perrin neighbourhood-spectrum datasets for small dimensions, check the ITW 2009 switched-cube construction paper and its citations, and seek expert review of equivalent formulations in incidence codes and higher-order autocorrelation. If a matching theorem is found, revise the claim to credit it, identify any distinct proof or extension, or withdraw novelty claims. The 2018 dissertation and 2007 preprint were examined in earlier rounds; the current search checked bibliographic records and the described accessible sections, not all full texts. No new mathematical proof audit was performed in this follow-up.</p>
+</main><footer><span>hackingmath.ai · Open research drafts</span><span><a href="index.html">Prior art</a> · <a href="../licenses/index.html">Licensing</a> · <a href="../versions/index.html">Versions</a></span></footer></div></body></html>
