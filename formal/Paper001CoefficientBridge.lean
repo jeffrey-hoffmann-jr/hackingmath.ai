@@ -2877,7 +2877,7 @@ theorem quadratic_symmetric_coefficients {K : Type*} [Field K]
     (hsym : ∀ x y : K,
       traceF n (y*(∑ i : Fin n, a i*x^(2^i.val))) =
       traceF n (x*(∑ i : Fin n, a i*y^(2^i.val)))) :
-    ∀ i j : Fin n, i.val+j.val=n → a i=(a j)^(2^j.val) := by
+    ∀ i j : Fin n, i.val+j.val=n → a i=(a j)^(2^i.val) := by
   classical
   have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
   have hperiod (x : K) : x^(2^n)=x := by
@@ -2919,8 +2919,7 @@ theorem quadratic_symmetric_coefficients {K : Type*} [Field K]
       ring
     · have hi := i.isLt
       have he : i.val+(r i).val=n := by
-        simp [hrv,hz]
-        omega
+        simp [hrv,hz] <;> omega
       have hy : (y^(2^i.val))^(2^(r i).val)=y := by
         rw [← pow_mul,← pow_add,he,hperiod]
       calc
@@ -2932,19 +2931,19 @@ theorem quadratic_symmetric_coefficients {K : Type*} [Field K]
           ring
   have hadj (x y : K) :
       traceF n (x*(∑ i : Fin n,a i*y^(2^i.val))) =
-        traceF n (y*(∑ i : Fin n,(a (r i))^(2^(r i).val)*x^(2^i.val))) := by
+        traceF n (y*(∑ i : Fin n,(a (r i))^(2^i.val)*x^(2^i.val))) := by
     simp only [Finset.mul_sum,htrsum]
     apply Fintype.sum_equiv p
     intro i
     change traceF n (x*(a i*y^(2^i.val))) =
-      traceF n (y*((a (r (r i)))^(2^(r (r i)).val)*x^(2^(r i).val)))
+      traceF n (y*((a (r (r i)))^(2^(r i).val)*x^(2^(r i).val)))
     rw [hr]
     exact hterm x y i
   obtain ⟨w,hw⟩ := traceF_has_one h2 n (by omega) hcard hperiod
   have hvan (x : K) (_ : x≠0) :
-      (∑ i : Fin n, (a i-(a (r i))^(2^(r i).val))*x^(2^i.val))=0 := by
+      (∑ i : Fin n, (a i-(a (r i))^(2^i.val))*x^(2^i.val))=0 := by
     let u := ∑ i : Fin n,a i*x^(2^i.val)
-    let v := ∑ i : Fin n,(a (r i))^(2^(r i).val)*x^(2^i.val)
+    let v := ∑ i : Fin n,(a (r i))^(2^i.val)*x^(2^i.val)
     have huv : u=v := by
       by_contra hne
       have hd : u-v≠0 := sub_ne_zero.mpr hne
@@ -2969,9 +2968,9 @@ theorem quadratic_symmetric_coefficients {K : Type*} [Field K]
     have he : (2:ℕ)^n=2^(n-1)*2 := by
       conv_lhs => rw [show n=n-1+1 by omega,pow_succ]
     omega
-  have hcoeff (i : Fin n) : a i=(a (r i))^(2^(r i).val) := by
+  have hcoeff (i : Fin n) : a i=(a (r i))^(2^i.val) := by
     have hz := coefficient_fibers_zero (Finset.univ : Finset (Fin n))
-      (fun j => (2:ℕ)^j.val) (fun j => a j-(a (r j))^(2^(r j).val))
+      (fun j => (2:ℕ)^j.val) (fun j => a j-(a (r j))^(2^j.val))
       (2^(n-1)) (fun j _ => pow2_mono j.val (n-1) (by have := j.isLt; omega))
       hdeg hvan (2^i.val)
     have hf : (Finset.univ : Finset (Fin n)).filter
