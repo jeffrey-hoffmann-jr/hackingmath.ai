@@ -1,4 +1,4 @@
-"""Fail closed if any expected theorem has missing or unapproved axioms."""
+"""Fail closed if expected theorems have missing or unapproved axioms."""
 import re
 import sys
 from pathlib import Path
@@ -11,27 +11,31 @@ EXPECTED = {
     "ninth_polar", "ninth_singular_trace", "classified_implies_kernel_periodic",
     "classified_implies_kernel",
 }
+BRIDGE = {"CoefficientBridge." + s for s in (
+    "coeff_empty", "coeff_single", "coeff_pair", "high_gap_zero",
+    "midpoint_relative_trace_zero", "gap_two_zero", "gap_three_values",
+)}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
-
-def audit(log):
-    pattern = r"'HackingMath\.([A-Za-z0-9_]+)' (?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])"
+def audit(log, expected=EXPECTED):
+    pattern = r"'HackingMath\.([A-Za-z0-9_.]+)' (?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])"
     found = {}
     for name, raw in re.findall(pattern, log):
         if name in found:
             raise ValueError(f"duplicate report: {name}")
         found[name] = {a.strip() for a in raw.split(",") if a.strip()}
-    if set(found) != EXPECTED:
-        raise ValueError(f"missing: {EXPECTED - set(found)}; unexpected: {set(found) - EXPECTED}")
+    if set(found) != expected:
+        raise ValueError(f"missing: {expected - set(found)}; unexpected: {set(found) - expected}")
     for name, axioms in sorted(found.items()):
         bad = axioms - ALLOWED
         if bad:
             raise ValueError(f"{name}: unapproved axioms {bad}")
         print(f"{name}: {sorted(axioms)}")
-    print("PASS: 15 lemmas including classified -> singularKernel. Converse and dimension theorem remain unproved.")
-
+    print(f"PASS: {len(expected)} component lemmas. Full converse and dimension theorem remain unproved.")
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: python check_axioms.py lean-check.log")
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit("usage: python check_axioms.py lean-check.log [bridge-check.log]")
     audit(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    if len(sys.argv) == 3:
+        audit(Path(sys.argv[2]).read_text(encoding="utf-8"), BRIDGE)
