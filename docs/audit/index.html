@@ -9,49 +9,49 @@
 <col style="width: 33%" />
 </colgroup>
 <thead>
-<tr class="header">
+<tr>
 <th>Target</th>
 <th>Adversarial check</th>
 <th>Result / limitation</th>
 </tr>
 </thead>
 <tbody>
-<tr class="odd">
+<tr>
 <td>Scalar switching criterion</td>
 <td>Reduce derivative collisions to nonzero four-point differences; verify iff and arbitrary degree</td>
 <td>Matches established switching criterion</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Trace representation</td>
 <td>Check disjoint exponent orbits, midpoint subfield kernel, dimension count</td>
 <td>Hand audit; no discrepancy identified</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Coefficient isolation</td>
 <td>Inspect cyclic carries including n=7,8; rerun unbounded QF_LIA SMT queries and separate modular exponent matching</td>
 <td>26 UNSAT, 4 SAT controls; 48,672 concrete carry checks; 1,161 independent target checks across 62 dimensions. Encodings and mathematical exhaustiveness remain review targets</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Higher-degree exclusion</td>
 <td>Check alternating cubic contractions, gap-three support and no-triangle logic</td>
 <td>No flaw found; finite cubic prolongation independently zero in 12 cases</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Lift compatibility</td>
 <td>Evaluate actual reference and packed generators on affine information sets</td>
 <td>37,210 paired checks; all passed</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Joint image and linear map</td>
 <td>Review elimination using H0(z)=z²+kz; justify component integrability of alternating binary forms; compare exponent pairs</td>
 <td>No discrepancy identified; finite rank bypasses lemma</td>
 </tr>
-<tr class="odd">
+<tr>
 <td>Cubic prolongation and optimality</td>
 <td>Check alternating contractions, degree-four contradiction, independent saturated constraints, quadratic impostor</td>
 <td>Finite cubic nullity one, augmented rank R+1, and zero probe independently verified in every tested case</td>
 </tr>
-<tr class="even">
+<tr>
 <td>Prior literature</td>
 <td>Verify titles/identifiers and selected passages; add modern switching and flat-count context</td>
 <td>Bibliographic audit in REFERENCES.md; not exhaustive, some inaccessible records</td>
