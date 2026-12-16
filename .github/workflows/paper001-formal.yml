@@ -31,7 +31,8 @@ jobs:
         run: |
           set -o pipefail
           lake env lean Paper001Draft.lean 2>&1 | tee lean-check.log
-          python3 check_axioms.py lean-check.log
+          lake env lean Paper001CoefficientBridge.lean 2>&1 | tee bridge-check.log
+          python3 check_axioms.py lean-check.log bridge-check.log
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -39,5 +40,6 @@ jobs:
           name: paper001-component-evidence
           path: |
             formal/lean-check.log
+            formal/bridge-check.log
             formal/lake-manifest.json
           if-no-files-found: warn
