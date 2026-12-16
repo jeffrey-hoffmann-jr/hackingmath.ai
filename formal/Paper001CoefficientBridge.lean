@@ -1710,7 +1710,7 @@ theorem signedResidue_decompose (M : ℕ) (hM : 0 < M) (e : ℤ) :
   have hc : ((signedResidue M e : ℕ) : ℤ) = e % (M : ℤ) :=
     Int.toNat_of_nonneg (Int.emod_nonneg e (ne_of_gt hm))
   rw [hc]
-  exact (Int.emod_add_ediv e (M : ℤ)).symm
+  exact (Int.emod_add_mul_ediv e (M : ℤ)).symm
 
 theorem signed_power_reduce (a : K) (ha : a ≠ 0) (M : ℕ)
     (hM : 0 < M) (hperiod : a^M = 1) (e : ℤ) :
@@ -1820,9 +1820,9 @@ theorem high_gap_elimination {K : Type*} [Field K] [Fintype K]
     · intro he
       have h1 := signedResidue_decompose M hM e
       have h2 := signedResidue_decompose M hM E
-      rw [he,hcast] at h1
-      rw [hcast] at h2
+      rw [he] at h1
       refine ⟨e/(M:ℤ)-E/(M:ℤ),?_⟩
+      rw [← hcast]
       linear_combination h1-h2
     · rintro ⟨z,hz⟩
       have hmod : Int.ModEq (M:ℤ) e E := by
