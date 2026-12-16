@@ -123,6 +123,8 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "cubic_trace_tensor_representation",
     "cubic_trace_rigidity",
     "paper001_classification",
+    "scalar_cube_apn_iff_kernel",
+    "paper001_apn_classification",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
@@ -140,7 +142,7 @@ def audit(log, expected=EXPECTED):
         if bad:
             raise ValueError(f"{name}: unapproved axioms {bad}")
         print(f"{name}: {sorted(axioms)}")
-    print(f"PASS: {len(expected)} component lemmas. Full converse and dimension theorem remain unproved.")
+    print(f"PASS: {len(expected)} audited declarations.")
 
 if __name__ == "__main__":
     if len(sys.argv) not in (2, 3):

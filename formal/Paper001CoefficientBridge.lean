@@ -3945,3 +3945,107 @@ end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.cubic_trace_rigidity
 #print axioms HackingMath.CoefficientBridge.paper001_classification
+
+
+/- Paper 001: connect the verified kernel classification to the
+   actual APN derivative-collision condition, not an assumed switch
+   criterion. In characteristic two every derivative already has
+   the pair x, x+a in its fiber, so this condition is APN. -/
+namespace HackingMath.CoefficientBridge
+
+def apnCollision {K : Type*} [Field K] (F : K → K) : Prop :=
+  ∀ a x y : K, a ≠ 0 →
+    F (x+a)+F x=F (y+a)+F y → y=x ∨ y=x+a
+
+theorem scalar_cube_apn_iff_kernel {K : Type*} [Field K] [CharP K 2]
+    (k : K) (hk : k ≠ 0) (h : K → K) (hbit : ∀ x, bit (h x)) :
+    apnCollision (fun x => x^3+k*h x) ↔ singularKernel k h := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let F (x : K) := x^3+k*h x
+  let D (x a b : K) := h (x+a+b)+h (x+a)+h (x+b)+h x
+  have hbitAdd (u v : K) (hu : bit u) (hv : bit v) : bit (u+v) := by
+    rcases hu with he | he <;> rcases hv with hf | hf <;> rw [he,hf]
+    · exact Or.inl (by simp)
+    · exact Or.inr (by simp)
+    · exact Or.inr (by simp)
+    · exact Or.inl (by linear_combination h2)
+  have hDbit (x a b : K) : bit (D x a b) :=
+    hbitAdd _ _ (hbitAdd _ _ (hbitAdd _ _ (hbit (x+a+b)) (hbit (x+a))) (hbit (x+b))) (hbit x)
+  have hsecond (x a b : K) :
+      F (x+a+b)+F (x+a)+F (x+b)+F x=a*b*(a+b)+k*D x a b := by
+    have he := cube_polar h2 x a b
+    dsimp [F,D]
+    linear_combination he
+  have hcollision (x a b : K) :
+      F (x+a)+F x=F (x+b+a)+F (x+b) ↔
+        F (x+a+b)+F (x+a)+F (x+b)+F x=0 := by
+    rw [show x+b+a=x+a+b by ring]
+    constructor
+    · intro he
+      linear_combination he+(F (x+a+b)+F (x+b))*h2
+    · intro he
+      linear_combination he-(F (x+a+b)+F (x+b))*h2
+  change apnCollision F ↔ singularKernel k h
+  constructor
+  · intro hAPN x a b hab
+    have ha : a ≠ 0 := by
+      intro he
+      rw [he,zero_mul,zero_mul] at hab
+      exact hk hab.symm
+    have hb : b ≠ 0 := by
+      intro he
+      rw [he,mul_zero,zero_mul] at hab
+      exact hk hab.symm
+    have hsum : a+b ≠ 0 := by
+      intro he
+      rw [he,mul_zero] at hab
+      exact hk hab.symm
+    change D x a b=0
+    rcases hDbit x a b with he | he
+    · exact he
+    · have hz : F (x+a+b)+F (x+a)+F (x+b)+F x=0 := by
+        rw [hsecond,hab,he,mul_one]
+        linear_combination k*h2
+      rcases hAPN a x (x+b) ha ((hcollision x a b).mpr hz) with hf | hf
+      · exact False.elim (hb (by linear_combination hf))
+      · have he' : a+b=0 := by linear_combination hf+a*h2
+        exact False.elim (hsum he')
+  · intro hker a x y ha he
+    by_contra hne
+    have hxy : y ≠ x := fun hf => hne (Or.inl hf)
+    have hxa : y ≠ x+a := fun hf => hne (Or.inr hf)
+    let b := y-x
+    have hy : x+b=y := by dsimp [b]; ring
+    have hb : b ≠ 0 := sub_ne_zero.mpr hxy
+    have hsum : a+b ≠ 0 := by
+      intro hf
+      apply hxa
+      dsimp [b] at hf
+      linear_combination hf-a*h2
+    have hprod : a*b*(a+b) ≠ 0 := mul_ne_zero (mul_ne_zero ha hb) hsum
+    have hc : F (x+a)+F x=F (x+b+a)+F (x+b) := by rw [hy]; exact he
+    have hz := (hcollision x a b).mp hc
+    rw [hsecond] at hz
+    rcases hDbit x a b with hd | hd
+    · rw [hd,mul_zero,add_zero] at hz
+      exact hprod hz
+    · have hab : a*b*(a+b)=k := by
+        rw [hd,mul_one] at hz
+        linear_combination hz-k*h2
+      have hzero : D x a b=0 := hker x a b hab
+      rw [hd] at hzero
+      exact one_ne_zero hzero
+
+theorem paper001_apn_classification {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k ≠ 0)
+    (h : K → K) (hbit : ∀ x, bit (h x)) :
+    apnCollision (fun x => x^3+k*h x) ↔ classified n k h :=
+  (scalar_cube_apn_iff_kernel k hk h hbit).trans
+    (paper001_classification n hn hcard k hk h hbit)
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.scalar_cube_apn_iff_kernel
+#print axioms HackingMath.CoefficientBridge.paper001_apn_classification
