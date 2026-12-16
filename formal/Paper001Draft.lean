@@ -131,4 +131,134 @@ end Target
 #print axioms ninth_coboundary_square
 #print axioms cubic_annihilation
 #print axioms cycle_triangle_free
+
+/- Experiment 049: prove the family inclusion against the actual target definitions. -/
+section Inclusion
+variable {K : Type*} [Field K]
+
+theorem pow_two_pow_add (h2 : (2 : K) = 0) (n : ℕ) (a b : K) :
+    (a+b)^(2^n) = a^(2^n)+b^(2^n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show (2:ℕ)^(n+1) = 2^n*2 by rw [pow_succ]]
+    simp only [pow_mul]
+    rw [ih]
+    calc
+      _ = a^(2^n)^2+b^(2^n)^2+2*(a^(2^n)*b^(2^n)) := by ring
+      _ = _ := by rw [h2, zero_mul, add_zero]
+
+theorem traceF_add (h2 : (2 : K) = 0) (n : ℕ) (a b : K) :
+    traceF n (a+b) = traceF n a + traceF n b := by
+  simp only [traceF, pow_two_pow_add h2, Finset.sum_add_distrib]
+
+theorem traceF_shift (n : ℕ) (x : K) :
+    traceF n (x^2)+x = traceF n x+x^(2^n) := by
+  induction n with
+  | zero => simp [traceF]
+  | succ n ih =>
+    simp only [traceF, Finset.sum_range_succ] at ih ⊢
+    rw [← pow_mul, show (2:ℕ)*2^n = 2^(n+1) by rw [pow_succ, Nat.mul_comm]]
+    linear_combination ih
+
+theorem traceF_square (n : ℕ) (hperiod : ∀ x : K, x^(2^n) = x) (x : K) :
+    traceF n (x^2) = traceF n x := by
+  have h := traceF_shift n x
+  rw [hperiod x] at h
+  exact add_right_cancel h
+
+theorem ninth_polar (h2 : (2 : K) = 0) (x a b : K) :
+    (x+a+b)^9+(x+a)^9+(x+b)^9+x^9 = a^8*b+a*b^8 := by
+  have hp (u v : K) : (u+v)^8 = u^8+v^8 := pow_two_pow_add h2 3 u v
+  have h9 (u : K) : u^9 = u^8*u := by ring
+  calc
+    _ = a^8*b+a*b^8+2*(2*x^9+x^8*a+x^8*b+a^8*x+b^8*x+a^9+b^9) := by
+      simp only [h9, hp]
+      ring
+    _ = _ := by rw [h2, zero_mul, add_zero]
+
+theorem ninth_singular_trace (h2 : (2 : K) = 0) (n : ℕ)
+    (hperiod : ∀ x : K, x^(2^n) = x)
+    (k a b : K) (hk : k ≠ 0) (hab : a*b*(a+b) = k) :
+    traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) = 0 := by
+  have ha : a ≠ 0 := by
+    intro h
+    rw [h, zero_mul, zero_mul] at hab
+    exact hk hab.symm
+  let t := b/a
+  let z := t^2+t
+  have hb : b = a*t := by
+    dsimp [t]
+    field_simp [ha]
+  have hz : a^3*z = k := by
+    calc
+      _ = a*b*(a+b) := by
+        dsimp [z,t]
+        field_simp [ha] <;> ring
+      _ = k := hab
+  have hn : z ≠ 0 := by
+    intro h
+    rw [h, mul_zero] at hz
+    exact hk hz.symm
+  have hr : (k⁻¹)^3*(a^8*b+a*b^8) = (t^8+t)/z^3 := by
+    rw [← hz, hb]
+    field_simp [ha,hn] <;> ring
+  rw [hr, ninth_coboundary_square h2 t z rfl hn]
+  exact coboundary_trace_zero h2 (traceF n) (traceF_add h2 n)
+    (traceF_square n hperiod) (z⁻¹+t)
+
+theorem classified_implies_kernel_periodic (h2 : (2 : K) = 0) (n : ℕ)
+    (hperiod : ∀ x : K, x^(2^n) = x)
+    (k : K) (hk : k ≠ 0) (h : K → K) (hc : classified n k h) :
+    singularKernel k h := by
+  obtain ⟨d,c,e,l,_,_,_,hck,hh⟩ := hc
+  intro x a b hab
+  have hcube :
+      traceF n (c*(x+a+b)^3)+traceF n (c*(x+a)^3)+
+      traceF n (c*(x+b)^3)+traceF n (c*x^3) = 0 := by
+    calc
+      _ = traceF n (c*((x+a+b)^3+(x+a)^3+(x+b)^3+x^3)) := by
+        simp only [mul_add, traceF_add h2 n]
+      _ = 0 := by rw [cube_polar h2, hab, hck]
+  have hninth :
+      traceF n ((k⁻¹)^3*(x+a+b)^9)+traceF n ((k⁻¹)^3*(x+a)^9)+
+      traceF n ((k⁻¹)^3*(x+b)^9)+traceF n ((k⁻¹)^3*x^9) = 0 := by
+    calc
+      _ = traceF n ((k⁻¹)^3*((x+a+b)^9+(x+a)^9+(x+b)^9+x^9)) := by
+        simp only [mul_add, traceF_add h2 n]
+      _ = 0 := by
+        rw [ninth_polar h2]
+        exact ninth_singular_trace h2 n hperiod k a b hk hab
+  calc
+    _ = 2*(2*d+2*l x+l a+l b) +
+        (traceF n (c*(x+a+b)^3)+traceF n (c*(x+a)^3)+
+         traceF n (c*(x+b)^3)+traceF n (c*x^3)) +
+        e*(traceF n ((k⁻¹)^3*(x+a+b)^9)+traceF n ((k⁻¹)^3*(x+a)^9)+
+           traceF n ((k⁻¹)^3*(x+b)^9)+traceF n ((k⁻¹)^3*x^9)) := by
+      simp only [hh, map_add]
+      ring
+    _ = 0 := by rw [h2, zero_mul, hcube, hninth, mul_zero, add_zero, add_zero]
+
+-- This is exactly the classified -> singularKernel direction of paper001Target.
+-- It holds without the n >= 7 restriction used for the converse.
+theorem classified_implies_kernel [Fintype K] [CharP K 2] (n : ℕ)
+    (hcard : Fintype.card K = 2^n) (k : K) (hk : k ≠ 0)
+    (h : K → K) (hc : classified n k h) : singularKernel k h := by
+  have h2 : (2 : K) = 0 := CharP.cast_eq_zero K 2
+  apply classified_implies_kernel_periodic h2 n _ k hk h hc
+  intro x
+  rw [← hcard]
+  exact FiniteField.pow_card x
+
+end Inclusion
+
+#print axioms pow_two_pow_add
+#print axioms traceF_add
+#print axioms traceF_shift
+#print axioms traceF_square
+#print axioms ninth_polar
+#print axioms ninth_singular_trace
+#print axioms classified_implies_kernel_periodic
+#print axioms classified_implies_kernel
+
 end HackingMath
