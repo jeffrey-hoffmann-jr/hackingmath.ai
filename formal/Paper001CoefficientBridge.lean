@@ -3620,7 +3620,8 @@ theorem cubic_trace_tensor_representation {K : Type*} [Field K]
         C i j l*x^(2^i.val)*y^(2^j.val)*z^(2^l.val)) ∧
       (∀ i : Fin n, C i i ⟨(i.val+3)%n,Nat.mod_lt _ (by omega)⟩ =
         coeff i*((k⁻¹)^3)^(2^i.val)) ∧
-      (∀ i j l : Fin n, coeff i=0 → ¬ cycleAdj n j.val l.val → C i j l=0) := by
+      (∀ i j l : Fin n, coeff i=0 → ¬ cycleAdj n j.val l.val → C i j l=0) ∧
+      (∀ i j : Fin n, C i j j=0) := by
   classical
   have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
   have hperiod (x : K) : x^(2^n)=x := by
@@ -3710,7 +3711,7 @@ theorem cubic_trace_tensor_representation {K : Type*} [Field K]
     rw [he x y z]
     have h1 := htrace 1 (by omega) (u x) y z
     have h3 := htrace 3 (by omega) ((k⁻¹)^3) y z
-    norm_num at h1 h3
+    norm_num only [Nat.reducePow] at h1 h3
     rw [h1,h3,Finset.mul_sum,← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl
     intro j hj
@@ -3836,7 +3837,13 @@ theorem cubic_trace_tensor_representation {K : Type*} [Field K]
       intro r hr
       ring
     exact sub_eq_zero.mp (huni1 _ hz i)
-  refine ⟨C,coeff,?_,?_,?_⟩
+  have hdiagC (i j : Fin n) : C i j j=0 := by
+    apply huni1 (fun i => C i j j) _ i
+    intro x
+    rw [← hC]
+    dsimp [F,V]
+    linear_combination (W 1 (u x) j j+e x*W 3 ((k⁻¹)^3) j j)*h2
+  refine ⟨C,coeff,?_,?_,?_,hdiagC⟩
   · intro x y z
     rw [hF]
     simp only [hC,Finset.sum_mul]
@@ -3855,3 +3862,86 @@ theorem cubic_trace_tensor_representation {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.cubic_trace_tensor_representation
+
+
+/- Milestone 4 endpoint: use coordinate uniqueness to transport
+   permutation symmetry and apply the audited cycle obstruction. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 5000000 in
+theorem cubic_trace_rigidity {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : K → K → K → K)
+    (hs12 : ∀ a b c, S a b c=S b a c)
+    (hs23 : ∀ a b c, S a b c=S a c b)
+    (hdiag : ∀ a b, S a a b=0)
+    (hadd : ∀ a b c d, S (a+b) c d=S a c d+S b c d)
+    (hform : ∀ a : K, ∃ u e : K, ∀ b c : K,
+      S a b c=traceF n (u*(b^2*c+b*c^2))+
+        e*traceF n ((k⁻¹)^3*(b^8*c+b*c^8))) :
+    ∀ x y z, S x y z=0 := by
+  classical
+  obtain ⟨C,coeff,hC,hspecial,hsupport,hd⟩ :=
+    cubic_trace_tensor_representation n hn hcard k hk S hadd hform
+  have hswap12 (i j l : Fin n) : C i j l=C j i l := by
+    apply sub_eq_zero.mp
+    apply cubic_frobenius_coefficients_zero n hn hcard
+      (fun i j l => C i j l-C j i l) _ i j l
+    intro x y z
+    have he :
+        (∑ i : Fin n,∑ j : Fin n,∑ l : Fin n,
+          C j i l*x^(2^i.val)*y^(2^j.val)*z^(2^l.val))=S y x z := by
+      rw [hC y x z,Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro i hi
+      apply Finset.sum_congr rfl
+      intro j hj
+      apply Finset.sum_congr rfl
+      intro l hl
+      ring
+    simp only [sub_mul,Finset.sum_sub_distrib,← hC,he,hs12 x y z,sub_self]
+  have hswap23 (i j l : Fin n) : C i j l=C i l j := by
+    apply sub_eq_zero.mp
+    apply cubic_frobenius_coefficients_zero n hn hcard
+      (fun i j l => C i j l-C i l j) _ i j l
+    intro x y z
+    have he :
+        (∑ i : Fin n,∑ j : Fin n,∑ l : Fin n,
+          C i l j*x^(2^i.val)*y^(2^j.val)*z^(2^l.val))=S x z y := by
+      rw [hC x z y]
+      apply Finset.sum_congr rfl
+      intro i hi
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro j hj
+      apply Finset.sum_congr rfl
+      intro l hl
+      ring
+    simp only [sub_mul,Finset.sum_sub_distrib,← hC,he,hs23 x y z,sub_self]
+  have hdiagC (i j : Fin n) : C i i j=0 := by
+    rw [hswap23 i i j,hswap12 i j i]
+    exact hd j i
+  let jump (i : Fin n) : Fin n := ⟨(i.val+3)%n,Nat.mod_lt _ (by omega)⟩
+  have hw (i : Fin n) : ((k⁻¹)^3)^(2^i.val)≠0 :=
+    pow_ne_zero _ (pow_ne_zero _ (inv_ne_zero hk))
+  have hz := cubic_annihilation
+    (fun i j : Fin n => cycleAdj n i.val j.val) jump
+    (fun i => ((k⁻¹)^3)^(2^i.val)) coeff C hw hdiagC hswap12 hswap23
+    hspecial hsupport
+    (fun i j l => cycle_triangle_free n i.val j.val l.val (by omega) i.isLt j.isLt l.isLt)
+  intro x y z
+  rw [hC]
+  simp [hz]
+
+theorem paper001_classification {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] : paper001Target K := by
+  apply paper001_of_cubic_exclusion
+  intro n hn hcard k hk h hbit hker hdiff
+  exact cubic_exclusion_of_trace_rigidity n hn hcard k hk
+    (cubic_trace_rigidity n hn hcard k hk) h hbit hker hdiff
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.cubic_trace_rigidity
+#print axioms HackingMath.CoefficientBridge.paper001_classification

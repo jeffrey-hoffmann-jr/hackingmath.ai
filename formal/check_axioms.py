@@ -121,6 +121,8 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "cubic_exclusion_of_trace_rigidity",
     "cubic_frobenius_coefficients_zero",
     "cubic_trace_tensor_representation",
+    "cubic_trace_rigidity",
+    "paper001_classification",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
