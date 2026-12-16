@@ -3330,3 +3330,95 @@ theorem hypothesis_Q {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.hypothesis_Q
+
+
+/- Milestone 4: reduce arbitrary degree to one local cubic exclusion,
+   without a separate formalization of algebraic normal forms. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 4000000 in
+theorem paper001_of_cubic_exclusion {K : Type*} [Field K]
+    [Fintype K] [CharP K 2]
+    (hcubic : ∀ (n : ℕ), 7 ≤ n → Fintype.card K=2^n →
+      ∀ (k : K), k≠0 → ∀ h : K → K,
+        (∀ x, bit (h x)) → singularKernel k h →
+        (∀ a : K, classified n k (fun x => h (x+a)+h x)) →
+        classified n k h) :
+    paper001Target K := by
+  classical
+  intro n hn hcard k hk h hbit
+  constructor
+  · intro hker
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    let P (f : K → K) : Finset K :=
+      Finset.univ.filter (fun a => ∀ x, f (x+a)=f x)
+    let M (f : K → K) : ℕ := Fintype.card K-(P f).card
+    have hbound (f : K → K) : (P f).card ≤ Fintype.card K := by
+      simpa using Finset.card_le_card (Finset.filter_subset (fun a => ∀ x, f (x+a)=f x) Finset.univ)
+    have hbitAdd (a b : K) (ha : bit a) (hb : bit b) : bit (a+b) := by
+      rcases ha with he | he <;> rcases hb with hf | hf <;> rw [he,hf]
+      · exact Or.inl (by simp)
+      · exact Or.inr (by simp)
+      · exact Or.inr (by simp)
+      · exact Or.inl (by linear_combination h2)
+    have hzero : classified n k (fun _ : K => 0) := by
+      refine ⟨0,0,0,0,Or.inl rfl,Or.inl rfl,?_,?_,?_⟩
+      · intro x
+        exact Or.inl rfl
+      · simp [traceF]
+      · intro x
+        simp [traceF]
+    have hind (r : ℕ) : ∀ f : K → K, M f=r →
+        (∀ x, bit (f x)) → singularKernel k f → classified n k f := by
+      induction r using Nat.strong_induction_on with
+      | h r ih =>
+        intro f hM hf hfk
+        apply hcubic n hn hcard k hk f hf hfk
+        intro a
+        let D : K → K := fun x => f (x+a)+f x
+        change classified n k D
+        by_cases hap : a ∈ P f
+        · have ha := (Finset.mem_filter.mp hap).2
+          have he : D=(fun _ : K => 0) := by
+            funext x
+            dsimp [D]
+            rw [ha x]
+            linear_combination f x*h2
+          rw [he]
+          exact hzero
+        · have hsub : P f ⊆ P D := by
+            intro b hb
+            have hb' := (Finset.mem_filter.mp hb).2
+            apply Finset.mem_filter.mpr
+            refine ⟨Finset.mem_univ _,fun x => ?_⟩
+            dsimp [D]
+            rw [show x+b+a=x+a+b by ring,hb' (x+a),hb' x]
+          have haD : a ∈ P D := by
+            apply Finset.mem_filter.mpr
+            refine ⟨Finset.mem_univ _,fun x => ?_⟩
+            dsimp [D]
+            have hh : x+a+a=x := by linear_combination a*h2
+            rw [hh,add_comm]
+          have hlt : (P f).card < (P D).card := by
+            apply Finset.card_lt_card
+            exact Finset.ssubset_iff_subset_ne.mpr ⟨hsub,fun he => hap (he.symm ▸ haD)⟩
+          have hb := hbound D
+          have hdec : M D<r := by
+            dsimp [M] at hM ⊢
+            omega
+          apply ih (M D) hdec D rfl
+          · intro x
+            exact hbitAdd _ _ (hf (x+a)) (hf x)
+          · intro x b c hbc
+            dsimp [D]
+            have h1 := hfk (x+a) b c hbc
+            have h0 := hfk x b c hbc
+            rw [show x+b+c+a=x+a+b+c by ring,
+              show x+b+a=x+a+b by ring,show x+c+a=x+a+c by ring]
+            linear_combination h1+h0
+    exact hind (M h) h rfl hbit hker
+  · exact classified_implies_kernel n hcard k hk h
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.paper001_of_cubic_exclusion

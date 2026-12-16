@@ -117,6 +117,7 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "quadratic_midpoint_coefficient",
     "quadratic_polar_reconstruction",
     "hypothesis_Q",
+    "paper001_of_cubic_exclusion",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
