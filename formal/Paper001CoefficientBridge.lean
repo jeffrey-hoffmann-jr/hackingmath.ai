@@ -2651,3 +2651,94 @@ theorem kernel_classified_of_trace_representation {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.kernel_classified_of_trace_representation
+
+
+/- Milestone 3: interpolation of an additive endomorphism using
+   exactly n Frobenius powers. The finite interpolation map is an
+   injective self-map of K^n, hence surjective. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 3000000 in
+theorem quadratic_linearized_representation {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (f : K →+ K) :
+    ∃ a : Fin n → K, ∀ x : K, f x=∑ i : Fin n, a i*x^(2^i.val) := by
+  classical
+  letI : Algebra (ZMod 2) K := ZMod.algebra K 2
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hrank : Module.finrank (ZMod 2) K=n := by
+    have hc := (Module.finBasis (ZMod 2) K).card_fintype
+    have he : (2:ℕ)^Module.finrank (ZMod 2) K=2^n := by
+      simpa [hcard,ZMod.card] using hc.symm
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hh | hh
+    · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+      omega
+    · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+      omega
+  let b := Module.finBasisOfFinrankEq (ZMod 2) K hrank
+  let A (a : Fin n → K) : K →+ K :=
+    { toFun := fun x => ∑ i : Fin n, a i*x^(2^i.val)
+      map_zero' := by
+        apply Finset.sum_eq_zero
+        intro i hi
+        rw [zero_pow (pow_ne_zero _ (by decide : (2:ℕ)≠0)),mul_zero]
+      map_add' := by
+        intro x y
+        simp only [pow_two_pow_add h2,mul_add,Finset.sum_add_distrib] }
+  let E (a : Fin n → K) : Fin n → K := fun i => A a (b i)
+  have hbound (i : Fin n) : (2:ℕ)^i.val ≤ 2^(n-1) :=
+    pow2_mono i.val (n-1) (by have := i.isLt; omega)
+  have hdeg : (2:ℕ)^(n-1) < Fintype.card K-1 := by
+    rw [hcard]
+    have hp : 2 ≤ (2:ℕ)^(n-1) := by
+      have h := pow2_mono 1 (n-1) (by omega)
+      simpa using h
+    have he : (2:ℕ)^n=2^(n-1)*2 := by
+      conv_lhs => rw [show n=n-1+1 by omega,pow_succ]
+    omega
+  have hinj : Function.Injective E := by
+    intro u v huv
+    have hlin : (A u).toZModLinearMap 2 = (A v).toZModLinearMap 2 := by
+      apply b.ext
+      intro i
+      exact congrFun huv i
+    have hvan (x : K) (_ : x≠0) :
+        (∑ i : Fin n, (u i-v i)*x^(2^i.val))=0 := by
+      have he := congrArg (fun L : K →ₗ[ZMod 2] K => L x) hlin
+      change (∑ i : Fin n, u i*x^(2^i.val))=∑ i : Fin n, v i*x^(2^i.val) at he
+      simp only [sub_mul,Finset.sum_sub_distrib,he,sub_self]
+    have hz := coefficient_fibers_zero (Finset.univ : Finset (Fin n))
+      (fun i => (2:ℕ)^i.val) (fun i => u i-v i) (2^(n-1))
+      (fun i _ => hbound i) hdeg hvan
+    funext i
+    have hf : (Finset.univ : Finset (Fin n)).filter
+        (fun j => (2:ℕ)^j.val=2^i.val)={i} := by
+      ext j
+      simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_singleton]
+      constructor
+      · intro he
+        apply Fin.ext
+        by_contra hne
+        rcases lt_or_gt_of_ne hne with hh | hh
+        · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+          omega
+        · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+          omega
+      · rintro rfl
+        rfl
+    have h := hz (2^i.val)
+    rw [hf,Finset.sum_singleton] at h
+    exact sub_eq_zero.mp h
+  obtain ⟨a,ha⟩ := Finite.surjective_of_injective hinj (fun i => f (b i))
+  have hlin : (A a).toZModLinearMap 2=f.toZModLinearMap 2 := by
+    apply b.ext
+    intro i
+    exact congrFun ha i
+  refine ⟨a,fun x => ?_⟩
+  have he := congrArg (fun L : K →ₗ[ZMod 2] K => L x) hlin
+  exact he.symm
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.quadratic_linearized_representation
