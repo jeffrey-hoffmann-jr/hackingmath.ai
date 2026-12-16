@@ -161,3 +161,91 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.binaryValue_injective_length
 #print axioms HackingMath.CoefficientBridge.sparse_residue_unique
 #print axioms HackingMath.CoefficientBridge.cyclic_carry
+
+
+/- Experiment 060: actual modular exponent isolation for the A-term
+of the -46 coefficient, not merely a conditional coefficient equation. -/
+namespace HackingMath.CoefficientBridge
+
+theorem pow2_factor (a b : ℕ) (h : a ≤ b) :
+    (2:ℕ)^b = 2^a * 2^(b-a) := by
+  rw [← pow_add]
+  congr 1
+  omega
+
+theorem pow2_mono (a b : ℕ) (h : a ≤ b) :
+    (2:ℕ)^a ≤ 2^b := by
+  rw [pow2_factor a b h]
+  have hp : 0 < (2:ℕ)^(b-a) := pow_pos (by decide) _
+  calc
+    (2:ℕ)^a = 2^a * 1 := by simp
+    _ ≤ _ := Nat.mul_le_mul_left _ (by omega)
+
+theorem low46_A_product (n l t : ℕ) (hn : 7 ≤ n)
+    (hl : l < n) (ht : t < n)
+    (h : (46+2^l) % (2^n-1) = (3*2^t) % (2^n-1)) :
+    l = 1 ∧ t = 4 := by
+  have hhalf := pow2_factor (n-1) n (by omega)
+  have hquarter := pow2_factor (n-2) (n-1) (by omega)
+  have he1 : n-(n-1)=1 := by omega
+  have he2 : n-1-(n-2)=1 := by omega
+  rw [he1] at hhalf
+  rw [he2] at hquarter
+  norm_num at hhalf hquarter
+  have h64 := pow2_mono 6 (n-1) (by omega)
+  norm_num at h64
+  have hL := pow2_mono l (n-1) (by omega)
+  have hbound : 46+2^l < (2:ℕ)^n-1 := by omega
+  rw [Nat.mod_eq_of_lt hbound] at h
+  by_cases htlast : t = n-1
+  · have he : 3*2^t = (2:ℕ)^n-1 + (2^(n-1)+1) := by
+      rw [htlast]
+      omega
+    have hb : (2:ℕ)^(n-1)+1 < 2^n-1 := by omega
+    rw [he, Nat.add_mod, Nat.mod_self, zero_add, Nat.mod_mod,
+      Nat.mod_eq_of_lt hb] at h
+    by_cases hlzero : l=0
+    · rw [hlzero, pow_zero] at h
+      omega
+    · have hv := pow2_factor 1 l (by omega)
+      have hw := pow2_factor 1 (n-1) (by omega)
+      norm_num at hv hw
+      omega
+  · have hT := pow2_mono t (n-2) (by omega)
+    have hb : 3*2^t < (2:ℕ)^n-1 := by omega
+    rw [Nat.mod_eq_of_lt hb] at h
+    by_cases hlzero : l=0
+    · rw [hlzero, pow_zero] at h
+      by_cases htz : t=0
+      · rw [htz, pow_zero] at h
+        omega
+      · have hv := pow2_factor 1 t (by omega)
+        norm_num at hv
+        omega
+    · by_cases hlone : l=1
+      · refine ⟨hlone, ?_⟩
+        rw [hlone] at h
+        norm_num at h
+        by_contra hne
+        by_cases hsmall : t<4
+        · have hv := pow2_mono t 3 (by omega)
+          norm_num at hv
+          omega
+        · have hv := pow2_mono 5 t (by omega)
+          norm_num at hv
+          omega
+      · have hv := pow2_factor 2 l (by omega)
+        norm_num at hv
+        by_cases hsmall : t<2
+        · have hw := pow2_mono t 1 (by omega)
+          norm_num at hw
+          omega
+        · have hw := pow2_factor 2 t (by omega)
+          norm_num at hw
+          omega
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.pow2_factor
+#print axioms HackingMath.CoefficientBridge.pow2_mono
+#print axioms HackingMath.CoefficientBridge.low46_A_product
