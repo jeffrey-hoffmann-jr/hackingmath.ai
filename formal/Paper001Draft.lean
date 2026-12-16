@@ -261,4 +261,45 @@ end Inclusion
 #print axioms classified_implies_kernel_periodic
 #print axioms classified_implies_kernel
 
+
+/- Experiment 058: Laurent parameterization for every trace gap.
+These identities do not establish the trace-zero parametrization converse
+or the coefficient isolation premises. -/
+section LaurentParameter
+variable {K : Type*} [Field K]
+
+theorem traceF_telescope (h2 : (2 : K) = 0) (i : ℕ) (t : K) :
+    traceF i (t^2+t) = t^(2^i)+t := by
+  rw [traceF_add h2]
+  have hs := traceF_shift i t
+  linear_combination hs + (traceF i t - t)*h2
+
+theorem singular_gap_laurent (h2 : (2 : K) = 0) (i : ℕ)
+    (k a b : K) (hk : k ≠ 0) (hab : a*b*(a+b) = k) :
+    a^(2^i)*b+a*b^(2^i) = a^(2^i+1)*traceF i (k/a^3) := by
+  have ha : a ≠ 0 := by
+    intro h
+    rw [h, zero_mul, zero_mul] at hab
+    exact hk hab.symm
+  let t := b/a
+  have hb : b = a*t := by
+    dsimp [t]
+    field_simp [ha]
+  have hza : a^3*(t^2+t) = k := by
+    calc
+      _ = a*b*(a+b) := by rw [hb]; ring
+      _ = k := hab
+  have hz : t^2+t = k/a^3 := by
+    apply (eq_div_iff (pow_ne_zero _ ha)).2
+    rw [mul_comm]
+    exact hza
+  calc
+    _ = a^(2^i+1)*(t^(2^i)+t) := by rw [hb, mul_pow, pow_succ]; ring
+    _ = _ := by rw [← traceF_telescope h2 i t, hz]
+
+end LaurentParameter
+
+#print axioms traceF_telescope
+#print axioms singular_gap_laurent
+
 end HackingMath
