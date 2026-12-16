@@ -347,7 +347,8 @@ theorem traceF_has_one [Fintype K] (h2 : (2:K)=0) (n : ℕ)
   let P : Polynomial K :=
     ∑ j ∈ Finset.range n, Polynomial.monomial (2^j) (1:K)
   have hcoeff : P.coeff 1=1 := by
-    rw [P,Polynomial.finsetSum_coeff]
+    dsimp only [P]
+    rw [Polynomial.finsetSum_coeff]
     rw [Finset.sum_eq_single 0]
     · simp
     · intro j hj hj0
@@ -364,7 +365,8 @@ theorem traceF_has_one [Fintype K] (h2 : (2:K)=0) (n : ℕ)
   have hd : P.natDegree ≤ 2^n-1 := by
     apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
     intro r hr
-    rw [P,Polynomial.finsetSum_coeff]
+    dsimp only [P]
+    rw [Polynomial.finsetSum_coeff]
     apply Finset.sum_eq_zero
     intro j hj
     have hjn := Finset.mem_range.mp hj
@@ -382,7 +384,9 @@ theorem traceF_has_one [Fintype K] (h2 : (2:K)=0) (n : ℕ)
   rw [hroots] at hb
   have hb' : Fintype.card K ≤ P.natDegree := by simpa using hb
   rw [hcard] at hb'
-  omega
+  have hq : 0 < (2:ℕ)^n := pow_pos (by decide) _
+  have hlt : (2:ℕ)^n-1 < 2^n := Nat.sub_lt hq (by decide)
+  exact (not_lt_of_ge hb') (lt_of_le_of_lt hd hlt)
 
 noncomputable def artinWitness (b z : K) : ℕ → K
   | 0 => 0
