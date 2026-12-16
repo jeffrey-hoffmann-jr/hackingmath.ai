@@ -110,6 +110,7 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "gap_three_classification_from_polar",
     "low_gap_normalization_from_polar",
     "low_gap_classification_from_polar",
+    "kernel_classified_of_trace_representation",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

@@ -2569,3 +2569,85 @@ theorem low_gap_classification_from_polar {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.low_gap_classification_from_polar
+
+
+/- Milestone 3: assemble the actual classified predicate from a
+   quadratic trace representation and the original singular kernel.
+   Existence of that representation is the remaining quadratic step. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 3000000 in
+theorem kernel_classified_of_trace_representation {K : Type*} [Field K]
+    [Fintype K] [CharP K 2]
+    (n : ℕ) (hn : 7 ≤ n) (hcard : Fintype.card K = 2^n)
+    (k : K) (hk : k ≠ 0) (h : K → K)
+    (hbit : ∀ x, bit (h x)) (hker : singularKernel k h)
+    (d : K) (l : K →+ K) (c : ℕ → K)
+    (hrep : ∀ x : K, h x = d+l x+
+      ∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*x^(2^i+1))) :
+    classified n k h := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have htrace0 : traceF n (0:K)=0 := by simp [traceF]
+  have hzero : (∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*(0:K)^(2^i+1)))=0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [zero_pow (by omega),mul_zero,htrace0]
+  have hd : h 0=d := by rw [hrep, map_zero,hzero,add_zero,add_zero]
+  have hpolar : ∀ a b : K, a*b*(a+b)=k →
+      (∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i))))=0 := by
+    intro a b hab
+    have hp := hker 0 a b hab
+    simp only [zero_add] at hp
+    rw [hd] at hp
+    simp only [hrep,map_add] at hp
+    have hsum :
+        (∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*(a+b)^(2^i+1)))+
+        (∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*a^(2^i+1)))+
+        (∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*b^(2^i+1))) =
+        ∑ i ∈ Finset.Icc 1 (n/2),
+          traceF n (c i*(a^(2^i)*b+a*b^(2^i))) := by
+      rw [← Finset.sum_add_distrib,← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro i hi
+      rw [← traceF_add h2,← traceF_add h2]
+      congr 1
+      simp only [pow_succ,pow_two_pow_add h2]
+      linear_combination (c i*(a^(2^i)*a+b^(2^i)*b))*h2
+    linear_combination hp-hsum-(2*d+l a+l b)*h2
+  obtain ⟨e,he,hck,hform⟩ := low_gap_classification_from_polar n hn hcard c k hk hpolar
+  have hfinal (x : K) :
+      h x=d+l x+traceF n (c 1*x^3)+e*traceF n ((k⁻¹)^3*x^9) := by
+    rw [hrep,hform]
+    ring
+  have hdbit : bit d := by rw [← hd]; exact hbit 0
+  have hbitAdd (a b : K) (ha : bit a) (hb : bit b) : bit (a+b) := by
+    rcases ha with h | h <;> rcases hb with h' | h' <;> rw [h,h']
+    · exact Or.inl (by simp)
+    · exact Or.inr (by simp)
+    · exact Or.inr (by simp)
+    · exact Or.inl (by linear_combination h2)
+  have hbitMul (a b : K) (ha : bit a) (hb : bit b) : bit (a*b) := by
+    rcases ha with h | h <;> rcases hb with h' | h' <;> rw [h,h']
+    · exact Or.inl (by simp)
+    · exact Or.inl (by simp)
+    · exact Or.inl (by simp)
+    · exact Or.inr (by simp)
+  have hlbit (x : K) : bit (l x) := by
+    have h1 := traceF_bit h2 n hperiod (c 1*x^3)
+    have h9 := traceF_bit h2 n hperiod ((k⁻¹)^3*x^9)
+    have hb := hbitAdd _ _ (hbitAdd _ _ (hbitAdd _ _ (hbit x) hdbit) h1)
+      (hbitMul _ _ he h9)
+    have hEq : h x+d+traceF n (c 1*x^3)+e*traceF n ((k⁻¹)^3*x^9)=l x := by
+      linear_combination hfinal x+(d+traceF n (c 1*x^3)+e*traceF n ((k⁻¹)^3*x^9))*h2
+    rw [hEq] at hb
+    exact hb
+  exact ⟨d,c 1,e,l,hdbit,he,hlbit,hck,hfinal⟩
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.kernel_classified_of_trace_representation
