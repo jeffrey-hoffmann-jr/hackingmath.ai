@@ -30,7 +30,8 @@ jobs:
       - name: Compile and audit component lemmas
         run: |
           set -o pipefail
-          lake env lean Paper001Draft.lean 2>&1 | tee lean-check.log
+          mkdir -p .lake/build/lib/lean
+          lake env lean -o .lake/build/lib/lean/Paper001Draft.olean Paper001Draft.lean 2>&1 | tee lean-check.log
           lake env lean Paper001CoefficientBridge.lean 2>&1 | tee bridge-check.log
           python3 check_axioms.py lean-check.log bridge-check.log
       - name: Preserve evidence

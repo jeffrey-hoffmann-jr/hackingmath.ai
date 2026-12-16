@@ -1,4 +1,5 @@
 import Mathlib
+import Paper001Draft
 
 /- Experiment 057: candidate coefficient interfaces. These lemmas do not establish
 the coefficient isolation premises or the universal classification. -/
@@ -1907,3 +1908,116 @@ theorem high_gap_elimination {K : Type*} [Field K] [Fintype K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.high_gap_elimination
+
+
+/- Milestone 1 closure: connect the explicit index expansion to the
+   singular polar constraint, with no assumed Laurent vanishing. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 3000000 in
+theorem high_gap_elimination_from_polar {K : Type*} [Field K]
+    [Fintype K] [CharP K 2]
+    (n : ℕ) (hn : 0 < n) (hcard : Fintype.card K = 2^n)
+    (c : ℕ → K) (k : K) (hk : k ≠ 0)
+    (hpolar : ∀ a b : K, a*b*(a+b)=k →
+      (∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i)))) = 0) :
+    ∀ s : ℕ, 4 ≤ s → 2*s ≤ n →
+      (2*s < n → c s = 0) ∧
+      (n = 2*s → c s+c s^(2^s) = 0) := by
+  classical
+  apply high_gap_elimination n hcard c k hk
+  intro a ha
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let F (i j l t : ℕ) : K :=
+    gapWeight n c k (i,j,l,t)*a^(gapExponent n (i,j,l,t))
+  let G (t i j l : ℕ) : K := (k/a^3)^(2^t)*gapTerm_078 c k a i j l
+  have hbase (i j l : ℕ) :
+      ((2:ℤ)^i+1-3*2^j)*2^l =
+        (((2^i+1)*2^l : ℕ):ℤ)-((3*2^j*2^l : ℕ):ℤ) := by
+    push_cast
+    ring
+  have hdirect (i j l : ℕ) : F i j l n = gapTerm_078 c k a i j l := by
+    simp only [F,gapWeight,gapExponent,if_pos rfl,mul_one,sub_zero,gapTerm_078]
+    rw [hbase, ← rational_term_to_signed a _ ha]
+  have hprod (i j l t : ℕ) (ht : t < n) : F i j l t = G t i j l := by
+    have hcast : (3:ℤ)*2^t = ((3*2^t : ℕ):ℤ) := by push_cast; ring
+    simp only [F,G,gapWeight,gapExponent,if_neg (ne_of_lt ht),gapTerm_078]
+    rw [hbase,hcast,zpow_sub₀ ha,zpow_natCast,div_pow,← pow_mul,
+      rational_term_to_signed a _ ha]
+    field_simp [ha] <;> ring
+  have hflat :
+      (∑ p ∈ gapIndices n, gapWeight n c k p*a^(gapExponent n p)) =
+        ∑ i ∈ Finset.Icc 1 (n/2), ∑ j ∈ Finset.range i,
+          ∑ l ∈ Finset.range n, ∑ t ∈ Finset.range (n+1), F i j l t := by
+    simp only [gapIndices,Finset.sum_filter,Finset.sum_product,F]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hin : i ≤ n := by
+      have h := (Finset.mem_Icc.mp hi).2
+      omega
+    have hfilter : (Finset.range n).filter (fun j => j < i) = Finset.range i := by
+      ext j
+      simp only [Finset.mem_filter,Finset.mem_range]
+      omega
+    rw [← hfilter,Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro j hj
+    by_cases hj' : j < i <;> simp [hj']
+  have hsplit (i j l : ℕ) :
+      (∑ t ∈ Finset.range (n+1), F i j l t) =
+        gapTerm_078 c k a i j l + ∑ t ∈ Finset.range n, G t i j l := by
+    rw [Finset.sum_range_succ,hdirect,add_comm]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro t ht
+    exact hprod i j l t (Finset.mem_range.mp ht)
+  have hd :
+      (∑ i ∈ Finset.Icc 1 (n/2), ∑ j ∈ Finset.range i,
+        ∑ l ∈ Finset.range n, gapTerm_078 c k a i j l) =
+      ∑ i ∈ Finset.Icc 1 (n/2), ∑ l ∈ Finset.range n,
+        ∑ j ∈ Finset.range i, gapTerm_078 c k a i j l := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    exact Finset.sum_comm
+  have hp :
+      (∑ i ∈ Finset.Icc 1 (n/2), ∑ j ∈ Finset.range i,
+        ∑ l ∈ Finset.range n, ∑ t ∈ Finset.range n, G t i j l) =
+      ∑ t ∈ Finset.range n, ∑ i ∈ Finset.Icc 1 (n/2),
+        ∑ l ∈ Finset.range n, ∑ j ∈ Finset.range i, G t i j l := by
+    calc
+      _ = ∑ i ∈ Finset.Icc 1 (n/2), ∑ t ∈ Finset.range n,
+          ∑ j ∈ Finset.range i, ∑ l ∈ Finset.range n, G t i j l := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        calc
+          _ = ∑ j ∈ Finset.range i, ∑ t ∈ Finset.range n,
+              ∑ l ∈ Finset.range n, G t i j l := by
+            apply Finset.sum_congr rfl
+            intro j hj
+            exact Finset.sum_comm
+          _ = _ := Finset.sum_comm
+      _ = ∑ t ∈ Finset.range n, ∑ i ∈ Finset.Icc 1 (n/2),
+          ∑ j ∈ Finset.range i, ∑ l ∈ Finset.range n, G t i j l :=
+        Finset.sum_comm
+      _ = _ := by
+        apply Finset.sum_congr rfl
+        intro t ht
+        apply Finset.sum_congr rfl
+        intro i hi
+        exact Finset.sum_comm
+  rw [hflat]
+  simp only [hsplit,Finset.sum_add_distrib]
+  rw [hd,hp]
+  have he := gapTraceProduct_expand_078 h2 n c k a
+  change (1+traceF n (k/a^3))*gapTraceD_078 n c k a =
+      (∑ i ∈ Finset.Icc 1 (n/2), ∑ l ∈ Finset.range n, ∑ j ∈ Finset.range i,
+        gapTerm_078 c k a i j l) +
+      ∑ t ∈ Finset.range n, ∑ i ∈ Finset.Icc 1 (n/2),
+        ∑ l ∈ Finset.range n, ∑ j ∈ Finset.range i, G t i j l at he
+  rw [← he]
+  exact gapTraceProduct_zero_080 n hn hcard c k hk hpolar a ha
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.high_gap_elimination_from_polar
