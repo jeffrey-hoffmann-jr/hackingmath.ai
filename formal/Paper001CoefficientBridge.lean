@@ -335,6 +335,34 @@ end HackingMath.CoefficientBridge
 
 /- Experiment 061: all -46 collisions, including exclusion of direct terms. -/
 namespace HackingMath.CoefficientBridge
+
+/- Small, kernel-checked finite table. Split the signed coefficients before
+   decide, so each closed proposition has just 8*8 cases. No native_decide. -/
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 2000000 in
+theorem low46_finite_table (s v j : ℤ)
+    (hs : s=0 ∨ s=1 ∨ s = -1 ∨ s=3 ∨ s = -3)
+    (hv : v=0 ∨ v=3)
+    (hj : j = -2 ∨ j = -1 ∨ j=0 ∨ j=1) :
+    ∀ a b : Fin 8,
+      (46+s*((2:ℤ)^a.val % 128)-v*((2:ℤ)^b.val % 128)+j)%128=0 →
+      (s=1 ∧ v=3 ∧ j = -2 ∧ a.val=2 ∧ b.val=4) ∨
+      (s=1 ∧ v=3 ∧ j=0 ∧ a.val=1 ∧ b.val=4) ∨
+      (s=1 ∧ v=3 ∧ j=1 ∧ a.val=0 ∧ b.val=4) ∨
+      (s = -1 ∧ v=3 ∧ j = -2 ∧ a.val=5 ∧ b.val=2) ∨
+      (s=3 ∧ v=3 ∧ j = -2 ∧ a.val=5 ∧ b.val=2) ∨
+      (s=3 ∧ v=3 ∧ j = -1 ∧ a.val=0 ∧ b.val=4) := by
+  rcases hs with rfl | rfl | rfl | rfl | rfl <;>
+    rcases hv with rfl | rfl <;>
+    rcases hj with rfl | rfl | rfl | rfl <;> decide
+
+theorem pow2_mod128_cap (e : ℕ) :
+    (2:ℤ)^e %128 = 2^(min e 7)%128 := by
+  by_cases h : e ≤ 7
+  · rw [Nat.min_eq_left h]
+  · rw [Nat.min_eq_right (show 7 ≤ e by omega), pow2_mod128_zero e (by omega)]
+    norm_num
+
 set_option maxHeartbeats 8000000 in
 theorem low46_all_collisions (n l t : ℕ) (s v j : ℤ)
     (hn : 7 ≤ n) (hl : l < n) (ht : t < n)
@@ -368,25 +396,44 @@ theorem low46_all_collisions (n l t : ℕ) (s v j : ℤ)
       rw [← h] at hm
       omega
   have hnr := pow2_mod128_zero n hn
-  have hlr := pow2_residue128 l
-  have htr := pow2_residue128 t
   have hj' : j = -2 ∨ j = -1 ∨ j = 0 ∨ j = 1 := by omega
-  have hc :
-      (s=1 ∧ v=3 ∧ j = -2 ∧ l=2 ∧ t=4) ∨
-      (s=1 ∧ v=3 ∧ j=0 ∧ l=1 ∧ t=4) ∨
-      (s=1 ∧ v=3 ∧ j=1 ∧ l=0 ∧ t=4) ∨
-      (s = -1 ∧ v=3 ∧ j = -2 ∧ l=5 ∧ t=2) ∨
-      (s=3 ∧ v=3 ∧ j = -2 ∧ l=5 ∧ t=2) ∨
-      (s=3 ∧ v=3 ∧ j = -1 ∧ l=0 ∧ t=4) := by
+  have hm : (46+s*((2:ℤ)^l%128)-v*((2:ℤ)^t%128)+j)%128=0 := by
+    clear hhalf hH hL hT hLp hTp hM hb hj
     rcases hs with rfl | rfl | rfl | rfl | rfl <;>
       rcases hv with rfl | rfl <;>
       rcases hj' with rfl | rfl | rfl | rfl <;> omega
+  let aa : Fin 8 := ⟨min l 7, by omega⟩
+  let bb : Fin 8 := ⟨min t 7, by omega⟩
+  have hm' : (46+s*((2:ℤ)^aa.val%128)-v*((2:ℤ)^bb.val%128)+j)%128=0 := by
+    change (46+s*((2:ℤ)^(min l 7)%128)-v*((2:ℤ)^(min t 7)%128)+j)%128=0
+    rw [← pow2_mod128_cap l, ← pow2_mod128_cap t]
+    exact hm
+  have hc' := low46_finite_table s v j hs hv hj' aa bb hm'
+  change
+      (s=1 ∧ v=3 ∧ j = -2 ∧ min l 7=2 ∧ min t 7=4) ∨
+      (s=1 ∧ v=3 ∧ j=0 ∧ min l 7=1 ∧ min t 7=4) ∨
+      (s=1 ∧ v=3 ∧ j=1 ∧ min l 7=0 ∧ min t 7=4) ∨
+      (s = -1 ∧ v=3 ∧ j = -2 ∧ min l 7=5 ∧ min t 7=2) ∨
+      (s=3 ∧ v=3 ∧ j = -2 ∧ min l 7=5 ∧ min t 7=2) ∨
+      (s=3 ∧ v=3 ∧ j = -1 ∧ min l 7=0 ∧ min t 7=4) at hc'
+  have hll : l ≤ 7 := by
+    by_contra hh
+    rw [Nat.min_eq_right (show 7 ≤ l by omega)] at hc'
+    omega
+  have htt : t ≤ 7 := by
+    by_contra hh
+    rw [Nat.min_eq_right (show 7 ≤ t by omega)] at hc'
+    omega
+  rw [Nat.min_eq_left hll, Nat.min_eq_left htt] at hc'
+  have hc := hc'
   rcases hc with he | he | he | he | he | he
   all_goals
     rcases he with ⟨rfl,rfl,rfl,rfl,rfl⟩
     norm_num at h ⊢ <;> omega
 
 end HackingMath.CoefficientBridge
+#print axioms HackingMath.CoefficientBridge.low46_finite_table
+#print axioms HackingMath.CoefficientBridge.pow2_mod128_cap
 #print axioms HackingMath.CoefficientBridge.low46_all_collisions
 
 
@@ -481,3 +528,31 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.sum_index_mod_cases
 #print axioms HackingMath.CoefficientBridge.high_four_bit_indices
 #print axioms HackingMath.CoefficientBridge.high_two_bit_indices
+
+
+/- Experiment 064: local cyclic carries preserve arbitrary sums, so
+   normalization can be performed without changing the surrounding bits. -/
+namespace HackingMath.CoefficientBridge
+
+theorem cyclic_carry_context (n p z : ℕ) (hn : 2 ≤ n) (hp : p < n) :
+    (2^p+2^p+z)%(2^n-1) = (2^((p+1)%n)+z)%(2^n-1) := by
+  calc
+    _ = (((2^p+2^p)%(2^n-1)) + z%(2^n-1))%(2^n-1) :=
+      Nat.add_mod _ _ _
+    _ = ((2^((p+1)%n)%(2^n-1)) + z%(2^n-1))%(2^n-1) := by
+      rw [cyclic_carry n p hn hp]
+    _ = _ := (Nat.add_mod _ _ _).symm
+
+def bitSum (xs : List ℕ) : ℕ := (xs.map fun p => 2^p).sum
+
+theorem cyclic_carry_list (n p : ℕ) (xs : List ℕ)
+    (hn : 2 ≤ n) (hp : p < n) :
+    bitSum (p::p::xs)%(2^n-1) = bitSum (((p+1)%n)::xs)%(2^n-1) := by
+  simp only [bitSum, List.map_cons, List.sum_cons]
+  rw [← Nat.add_assoc]
+  exact cyclic_carry_context n p _ hn hp
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.cyclic_carry_context
+#print axioms HackingMath.CoefficientBridge.cyclic_carry_list
