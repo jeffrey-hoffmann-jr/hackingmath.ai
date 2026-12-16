@@ -1,0 +1,7 @@
+# Experiment 068 — actual high-gap support constraints
+
+Experiment 067 passed both push and pull_request CI; the latter (49713389381) audited 17 original and 45 bridge declarations, including normalization existence and uniqueness.
+
+The new candidate theorems connect distinct list length to residue equality with an arbitrary shorter list. In particular the high-gap left list [1,s,s+2,l,p] cannot have five distinct positions if it collides with a list of length at most four. Since the first three positions are distinct and l != p, at least one added position belongs to {1,s,s+2}. This is a necessary condition for both direct and product collisions, not an assumption of the final index-recovery theorem.
+
+The right-hand two adjacent pairs are treated separately: equal starts reduce to [next u,next(next u)], adjacent starts to [u,next(next(next u))], and all other starts produce a distinct list of four. The equal and adjacent identities preserve the residue; the distinctness and length of the two-bit outputs for n>=8 and the remaining left carry cases still need to be connected to finish support classification. The new declarations are candidates until CI succeeds. No local Lean verification claimed. All source and audit changes atomic. No merge or public claim change.

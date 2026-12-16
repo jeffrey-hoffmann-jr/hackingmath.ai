@@ -814,3 +814,150 @@ end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.bitSum_toFinset
 #print axioms HackingMath.CoefficientBridge.normalized_support_unique
+
+
+/- Experiment 068: actual high-gap support constraints. We rule out
+   five distinct bits against any four-bit input, and classify the
+   normalized support of two cyclic adjacent pairs. -/
+namespace HackingMath.CoefficientBridge
+
+theorem nodup_lists_residue_support (n : ℕ) (xs ys : List ℕ)
+    (hx : xs.Nodup) (hy : ys.Nodup)
+    (hxb : ∀ p ∈ xs, p < n) (hyb : ∀ p ∈ ys, p < n)
+    (hxl : xs.length < n) (hyl : ys.length < n)
+    (hv : bitSum xs % (2^n-1) = bitSum ys % (2^n-1)) :
+    xs.toFinset = ys.toFinset := by
+  apply bitSet_residue_unique n xs.toFinset ys.toFinset
+  · intro p hp
+    exact Finset.mem_range.mpr (hxb p (List.mem_toFinset.mp hp))
+  · intro p hp
+    exact Finset.mem_range.mpr (hyb p (List.mem_toFinset.mp hp))
+  · rw [List.toFinset_card_of_nodup hx]
+    exact hxl
+  · rw [List.toFinset_card_of_nodup hy]
+    exact hyl
+  · rw [bitSum_toFinset xs hx, bitSum_toFinset ys hy]
+    exact hv
+
+theorem distinct_left_length_bound (n : ℕ) (hn : 2 ≤ n)
+    (xs ys : List ℕ) (hx : xs.Nodup)
+    (hxb : ∀ p ∈ xs, p < n) (hyb : ∀ p ∈ ys, p < n)
+    (hxl : xs.length < n) (hyl : ys.length < n)
+    (hv : bitSum xs % (2^n-1) = bitSum ys % (2^n-1)) :
+    xs.length ≤ ys.length := by
+  obtain ⟨zs, hz, hlen, hzb, hr⟩ :=
+    normalize_exists_065 n hn ys.length ys rfl hyb
+  have he := nodup_lists_residue_support n xs zs hx hz hxb hzb hxl
+    (by omega) (hv.trans hr.symm)
+  have hc := congrArg Finset.card he
+  rw [List.toFinset_card_of_nodup hx, List.toFinset_card_of_nodup hz] at hc
+  omega
+
+theorem high_left_duplicate (n s l p : ℕ) (ys : List ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hl : l < n) (hp : p < n)
+    (hlp : l ≠ p) (hyb : ∀ q ∈ ys, q < n) (hyl : ys.length ≤ 4)
+    (hv : bitSum [1,s,s+2,l,p] % (2^n-1) = bitSum ys % (2^n-1)) :
+    l=1 ∨ l=s ∨ l=s+2 ∨ p=1 ∨ p=s ∨ p=s+2 := by
+  by_contra hc
+  have h1 : l ≠ 1 := by omega
+  have h2 : l ≠ s := by omega
+  have h3 : l ≠ s+2 := by omega
+  have h4 : p ≠ 1 := by omega
+  have h5 : p ≠ s := by omega
+  have h6 : p ≠ s+2 := by omega
+  have hd : ([1,s,s+2,l,p] : List ℕ).Nodup := by
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil,
+      not_false_eq_true, List.nodup_nil, and_true, or_false]
+    omega
+  have hb : ∀ q ∈ ([1,s,s+2,l,p] : List ℕ), q < n := by
+    intro q hq
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    omega
+  have h := distinct_left_length_bound n (by omega) [1,s,s+2,l,p] ys
+    hd hb hyb (by simp; omega) (by omega) hv
+  simp at h
+  omega
+
+def cyclicNext (n u : ℕ) : ℕ := (u+1)%n
+
+theorem cyclicNext_lt (n u : ℕ) (hn : 2 ≤ n) :
+    cyclicNext n u < n := Nat.mod_lt _ (by omega)
+
+theorem cyclicNext_cases (n u : ℕ) (hu : u < n) :
+    (u+1<n ∧ cyclicNext n u=u+1) ∨
+    (u+1=n ∧ cyclicNext n u=0) := by
+  unfold cyclicNext
+  by_cases h : u+1<n
+  · exact Or.inl ⟨h,Nat.mod_eq_of_lt h⟩
+  · have he : u+1=n := by omega
+    exact Or.inr ⟨he,by rw [he,Nat.mod_self]⟩
+
+theorem cyclicNext_ne (n u : ℕ) (hn : 2 ≤ n) (hu : u < n) :
+    cyclicNext n u ≠ u := by
+  have h := cyclicNext_cases n u hu
+  omega
+
+theorem cyclicNext_injective (n u v : ℕ) (hu : u<n) (hv : v<n)
+    (he : cyclicNext n u = cyclicNext n v) : u=v := by
+  have h1 := cyclicNext_cases n u hu
+  have h2 := cyclicNext_cases n v hv
+  omega
+
+theorem cyclic_edge_pair_equal (n u : ℕ) (hn : 2 ≤ n) (hu : u<n) :
+    bitSum [u,cyclicNext n u,u,cyclicNext n u]%(2^n-1) =
+      bitSum [cyclicNext n u, cyclicNext n (cyclicNext n u)]%(2^n-1) := by
+  let v := cyclicNext n u
+  have hv : v<n := cyclicNext_lt n u hn
+  change bitSum [u,v,u,v]%(2^n-1) = bitSum [v,cyclicNext n v]%(2^n-1)
+  calc
+    _ = bitSum [u,u,v,v]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    _ = bitSum [v,v,v]%(2^n-1) := cyclic_carry_list n u [v,v] hn hu
+    _ = bitSum [cyclicNext n v,v]%(2^n-1) := cyclic_carry_list n v [v] hn hv
+    _ = _ := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+
+theorem cyclic_edge_pair_adjacent (n u : ℕ) (hn : 2 ≤ n) :
+    bitSum [u,cyclicNext n u,cyclicNext n u,cyclicNext n (cyclicNext n u)]%(2^n-1) =
+      bitSum [u,cyclicNext n (cyclicNext n (cyclicNext n u))]%(2^n-1) := by
+  let v := cyclicNext n u
+  let w := cyclicNext n v
+  have hv : v<n := cyclicNext_lt n u hn
+  have hw : w<n := cyclicNext_lt n v hn
+  change bitSum [u,v,v,w]%(2^n-1) = bitSum [u,cyclicNext n w]%(2^n-1)
+  calc
+    _ = bitSum [v,v,w,u]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    _ = bitSum [w,w,u]%(2^n-1) := cyclic_carry_list n v [w,u] hn hv
+    _ = bitSum [cyclicNext n w,u]%(2^n-1) := cyclic_carry_list n w [u] hn hw
+    _ = _ := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+
+theorem cyclic_edge_pair_disjoint (n u t : ℕ) (hn : 2 ≤ n)
+    (hu : u<n) (ht : t<n) (hne : u≠t)
+    (h1 : cyclicNext n u ≠ t) (h2 : cyclicNext n t ≠ u) :
+    ([u,cyclicNext n u,t,cyclicNext n t] : List ℕ).Nodup := by
+  have hu' := cyclicNext_ne n u hn hu
+  have ht' := cyclicNext_ne n t hn ht
+  have h3 : cyclicNext n u ≠ cyclicNext n t :=
+    fun he => hne (cyclicNext_injective n u t hu ht he)
+  simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,
+    not_false_eq_true,List.nodup_nil,and_true,or_false]
+  omega
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.nodup_lists_residue_support
+#print axioms HackingMath.CoefficientBridge.distinct_left_length_bound
+#print axioms HackingMath.CoefficientBridge.high_left_duplicate
+#print axioms HackingMath.CoefficientBridge.cyclicNext_lt
+#print axioms HackingMath.CoefficientBridge.cyclicNext_cases
+#print axioms HackingMath.CoefficientBridge.cyclicNext_ne
+#print axioms HackingMath.CoefficientBridge.cyclicNext_injective
+#print axioms HackingMath.CoefficientBridge.cyclic_edge_pair_equal
+#print axioms HackingMath.CoefficientBridge.cyclic_edge_pair_adjacent
+#print axioms HackingMath.CoefficientBridge.cyclic_edge_pair_disjoint

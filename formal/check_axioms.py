@@ -38,6 +38,16 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "bitSet_sparse",
     "bitSet_residue_unique",
     "bitSum_toFinset", "normalized_support_unique",
+    "nodup_lists_residue_support",
+    "distinct_left_length_bound",
+    "high_left_duplicate",
+    "cyclicNext_lt",
+    "cyclicNext_cases",
+    "cyclicNext_ne",
+    "cyclicNext_injective",
+    "cyclic_edge_pair_equal",
+    "cyclic_edge_pair_adjacent",
+    "cyclic_edge_pair_disjoint",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
