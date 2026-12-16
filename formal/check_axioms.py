@@ -69,6 +69,12 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "next_three_ne",
     "high_adjacent_product_exclude",
     "high_product_list_isolation",
+    "pow2_wrap_witness",
+    "signed_difference_nat_residue",
+    "laurent_direct_to_bits",
+    "laurent_product_to_bits",
+    "high_laurent_direct_exclude",
+    "high_laurent_product_isolation",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

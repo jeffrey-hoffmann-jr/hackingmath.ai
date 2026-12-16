@@ -1017,8 +1017,7 @@ theorem high_left_first_one (n s r : ℕ) (hs : 4 ≤ s) (hn : 2*s ≤ n) :
       congr 1 <;> ac_rfl
     _ = _ := by
       refine hc.trans ?_
-      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
-      congr 1 <;> ac_rfl
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero] <;> (congr 1 <;> ac_rfl)
 
 theorem high_left_first_middle (n s r : ℕ) (hs : 4 ≤ s) (hn : 2*s ≤ n) :
     bitSum [1,s,s+2,s,r]%(2^n-1) = bitSum [1,s+1,s+2,r]%(2^n-1) := by
@@ -1030,8 +1029,7 @@ theorem high_left_first_middle (n s r : ℕ) (hs : 4 ≤ s) (hn : 2*s ≤ n) :
       congr 1 <;> ac_rfl
     _ = _ := by
       refine hc.trans ?_
-      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
-      congr 1 <;> ac_rfl
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero] <;> (congr 1 <;> ac_rfl)
 
 theorem high_left_first_last (n s r : ℕ) (hs : 4 ≤ s) (hn : 2*s ≤ n) :
     bitSum [1,s,s+2,s+2,r]%(2^n-1) = bitSum [1,s,s+3,r]%(2^n-1) := by
@@ -1043,8 +1041,7 @@ theorem high_left_first_last (n s r : ℕ) (hs : 4 ≤ s) (hn : 2*s ≤ n) :
       congr 1 <;> ac_rfl
     _ = _ := by
       refine hc.trans ?_
-      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
-      congr 1 <;> ac_rfl
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero] <;> (congr 1 <;> ac_rfl)
 
 theorem high_left_after_one (n s r : ℕ) (ys : List ℕ)
     (hs : 4 ≤ s) (hn : 2*s ≤ n) (hr : r<n)
@@ -1460,3 +1457,109 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.next_three_ne
 #print axioms HackingMath.CoefficientBridge.high_adjacent_product_exclude
 #print axioms HackingMath.CoefficientBridge.high_product_list_isolation
+
+
+/- Experiment 071: signed Laurent exponents to cyclic bit residues. -/
+namespace HackingMath.CoefficientBridge
+
+theorem pow2_wrap_witness (n a b : ℕ) (ha : a<n) (hb : b<n) :
+    ∃ w : ℤ, (2:ℤ)^(a+b) = 2^((a+b)%n)+w*(2^n-1) := by
+  rcases sum_index_mod_cases n a b ha hb with ⟨h,he⟩ | ⟨h,he⟩
+  · exact ⟨0, by rw [he]; ring⟩
+  · have hp : (2:ℤ)^(a+b) = 2^n * 2^(a+b-n) := by
+      rw [← pow_add]
+      congr 1
+      omega
+    refine ⟨2^(a+b-n), ?_⟩
+    rw [he,hp]
+    ring
+
+theorem signed_difference_nat_residue (n x y : ℕ)
+    (h : ∃ w : ℤ, (x:ℤ)-(y:ℤ)=w*((2:ℤ)^n-1)) :
+    x%(2^n-1)=y%(2^n-1) := by
+  obtain ⟨w,hw⟩ := h
+  have hp : 0 < (2:ℕ)^n := pow_pos (by decide) _
+  have hM : ((2^n-1:ℕ):ℤ) = (2:ℤ)^n-1 := by
+    rw [Nat.cast_sub (show 1≤(2:ℕ)^n by omega)]
+    push_cast
+  have hm : Int.ModEq ((2:ℤ)^n-1) (x:ℤ) (y:ℤ) := by
+    rw [Int.modEq_iff_dvd]
+    refine ⟨-w, ?_⟩
+    linear_combination -hw
+  change (x:ℤ)%((2:ℤ)^n-1) = (y:ℤ)%((2:ℤ)^n-1) at hm
+  rw [← hM] at hm
+  exact_mod_cast hm
+
+theorem laurent_direct_to_bits (n s i j l : ℕ)
+    (hs : 4≤s) (hn : 2*s≤n) (hi : 1≤i) (hi2 : 2*i≤n)
+    (hj : j<i) (hl : l<n) (k : ℤ)
+    (h : ((2:ℤ)^i+1-3*2^j)*2^l = -5*2^s-2+k*(2^n-1)) :
+    bitSum [1,s,s+2,l,(i+l)%n]%(2^n-1) =
+      bitSum [(j+l)%n,cyclicNext n ((j+l)%n)]%(2^n-1) := by
+  obtain ⟨wi,hiw⟩ := pow2_wrap_witness n i l (by omega) hl
+  obtain ⟨wj,hjw⟩ := pow2_wrap_witness n j l (by omega) hl
+  obtain ⟨wu,huw⟩ := pow2_wrap_witness n ((j+l)%n) 1
+    (Nat.mod_lt _ (by omega)) (by omega)
+  have he : ((2:ℤ)^i+1-3*2^j)*2^l =
+      2^(i+l)+2^l-3*2^(j+l) := by rw [pow_add,pow_add]; ring
+  have hs2 : (2:ℤ)^(s+2)=4*2^s := by rw [pow_add]; norm_num <;> ring
+  rw [pow_succ] at huw
+  rw [he,hiw,hjw] at h
+  apply signed_difference_nat_residue
+  refine ⟨k-wi+3*wj+wu, ?_⟩
+  simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
+    Nat.add_zero,Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat,cyclicNext]
+  norm_num
+  linear_combination h + huw + hs2
+
+theorem laurent_product_to_bits (n s i j l t : ℕ)
+    (hs : 4≤s) (hn : 2*s≤n) (hi : 1≤i) (hi2 : 2*i≤n)
+    (hj : j<i) (hl : l<n) (ht : t<n) (k : ℤ)
+    (h : ((2:ℤ)^i+1-3*2^j)*2^l-3*2^t = -5*2^s-2+k*(2^n-1)) :
+    bitSum [1,s,s+2,l,(i+l)%n]%(2^n-1) =
+      bitSum [(j+l)%n,cyclicNext n ((j+l)%n),t,cyclicNext n t]%(2^n-1) := by
+  obtain ⟨wi,hiw⟩ := pow2_wrap_witness n i l (by omega) hl
+  obtain ⟨wj,hjw⟩ := pow2_wrap_witness n j l (by omega) hl
+  obtain ⟨wu,huw⟩ := pow2_wrap_witness n ((j+l)%n) 1
+    (Nat.mod_lt _ (by omega)) (by omega)
+  obtain ⟨wt,htw⟩ := pow2_wrap_witness n t 1 ht (by omega)
+  have he : ((2:ℤ)^i+1-3*2^j)*2^l =
+      2^(i+l)+2^l-3*2^(j+l) := by rw [pow_add,pow_add]; ring
+  have hs2 : (2:ℤ)^(s+2)=4*2^s := by rw [pow_add]; norm_num <;> ring
+  rw [pow_succ] at huw htw
+  rw [he,hiw,hjw] at h
+  apply signed_difference_nat_residue
+  refine ⟨k-wi+3*wj+wu+wt, ?_⟩
+  simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
+    Nat.add_zero,Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat,cyclicNext]
+  norm_num
+  linear_combination h + huw + htw + hs2
+
+theorem high_laurent_direct_exclude (n s i j l : ℕ)
+    (hs : 4≤s) (hn : 2*s≤n) (hi : 1≤i) (hi2 : 2*i≤n)
+    (hj : j<i) (hl : l<n) (k : ℤ)
+    (h : ((2:ℤ)^i+1-3*2^j)*2^l = -5*2^s-2+k*(2^n-1)) : False := by
+  have hp : (i+l)%n<n := Nat.mod_lt _ (by omega)
+  have hu : (j+l)%n<n := Nat.mod_lt _ (by omega)
+  have hc := sum_index_mod_cases n i l (by omega) hl
+  have hne : l≠(i+l)%n := by omega
+  exact high_direct_list_exclude n s l ((i+l)%n) ((j+l)%n)
+    hs hn hl hp hne hu (laurent_direct_to_bits n s i j l hs hn hi hi2 hj hl k h)
+
+theorem high_laurent_product_isolation (n s i j l t : ℕ)
+    (hs : 4≤s) (hn : 2*s≤n) (hi : 1≤i) (hi2 : 2*i≤n)
+    (hj : j<i) (hl : l<n) (ht : t<n) (k : ℤ)
+    (h : ((2:ℤ)^i+1-3*2^j)*2^l-3*2^t = -5*2^s-2+k*(2^n-1)) :
+    (i=s ∧ j=0 ∧ l=0 ∧ t=s+1) ∨
+    (n=2*s ∧ i=s ∧ j=1 ∧ l=s ∧ t=0) := by
+  exact high_product_list_isolation n s i j l t hs hn hi hi2 hj hl ht
+    (laurent_product_to_bits n s i j l t hs hn hi hi2 hj hl ht k h)
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.pow2_wrap_witness
+#print axioms HackingMath.CoefficientBridge.signed_difference_nat_residue
+#print axioms HackingMath.CoefficientBridge.laurent_direct_to_bits
+#print axioms HackingMath.CoefficientBridge.laurent_product_to_bits
+#print axioms HackingMath.CoefficientBridge.high_laurent_direct_exclude
+#print axioms HackingMath.CoefficientBridge.high_laurent_product_isolation
