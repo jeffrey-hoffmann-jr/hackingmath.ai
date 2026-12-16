@@ -145,7 +145,7 @@ theorem pow_two_pow_add (h2 : (2 : K) = 0) (n : ℕ) (a b : K) :
     simp only [pow_mul]
     rw [ih]
     calc
-      _ = a^(2^n)^2+b^(2^n)^2+2*(a^(2^n)*b^(2^n)) := by ring
+      _ = (a^(2^n))^2+(b^(2^n))^2+2*(a^(2^n)*b^(2^n)) := by ring
       _ = _ := by rw [h2, zero_mul, add_zero]
 
 theorem traceF_add (h2 : (2 : K) = 0) (n : ℕ) (a b : K) :
