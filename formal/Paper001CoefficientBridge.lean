@@ -249,3 +249,86 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.pow2_factor
 #print axioms HackingMath.CoefficientBridge.pow2_mono
 #print axioms HackingMath.CoefficientBridge.low46_A_product
+
+
+/- Experiment 061: all -21 direct and product collisions, via a finite
+residue reduction. Here s is the signed base (0,3,-3), v is 0 for
+a direct term or 3 for a product term, and j is an integer witness
+of congruence modulo 2^n-1. -/
+namespace HackingMath.CoefficientBridge
+
+theorem pow2_int_mono (a b : ℕ) (h : a ≤ b) :
+    (2:ℤ)^a ≤ 2^b := by
+  exact_mod_cast pow2_mono a b h
+
+theorem pow2_mod128_zero (e : ℕ) (he : 7 ≤ e) :
+    (2:ℤ)^e % 128 = 0 := by
+  have hf : (2:ℤ)^e = 2^7 * 2^(e-7) := by
+    rw [← pow_add]
+    congr 1
+    omega
+  norm_num at hf
+  rw [hf]
+  omega
+
+theorem pow2_residue128 (e : ℕ) :
+    (e=0 ∧ (2:ℤ)^e % 128=1) ∨
+    (e=1 ∧ (2:ℤ)^e % 128=2) ∨
+    (e=2 ∧ (2:ℤ)^e % 128=4) ∨
+    (e=3 ∧ (2:ℤ)^e % 128=8) ∨
+    (e=4 ∧ (2:ℤ)^e % 128=16) ∨
+    (e=5 ∧ (2:ℤ)^e % 128=32) ∨
+    (e=6 ∧ (2:ℤ)^e % 128=64) ∨
+    (7 ≤ e ∧ (2:ℤ)^e % 128=0) := by
+  by_cases he : e < 7
+  · interval_cases e <;> norm_num
+  · have hg : 7 ≤ e := by omega
+    have hz := pow2_mod128_zero e hg
+    omega
+
+set_option maxHeartbeats 8000000 in
+theorem low21_all_collisions (n l t : ℕ) (s v j : ℤ)
+    (hn : 7 ≤ n) (hl : l < n) (ht : t < n)
+    (hs : s=0 ∨ s=3 ∨ s = -3) (hv : v=0 ∨ v=3)
+    (h : 21+s*(2:ℤ)^l-v*2^t = j*(2^n-1)) :
+    s=3 ∧ v=3 ∧ l=0 ∧ t=3 ∧ j=0 := by
+  have hhalf : (2:ℤ)^n = 2*(2:ℤ)^(n-1) := by
+    have he : n = n-1+1 := by omega
+    conv_lhs => rw [he]
+    rw [pow_succ]
+    ring
+  have hH := pow2_int_mono 6 (n-1) (by omega)
+  norm_num at hH
+  have hL := pow2_int_mono l (n-1) (by omega)
+  have hT := pow2_int_mono t (n-1) (by omega)
+  have hLp : (0:ℤ) < 2^l := pow_pos (by decide) _
+  have hTp : (0:ℤ) < 2^t := pow_pos (by decide) _
+  have hM : (0:ℤ) ≤ 2^n-1 := by omega
+  have hb : 21-6*(2:ℤ)^(n-1) ≤ 21+s*2^l-v*2^t ∧
+      21+s*2^l-v*2^t ≤ 21+3*(2:ℤ)^(n-1) := by
+    rcases hs with rfl | rfl | rfl <;>
+      rcases hv with rfl | rfl <;> omega
+  have hj : -2 ≤ j ∧ j ≤ 1 := by
+    constructor
+    · by_contra hn'
+      have hm := mul_le_mul_of_nonneg_right (show j ≤ -3 by omega) hM
+      rw [← h] at hm
+      omega
+    · by_contra hn'
+      have hm := mul_le_mul_of_nonneg_right (show (2:ℤ) ≤ j by omega) hM
+      rw [← h] at hm
+      omega
+  have hnr := pow2_mod128_zero n hn
+  have hlr := pow2_residue128 l
+  have htr := pow2_residue128 t
+  have hj' : j = -2 ∨ j = -1 ∨ j = 0 ∨ j = 1 := by omega
+  rcases hs with rfl | rfl | rfl <;>
+    rcases hv with rfl | rfl <;>
+    rcases hj' with rfl | rfl | rfl | rfl <;> omega
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.pow2_int_mono
+#print axioms HackingMath.CoefficientBridge.pow2_mod128_zero
+#print axioms HackingMath.CoefficientBridge.pow2_residue128
+#print axioms HackingMath.CoefficientBridge.low21_all_collisions
