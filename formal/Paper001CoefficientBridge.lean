@@ -4049,3 +4049,169 @@ end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.scalar_cube_apn_iff_kernel
 #print axioms HackingMath.CoefficientBridge.paper001_apn_classification
+
+
+/- Dimension/counting: prove that the displayed family has no
+   redundant parameters. The four linearized polar exponents are
+   distinct for n >= 7. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 5000000 in
+theorem cube_ninth_polar_independent {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (c e : K)
+    (hz : ∀ x y : K, traceF n (c*(x^2*y+x*y^2))+
+      e*traceF n ((k⁻¹)^3*(x^8*y+x*y^8))=0) :
+    c=0 ∧ e=0 := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have hshift (m : ℕ) (z : K) : traceF n (z^(2^m))=traceF n z := by
+    induction m with
+    | zero => simp
+    | succ m ih => rw [pow_succ,pow_mul,traceF_square n hperiod,ih]
+  have htrace0 : traceF n (0:K)=0 := by simp [traceF]
+  let w : K := (k⁻¹)^3
+  have hw : w≠0 := pow_ne_zero _ (inv_ne_zero hk)
+  have hrotate (s : ℕ) (hs : s≤n) (u x y : K) :
+      traceF n (u*(x*y^(2^s))) =
+        traceF n (y*(u^(2^(n-s))*x^(2^(n-s)))) := by
+    have hy : (y^(2^s))^(2^(n-s))=y := by
+      rw [← pow_mul,← pow_add,show s+(n-s)=n by omega,hperiod]
+    calc
+      _ = traceF n ((u*(x*y^(2^s)))^(2^(n-s))) := (hshift _ _).symm
+      _ = _ := by rw [mul_pow,mul_pow,hy]; congr 1; ring
+  have htraceScale (u v : K) (hv : bit v) :
+      v*traceF n u=traceF n (v*u) := by
+    rcases hv with he | he <;> rw [he] <;> simp [htrace0]
+  have htraceScaleAny (u v : K) (hv : bit v) :
+      traceF n (v*u)=v*traceF n u := (htraceScale u v hv).symm
+  -- e is not assumed binary here. Recover its bit property from
+  -- one nonzero ninth polar value, or use the stronger trace
+  -- independence argument below by first splitting on e.
+  have hp9 (x y : K) :
+      traceF n (w*(x^8*y+x*y^8)) =
+        traceF n (y*(w*x^8+w^(2^(n-3))*x^(2^(n-3)))) := by
+    have he := hrotate 3 (by omega) w x y
+    norm_num only [Nat.reducePow] at he
+    rw [mul_add,traceF_add h2,he,mul_add,traceF_add h2]
+    congr 1
+    congr 1
+    ring
+  have hp3 (x y : K) :
+      traceF n (c*(x^2*y+x*y^2)) =
+        traceF n (y*(c*x^2+c^(2^(n-1))*x^(2^(n-1)))) := by
+    have he := hrotate 1 (by omega) c x y
+    norm_num only [Nat.reducePow] at he
+    rw [mul_add,traceF_add h2,he,mul_add,traceF_add h2]
+    congr 1
+    congr 1
+    ring
+  obtain ⟨v,hv⟩ := traceF_has_one h2 n (by omega) hcard hperiod
+  have hvan (A : K) (hA : ∀ y : K, traceF n (y*A)=0) : A=0 := by
+    by_contra hne
+    have he := hA (v/A)
+    rw [div_mul_cancel₀ _ hne,hv] at he
+    exact one_ne_zero he
+  have hdeg : (2:ℕ)^(n-1) < Fintype.card K-1 := by
+    rw [hcard]
+    have hp : 2 ≤ (2:ℕ)^(n-1) := by
+      have h := pow2_mono 1 (n-1) (by omega)
+      simpa using h
+    have he : (2:ℕ)^n=2^(n-1)*2 := by
+      conv_lhs => rw [show n=n-1+1 by omega,pow_succ]
+    omega
+  have huni (a : Fin n → K)
+      (ha : ∀ x : K, (∑ i : Fin n,a i*x^(2^i.val))=0) :
+      ∀ i, a i=0 := by
+    intro i
+    have hz' := coefficient_fibers_zero (Finset.univ : Finset (Fin n))
+      (fun j => (2:ℕ)^j.val) a (2^(n-1))
+      (fun j _ => pow2_mono j.val (n-1) (by have := j.isLt; omega))
+      hdeg (fun x _ => ha x) (2^i.val)
+    have hf : (Finset.univ : Finset (Fin n)).filter
+        (fun j => (2:ℕ)^j.val=2^i.val)={i} := by
+      ext j
+      simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_singleton]
+      constructor
+      · intro he
+        apply Fin.ext
+        by_contra hne
+        rcases lt_or_gt_of_ne hne with hh | hh
+        · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+          omega
+        · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+          omega
+      · rintro rfl
+        rfl
+    rw [hf,Finset.sum_singleton] at hz'
+    exact hz'
+  let i1 : Fin n := ⟨1,by omega⟩
+  let i3 : Fin n := ⟨3,by omega⟩
+  let j1 : Fin n := ⟨n-1,by omega⟩
+  let j3 : Fin n := ⟨n-3,by omega⟩
+  have h13 : i1≠i3 := by intro h; have := congrArg Fin.val h; change 1=3 at this; omega
+  have h1j1 : i1≠j1 := by intro h; have := congrArg Fin.val h; change 1=n-1 at this; omega
+  have h1j3 : i1≠j3 := by intro h; have := congrArg Fin.val h; change 1=n-3 at this; omega
+  have h3j1 : i3≠j1 := by intro h; have := congrArg Fin.val h; change 3=n-1 at this; omega
+  have h3j3 : i3≠j3 := by intro h; have := congrArg Fin.val h; change 3=n-3 at this; omega
+  have hsingle (j : Fin n) (d x : K) :
+      (∑ i : Fin n,(if i=j then d else 0)*x^(2^i.val))=d*x^(2^j.val) := by
+    rw [Finset.sum_eq_single j]
+    · simp
+    · intro i hi hne; simp [hne]
+    · simp
+  have h9nonzero : ∃ x y : K, traceF n (w*(x^8*y+x*y^8))=1 := by
+    by_contra hnone
+    have hzero (x y : K) : traceF n (w*(x^8*y+x*y^8))=0 := by
+      rcases traceF_bit h2 n hperiod (w*(x^8*y+x*y^8)) with he | he
+      · exact he
+      · exact False.elim (hnone ⟨x,y,he⟩)
+    let A (i : Fin n) : K := (if i=i3 then w else 0)+(if i=j3 then w^(2^(n-3)) else 0)
+    have hA (x : K) : (∑ i : Fin n,A i*x^(2^i.val))=0 := by
+      dsimp [A]
+      simp only [add_mul,Finset.sum_add_distrib,hsingle]
+      change w*x^8+w^(2^(n-3))*x^(2^(n-3))=0
+      apply hvan
+      intro y
+      rw [← hp9]
+      exact hzero x y
+    have he := huni A hA i3
+    simp [A,h3j3] at he
+    exact hw he
+  obtain ⟨x,y,hxy⟩ := h9nonzero
+  have hebit : bit e := by
+    have he := hz x y
+    change traceF n (c*(x^2*y+x*y^2))+e*traceF n (w*(x^8*y+x*y^8))=0 at he
+    rw [hxy,mul_one] at he
+    have hh : e=traceF n (c*(x^2*y+x*y^2)) := by
+      linear_combination he-traceF n (c*(x^2*y+x*y^2))*h2
+    rw [hh]
+    exact traceF_bit h2 n hperiod _
+  let A (i : Fin n) : K :=
+    ((if i=i1 then c else 0)+(if i=j1 then c^(2^(n-1)) else 0))+
+    ((if i=i3 then e*w else 0)+(if i=j3 then e*w^(2^(n-3)) else 0))
+  have hA (x : K) : (∑ i : Fin n,A i*x^(2^i.val))=0 := by
+    dsimp [A]
+    simp only [add_mul,Finset.sum_add_distrib,hsingle]
+    change (c*x^2+c^(2^(n-1))*x^(2^(n-1)))+
+      (e*w*x^8+e*w^(2^(n-3))*x^(2^(n-3)))=0
+    apply hvan
+    intro y
+    have he := hz x y
+    change traceF n (c*(x^2*y+x*y^2))+e*traceF n (w*(x^8*y+x*y^8))=0 at he
+    rw [hp3,hp9,htraceScale _ e hebit] at he
+    rw [← traceF_add h2] at he
+    convert he using 1 <;> ring
+  have hc := huni A hA i1
+  have he := huni A hA i3
+  simp [A,h1j1,h13,h1j3] at hc
+  simp [A,h13.symm,h3j1,h3j3] at he
+  exact ⟨hc,(mul_eq_zero.mp he).resolve_right hw⟩
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.cube_ninth_polar_independent

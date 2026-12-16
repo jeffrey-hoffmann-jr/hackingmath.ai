@@ -1,0 +1,5 @@
+# Paper 001 — APN classification verified; dimension work
+
+PR run 49899434102 and push run 49899420222 passed at 12caf37b6bebbff2cf136b97385e7933ecfecbac. Both scalar_cube_apn_iff_kernel and paper001_apn_classification use only the standard allowed axioms. Audit: 31 draft + 118 bridge declarations. The main APN equivalence is machine-verified, without an initial degree restriction. Independent review and historical priority are separate.
+
+For the exact dimension/count, the new candidate proves independence of cube and ninth polar coefficients. Rotate the trace using Frobenius invariance, giving linearized exponents 1,n-1,3,n-3; these are distinct for n>=7. A trace-one witness proves nondegeneracy, and existing coefficient extraction isolates each coefficient. First show the ninth polar takes value 1, which forces any scalar e in a vanishing combination to be binary. Next establish full parameter uniqueness from polar independence and count the trace-zero hyperplane, affine maps and bits. The dimension and wedge-span theorem are not yet established. New candidate requires CI. No public manuscript changes, external dependencies or merge.

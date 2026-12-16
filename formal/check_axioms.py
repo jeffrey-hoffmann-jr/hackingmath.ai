@@ -125,6 +125,7 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "paper001_classification",
     "scalar_cube_apn_iff_kernel",
     "paper001_apn_classification",
+    "cube_ninth_polar_independent",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
