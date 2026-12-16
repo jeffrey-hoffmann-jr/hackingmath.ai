@@ -1938,7 +1938,7 @@ theorem high_gap_elimination_from_polar {K : Type*} [Field K]
     push_cast
     ring
   have hdirect (i j l : ℕ) : F i j l n = gapTerm_078 c k a i j l := by
-    simp only [F,gapWeight,gapExponent,if_pos rfl,mul_one,sub_zero,gapTerm_078]
+    simp only [F,gapWeight,gapExponent,if_pos rfl,if_true,mul_one,sub_zero,gapTerm_078]
     rw [hbase, ← rational_term_to_signed a _ ha]
   have hprod (i j l t : ℕ) (ht : t < n) : F i j l t = G t i j l := by
     have hcast : (3:ℤ)*2^t = ((3*2^t : ℕ):ℤ) := by push_cast; ring
