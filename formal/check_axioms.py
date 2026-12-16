@@ -7,6 +7,9 @@ EXPECTED = {
     "cube_polar", "eighth_telescope", "coboundary_trace_zero",
     "ninth_coboundary", "ninth_coboundary_square",
     "cubic_annihilation", "cycle_triangle_free",
+    "pow_two_pow_add", "traceF_add", "traceF_shift", "traceF_square",
+    "ninth_polar", "ninth_singular_trace", "classified_implies_kernel_periodic",
+    "classified_implies_kernel",
 }
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
@@ -25,7 +28,7 @@ def audit(log):
         if bad:
             raise ValueError(f"{name}: unapproved axioms {bad}")
         print(f"{name}: {sorted(axioms)}")
-    print("PASS: seven component lemmas only. Paper 001 target remains unproved.")
+    print("PASS: 15 lemmas including classified -> singularKernel. Converse and dimension theorem remain unproved.")
 
 
 if __name__ == "__main__":
