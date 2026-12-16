@@ -1254,6 +1254,7 @@ theorem support_membership_transfer (xs ys : List ℕ)
   simpa only [List.mem_toFinset] using
     (show x ∈ xs.toFinset ↔ x ∈ ys.toFinset by rw [h])
 
+set_option maxHeartbeats 2000000 in
 theorem three_in_two_edges (a b c u v t w : ℕ)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (ha : a ∈ [u,v,t,w]) (hb : b ∈ [u,v,t,w]) (hc : c ∈ [u,v,t,w]) :
@@ -1264,8 +1265,9 @@ theorem three_in_two_edges (a b c u v t w : ℕ)
   simp only [List.mem_cons,List.not_mem_nil,or_false] at ha hb hc
   rcases ha with h1 | h1 | h1 | h1 <;>
     rcases hb with h2 | h2 | h2 | h2 <;>
-    rcases hc with h3 | h3 | h3 | h3 <;> omega
+    rcases hc with h3 | h3 | h3 | h3 <;> subst_vars <;> simp_all
 
+set_option maxHeartbeats 2000000 in
 theorem high_four_edges_shape (n s a b c r u t : ℕ)
     (hs : 4 ≤ s) (hn : 2*s ≤ n) (hu : u<n) (ht : t<n)
     (htr : (a=2 ∧ b=s ∧ c=s+2) ∨
@@ -1313,7 +1315,7 @@ theorem high_direct_list_exclude (n s l p u : ℕ)
   have hnext := cyclicNext_ne n u (by omega) hu
   have hnb := cyclicNext_lt n u (by omega)
   have h := high_two_bit_shape n s l p [u,cyclicNext n u] hs hn hl hp hlp
-    (by simp [ne_comm,hnext]) (by intro q hq; simp at hq; omega) (by simp) hv
+    (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; exact Ne.symm hnext) (by intro q hq; simp at hq; omega) (by simp) hv
   have h1 := (support_membership_transfer _ _ h.2 1).2 (by simp)
   have h2 := (support_membership_transfer _ _ h.2 (s+3)).2 (by simp)
   have hc := cyclicNext_cases n u hu
@@ -1354,7 +1356,7 @@ theorem high_four_bit_shape (n s l p u t : ℕ)
       (by omega) hr1 hr2 hr3 he
     omega
   · have hcard := congrArg Finset.card h.2
-    have hd : ([1,s+3] : List ℕ).Nodup := by simp; omega
+    have hd : ([1,s+3] : List ℕ).Nodup := by simp <;> omega
     rw [List.toFinset_card_of_nodup hy,List.toFinset_card_of_nodup hd] at hcard
     simp [ys] at hcard
 
@@ -1369,7 +1371,7 @@ theorem next_three_ne (n u : ℕ) (hn : 8 ≤ n) (hu : u<n) :
 
 theorem high_adjacent_product_exclude (n s i j l p u t : ℕ)
     (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
-    (hj : j<i) (hl : l<n) (hp : p<n) (hlp : l≠p)
+    (hj : j < i) (hl : l<n) (hp : p<n) (hlp : l≠p)
     (hu : u<n) (ht : t<n) (hpi : p=(i+l)%n) (hui : u=(j+l)%n)
     (hadj : cyclicNext n u=t ∨ cyclicNext n t=u)
     (hv : bitSum [1,s,s+2,l,p]%(2^n-1) =
@@ -1381,7 +1383,7 @@ theorem high_adjacent_product_exclude (n s i j l p u t : ℕ)
     have hwb : w<n := cyclicNext_lt _ _ (by omega)
     have hw : w≠u := next_three_ne n u (by omega) hu
     have he := high_two_bit_shape n s l p [u,w] hs hn hl hp hlp
-      (by simp [ne_comm,hw]) (by intro q hq; simp at hq; omega) (by simp) hr
+      (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; exact Ne.symm hw) (by intro q hq; simp at hq; omega) (by simp) hr
     have hi' := high_two_bit_indices n s i j l p u hs hn hi hi2 hj hl hpi hui he.1
     have h1 := (support_membership_transfer _ _ he.2 1).2 (by simp)
     have hsu : u=s := hi'.2.2.2
@@ -1389,8 +1391,7 @@ theorem high_adjacent_product_exclude (n s i j l p u t : ℕ)
       dsimp [w,cyclicNext]
       rw [hsu,Nat.mod_eq_of_lt (show s+1<n by omega),
         Nat.mod_eq_of_lt (show s+1+1<n by omega),
-        Nat.mod_eq_of_lt (show s+1+1+1<n by omega)]
-      omega
+        Nat.mod_eq_of_lt (show s+1+1+1<n by omega)] <;> omega
     simp only [List.mem_cons,List.not_mem_nil,or_false] at h1
     omega
   · have hswap : bitSum [u,cyclicNext n u,t,cyclicNext n t]%(2^n-1) =
@@ -1404,7 +1405,7 @@ theorem high_adjacent_product_exclude (n s i j l p u t : ℕ)
     have hwb : w<n := cyclicNext_lt _ _ (by omega)
     have hw : w≠t := next_three_ne n t (by omega) ht
     have he := high_two_bit_shape n s l p [t,w] hs hn hl hp hlp
-      (by simp [ne_comm,hw]) (by intro q hq; simp at hq; omega) (by simp) hr
+      (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; exact Ne.symm hw) (by intro q hq; simp at hq; omega) (by simp) hr
     have hi' := high_two_bit_indices n s i j l p u hs hn hi hi2 hj hl hpi hui he.1
     have hsu : u=s := hi'.2.2.2
     have htcase := cyclicNext_cases n t ht
@@ -1413,15 +1414,14 @@ theorem high_adjacent_product_exclude (n s i j l p u t : ℕ)
       dsimp [w,cyclicNext]
       rw [htt,Nat.mod_eq_of_lt (show s<n by omega),
         Nat.mod_eq_of_lt (show s+1<n by omega),
-        Nat.mod_eq_of_lt (show s+1+1<n by omega)]
-      omega
+        Nat.mod_eq_of_lt (show s+1+1<n by omega)] <;> omega
     have h1 := (support_membership_transfer _ _ he.2 1).2 (by simp)
     simp only [List.mem_cons,List.not_mem_nil,or_false] at h1
     omega
 
 theorem high_product_list_isolation (n s i j l t : ℕ)
     (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
-    (hj : j<i) (hl : l<n) (ht : t<n)
+    (hj : j < i) (hl : l<n) (ht : t<n)
     (hv : bitSum [1,s,s+2,l,(i+l)%n]%(2^n-1) =
       bitSum [(j+l)%n,cyclicNext n ((j+l)%n),t,cyclicNext n t]%(2^n-1)) :
     (i=s ∧ j=0 ∧ l=0 ∧ t=s+1) ∨
@@ -1437,7 +1437,7 @@ theorem high_product_list_isolation (n s i j l t : ℕ)
       bitSum [u,cyclicNext n u,t,cyclicNext n t]%(2^n-1) at hv
   by_cases he : u=t
   · have hv' : bitSum [1,s,s+2,l,p]%(2^n-1) =
-        bitSum [u,cyclicNext n u,u,cyclicNext n u]%(2^n-1) := by simpa only [he] using hv
+        bitSum [u,cyclicNext n u,u,cyclicNext n u]%(2^n-1) := by simpa only [← he] using hv
     exact False.elim (high_direct_list_exclude n s l p (cyclicNext n u) hs hn hl hp hlp
       (cyclicNext_lt _ _ (by omega)) (hv'.trans (cyclic_edge_pair_equal n u (by omega) hu)))
   · by_cases ha : cyclicNext n u=t ∨ cyclicNext n t=u
@@ -1491,8 +1491,8 @@ theorem signed_difference_nat_residue (n x y : ℕ)
   exact_mod_cast hm
 
 theorem laurent_direct_to_bits (n s i j l : ℕ)
-    (hs : 4≤s) (hn : 2*s≤n) (hi : 1≤i) (hi2 : 2*i≤n)
-    (hj : j<i) (hl : l<n) (k : ℤ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
+    (hj : j < i) (hl : l<n) (k : ℤ)
     (h : ((2:ℤ)^i+1-3*2^j)*2^l = -5*2^s-2+k*(2^n-1)) :
     bitSum [1,s,s+2,l,(i+l)%n]%(2^n-1) =
       bitSum [(j+l)%n,cyclicNext n ((j+l)%n)]%(2^n-1) := by
@@ -1513,8 +1513,8 @@ theorem laurent_direct_to_bits (n s i j l : ℕ)
   linear_combination h + huw + hs2
 
 theorem laurent_product_to_bits (n s i j l t : ℕ)
-    (hs : 4≤s) (hn : 2*s≤n) (hi : 1≤i) (hi2 : 2*i≤n)
-    (hj : j<i) (hl : l<n) (ht : t<n) (k : ℤ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
+    (hj : j < i) (hl : l<n) (ht : t<n) (k : ℤ)
     (h : ((2:ℤ)^i+1-3*2^j)*2^l-3*2^t = -5*2^s-2+k*(2^n-1)) :
     bitSum [1,s,s+2,l,(i+l)%n]%(2^n-1) =
       bitSum [(j+l)%n,cyclicNext n ((j+l)%n),t,cyclicNext n t]%(2^n-1) := by
@@ -1536,8 +1536,8 @@ theorem laurent_product_to_bits (n s i j l t : ℕ)
   linear_combination h + huw + htw + hs2
 
 theorem high_laurent_direct_exclude (n s i j l : ℕ)
-    (hs : 4≤s) (hn : 2*s≤n) (hi : 1≤i) (hi2 : 2*i≤n)
-    (hj : j<i) (hl : l<n) (k : ℤ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
+    (hj : j < i) (hl : l<n) (k : ℤ)
     (h : ((2:ℤ)^i+1-3*2^j)*2^l = -5*2^s-2+k*(2^n-1)) : False := by
   have hp : (i+l)%n<n := Nat.mod_lt _ (by omega)
   have hu : (j+l)%n<n := Nat.mod_lt _ (by omega)
@@ -1547,8 +1547,8 @@ theorem high_laurent_direct_exclude (n s i j l : ℕ)
     hs hn hl hp hne hu (laurent_direct_to_bits n s i j l hs hn hi hi2 hj hl k h)
 
 theorem high_laurent_product_isolation (n s i j l t : ℕ)
-    (hs : 4≤s) (hn : 2*s≤n) (hi : 1≤i) (hi2 : 2*i≤n)
-    (hj : j<i) (hl : l<n) (ht : t<n) (k : ℤ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
+    (hj : j < i) (hl : l<n) (ht : t<n) (k : ℤ)
     (h : ((2:ℤ)^i+1-3*2^j)*2^l-3*2^t = -5*2^s-2+k*(2^n-1)) :
     (i=s ∧ j=0 ∧ l=0 ∧ t=s+1) ∨
     (n=2*s ∧ i=s ∧ j=1 ∧ l=s ∧ t=0) := by
