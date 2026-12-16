@@ -1,0 +1,3 @@
+# Milestone 3 — symmetric coefficient candidate
+
+Both representation theorems passed PR run 49848831765 and push run 49848810474. Audit: 31 draft + 106 bridge declarations, permitted axioms only. New candidate derives a_i=(a_{n-i})^(2^(n-i)) for nonzero complementary indices. Rotate each trace summand by the complementary Frobenius power, reindex by the involution i -> n-i (fixing 0), then use symmetry, the trace-one witness, and existing coefficient extraction to identify the adjoint coefficients. This is a substantive step toward folding to half the exponents; alternation, the even midpoint coefficient, and affine remainder still need proof. No new general-purpose declarations or dependencies. Candidate pending compilation. No merge.

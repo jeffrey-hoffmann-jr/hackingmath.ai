@@ -1,0 +1,5 @@
+# Experiment 070 — Join the high-gap supports
+
+Latest confirmed passing revision: Experiment 068, 72 audited declarations. Experiment 069 CI was still running when this work began. This revision proposes a universal list-residue isolation theorem, high_product_list_isolation, and direct-list exclusion. The proof uses the left support classification, disjoint edge matching, the equal-edge carry formula, and the overlapping-edge carry formula. Equal and adjacent starts are excluded; disjoint starts recover the two original index tuples. The final conversion from the actual signed Laurent exponent congruence to the cyclic lists remains separate.
+
+Independent exact Python audit: dimensions 8–100, 119,288,867 index configurations, 2,209 (n,s) targets, 2,256 expected product collisions, no direct collisions. No claim of unbounded proof from the numerical audit. New Lean declarations have not been locally compiled and remain candidates until passing CI. Atomic source/audit update, no merge.

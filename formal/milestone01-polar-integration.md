@@ -1,0 +1,7 @@
+# Milestone 1 — direct polar integration candidate
+
+Run 49720512021 confirmed that signed residue arithmetic and its dependent declarations no longer report errors. Its only compiler error was the midpoint simplification, addressed in b29a701. The workflow for b29a701 was still running when this change was made. The last complete passing audit remains Experiment 078.
+
+This commit adds exactly one audited theorem, high_gap_elimination_from_polar. It expands the concrete index sum, splits direct/product terms, identifies the terms via rational/signed power identities, reorders the finite sums and uses the existing gapTraceProduct_zero_080 theorem. Unlike high_gap_elimination, it assumes the explicit singular polar constraint rather than a vanishing Laurent sum. It does not yet derive that polar constraint from arbitrary quadratic Boolean functions.
+
+To let Lean check the actual composition, the bridge module now imports Paper001Draft and the CI workflow emits its olean in the existing Lake library directory. The original source and bridge checks, both logs and fail-closed axiom audit remain mandatory. No new external dependency, no new generic theorem and no computational tests claimed. Candidate requires CI; no merge.

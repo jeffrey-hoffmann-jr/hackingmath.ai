@@ -1,0 +1,3 @@
+# Milestone 1 — midpoint simplification repair
+
+The completed run 49720095825 identified a failure in the midpoint coefficient fiber equality: simp rewrote n=2*s before applying the isolation equivalence, changing its left side. Apply the equivalence explicitly first, then simplify the midpoint condition. The other two errors in that run (integer division identity and inconsistent modulus normalization) were addressed in 7b4983a. No new declarations, dependencies, or assumptions. The integrated high-gap theorem is still conditional on the explicit Laurent sum vanishing and requires a clean CI result before the next connection is made. No merge.
