@@ -2369,7 +2369,7 @@ theorem low_gap_normalization_from_polar {K : Type*} [Field K]
         ∑ j ∈ Finset.range i, z^(2^j) := by
       apply Finset.sum_congr rfl
       intro j hj
-      rw [pow_add, ← pow_mul, hz]
+      rw [pow_add, pow_mul, hz]
     simp only [traceF,he',Finset.sum_range_add,hsum]
     linear_combination (∑ j ∈ Finset.range i, z^(2^j))*h2
   have hmon (x : K) :
@@ -2478,7 +2478,7 @@ theorem low_gap_classification_from_polar {K : Type*} [Field K]
         · simp [E,hjn,hjlast,M]
           omega
         · have hp := pow2_mono j (n-2) (by omega)
-          simp [E,hjn,hjlast,M]
+          simp [E,hjn,hjlast,M,show n-1 ≠ n by omega]
           omega
     have hpositive (j : ℕ) (hj : j<n) : E j≠0 := by
       have hjn : j≠n := by omega
@@ -2502,10 +2502,11 @@ theorem low_gap_classification_from_polar {K : Type*} [Field K]
             dsimp [M]
             omega
           simp only [W,E,if_neg hjn,if_pos hlast,mul_pow,← pow_mul]
-          rw [hex,pow_add,hper,mul_one]
+          rw [hex, pow_add x (2^(n-1)+1) M, hper, mul_one]
         · simp [W,E,hjn,hlast,mul_pow,← pow_mul]
       rw [Finset.sum_range_succ,hs,htr x hx]
-      simpa [W,E] using h2
+      simp [W,E]
+      linear_combination h2
     have hz := coefficient_fibers_zero (Finset.range (n+1)) E W (M-1)
       hbound (by rw [hcard]; exact Nat.sub_lt hM (by decide)) hv 0
     have hf : (Finset.range (n+1)).filter (fun j => E j=0)={n} := by
@@ -2535,7 +2536,7 @@ theorem low_gap_classification_from_polar {K : Type*} [Field K]
       apply Finset.sum_subset hsub
       intro i hi hnot
       have h := Finset.mem_Icc.mp hi
-      have hi' : 3<i := by
+      have hi' : 3 < i := by
         by_contra hle
         exact hnot (Finset.mem_Icc.mpr ⟨h.1,by omega⟩)
       rw [dhigh i hi',zero_mul,htrace0]
