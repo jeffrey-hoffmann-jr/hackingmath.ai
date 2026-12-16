@@ -424,3 +424,60 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.high_product_expected_ordinary
 #print axioms HackingMath.CoefficientBridge.high_product_expected_midpoint
 #print axioms HackingMath.CoefficientBridge.high_direct_two_bit_nonadjacent
+
+
+/- Experiment 063: finish the index recovery after cyclic carry support
+classification. The support classification itself remains a paper proof. -/
+namespace HackingMath.CoefficientBridge
+
+theorem sum_index_mod_cases (n a b : ℕ) (ha : a < n) (hb : b < n) :
+    (a+b < n ∧ (a+b)%n = a+b) ∨
+    (n ≤ a+b ∧ (a+b)%n = a+b-n) := by
+  by_cases h : a+b < n
+  · exact Or.inl ⟨h, Nat.mod_eq_of_lt h⟩
+  · have hle : n ≤ a+b := by omega
+    have hlt : a+b-n < n := by omega
+    exact Or.inr ⟨hle, by rw [Nat.mod_eq_sub_mod hle, Nat.mod_eq_of_lt hlt]⟩
+
+theorem high_four_bit_indices (n s i j l p u t : ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
+    (hj : j < i) (hl : l < n) (hp : p = (i+l)%n)
+    (hu : u = (j+l)%n)
+    (hshape :
+      (((l=0 ∧ p=s) ∨ (l=s ∧ p=0)) ∧
+        ((u=0 ∧ t=s+1) ∨ (u=s+1 ∧ t=0))) ∨
+      (((l=2 ∧ p=s) ∨ (l=s ∧ p=2)) ∧
+        ((u=1 ∧ t=s+1) ∨ (u=s+1 ∧ t=1)))) :
+    (i=s ∧ j=0 ∧ l=0 ∧ t=s+1) ∨
+    (n=2*s ∧ i=s ∧ j=1 ∧ l=s ∧ t=0) := by
+  have hpc := sum_index_mod_cases n i l (by omega) hl
+  have huc := sum_index_mod_cases n j l (by omega) hl
+  rw [← hp] at hpc
+  rw [← hu] at huc
+  clear hp hu
+  rcases hshape with ⟨hlp,hut⟩ | ⟨hlp,hut⟩ <;>
+    rcases hlp with ⟨h1,h2⟩ | ⟨h1,h2⟩ <;>
+    rcases hut with ⟨h3,h4⟩ | ⟨h3,h4⟩ <;>
+    rcases hpc with ⟨h5,h6⟩ | ⟨h5,h6⟩ <;>
+    rcases huc with ⟨h7,h8⟩ | ⟨h7,h8⟩ <;> omega
+
+theorem high_two_bit_indices (n s i j l p u : ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
+    (hj : j < i) (hl : l < n) (hp : p = (i+l)%n)
+    (hu : u = (j+l)%n)
+    (hshape : (l=s ∧ p=s+1) ∨ (l=s+1 ∧ p=s)) :
+    i=1 ∧ j=0 ∧ l=s ∧ u=s := by
+  have hpc := sum_index_mod_cases n i l (by omega) hl
+  have huc := sum_index_mod_cases n j l (by omega) hl
+  rw [← hp] at hpc
+  rw [← hu] at huc
+  clear hp hu
+  rcases hshape with ⟨h1,h2⟩ | ⟨h1,h2⟩ <;>
+    rcases hpc with ⟨h3,h4⟩ | ⟨h3,h4⟩ <;>
+    rcases huc with ⟨h5,h6⟩ | ⟨h5,h6⟩ <;> omega
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.sum_index_mod_cases
+#print axioms HackingMath.CoefficientBridge.high_four_bit_indices
+#print axioms HackingMath.CoefficientBridge.high_two_bit_indices

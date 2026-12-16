@@ -21,6 +21,7 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "low21_all_collisions", "low46_all_collisions",
     "high_product_expected_ordinary", "high_product_expected_midpoint",
     "high_direct_two_bit_nonadjacent",
+    "sum_index_mod_cases", "high_four_bit_indices", "high_two_bit_indices",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
