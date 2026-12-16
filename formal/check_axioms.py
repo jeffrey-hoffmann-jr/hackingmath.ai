@@ -60,6 +60,15 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "high_left_after_middle",
     "high_left_after_last",
     "high_left_even_classify",
+    "support_membership_transfer",
+    "three_in_two_edges",
+    "high_four_edges_shape",
+    "high_two_bit_shape",
+    "high_direct_list_exclude",
+    "high_four_bit_shape",
+    "next_three_ne",
+    "high_adjacent_product_exclude",
+    "high_product_list_isolation",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

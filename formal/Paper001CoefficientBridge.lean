@@ -1246,3 +1246,217 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.high_left_after_middle
 #print axioms HackingMath.CoefficientBridge.high_left_after_last
 #print axioms HackingMath.CoefficientBridge.high_left_even_classify
+
+
+/- Experiment 070: join canonical left supports with the right edge pairs.
+   All declarations below are candidates until CI succeeds. -/
+namespace HackingMath.CoefficientBridge
+
+theorem support_membership_transfer (xs ys : List ℕ)
+    (h : xs.toFinset = ys.toFinset) (x : ℕ) : x ∈ xs ↔ x ∈ ys := by
+  simpa only [List.mem_toFinset] using
+    (show x ∈ xs.toFinset ↔ x ∈ ys.toFinset by rw [h])
+
+theorem three_in_two_edges (a b c u v t w : ℕ)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (ha : a ∈ [u,v,t,w]) (hb : b ∈ [u,v,t,w]) (hc : c ∈ [u,v,t,w]) :
+    ((u=a ∧ v=b) ∨ (u=b ∧ v=a) ∨ (u=a ∧ v=c) ∨
+      (u=c ∧ v=a) ∨ (u=b ∧ v=c) ∨ (u=c ∧ v=b)) ∨
+    ((t=a ∧ w=b) ∨ (t=b ∧ w=a) ∨ (t=a ∧ w=c) ∨
+      (t=c ∧ w=a) ∨ (t=b ∧ w=c) ∨ (t=c ∧ w=b)) := by
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at ha hb hc
+  rcases ha with h1 | h1 | h1 | h1 <;>
+    rcases hb with h2 | h2 | h2 | h2 <;>
+    rcases hc with h3 | h3 | h3 | h3 <;> omega
+
+theorem high_four_edges_shape (n s a b c r u t : ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hu : u<n) (ht : t<n)
+    (htr : (a=2 ∧ b=s ∧ c=s+2) ∨
+      (a=1 ∧ b=s+1 ∧ c=s+2) ∨ (a=1 ∧ b=s ∧ c=s+3))
+    (hra : r≠a) (hrb : r≠b) (hrc : r≠c)
+    (he : ([u,cyclicNext n u,t,cyclicNext n t] : List ℕ).toFinset =
+      ([a,b,c,r] : List ℕ).toFinset) :
+    a=1 ∧ b=s+1 ∧ c=s+2 ∧
+      ((r=0 ∧ ((u=0 ∧ t=s+1) ∨ (u=s+1 ∧ t=0))) ∨
+       (r=2 ∧ ((u=1 ∧ t=s+1) ∨ (u=s+1 ∧ t=1)))) := by
+  have ha := (support_membership_transfer _ _ he a).2 (by simp)
+  have hb := (support_membership_transfer _ _ he b).2 (by simp)
+  have hc := (support_membership_transfer _ _ he c).2 (by simp)
+  have hr := (support_membership_transfer _ _ he r).2 (by simp)
+  have hpair := three_in_two_edges a b c u (cyclicNext n u) t (cyclicNext n t)
+    (by omega) (by omega) (by omega) ha hb hc
+  have hun := cyclicNext_cases n u hu
+  have htn := cyclicNext_cases n t ht
+  have hstarts : a=1 ∧ b=s+1 ∧ c=s+2 ∧ (u=s+1 ∨ t=s+1) := by
+    rcases htr with h | h | h <;>
+      rcases hpair with h | h <;> omega
+  obtain ⟨ha',hb',hc',hstart⟩ := hstarts
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at ha hr
+  rcases hstart with h | h <;> omega
+
+theorem high_two_bit_shape (n s l p : ℕ) (ys : List ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hl : l<n) (hp : p<n) (hlp : l≠p)
+    (hy : ys.Nodup) (hyb : ∀ q ∈ ys, q<n) (hyl : ys.length=2)
+    (hv : bitSum [1,s,s+2,l,p]%(2^n-1) = bitSum ys%(2^n-1)) :
+    ((l=s ∧ p=s+1) ∨ (p=s ∧ l=s+1)) ∧
+      ys.toFinset = ([1,s+3] : List ℕ).toFinset := by
+  rcases high_left_even_classify n s l p ys hs hn hl hp hlp hy hyb
+    (Or.inl hyl) hv with h | h | h | h
+  · obtain ⟨r,_,hh,_⟩ := h; omega
+  · obtain ⟨r,_,hh,_⟩ := h; omega
+  · obtain ⟨r,_,hh,_⟩ := h; omega
+  · exact h
+
+theorem high_direct_list_exclude (n s l p u : ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hl : l<n) (hp : p<n)
+    (hlp : l≠p) (hu : u<n) :
+    bitSum [1,s,s+2,l,p]%(2^n-1) ≠
+      bitSum [u,cyclicNext n u]%(2^n-1) := by
+  intro hv
+  have hnext := cyclicNext_ne n u (by omega) hu
+  have hnb := cyclicNext_lt n u (by omega)
+  have h := high_two_bit_shape n s l p [u,cyclicNext n u] hs hn hl hp hlp
+    (by simp [ne_comm,hnext]) (by intro q hq; simp at hq; omega) (by simp) hv
+  have h1 := (support_membership_transfer _ _ h.2 1).2 (by simp)
+  have h2 := (support_membership_transfer _ _ h.2 (s+3)).2 (by simp)
+  have hc := cyclicNext_cases n u hu
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at h1 h2
+  omega
+
+theorem high_four_bit_shape (n s l p u t : ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hl : l<n) (hp : p<n)
+    (hlp : l≠p) (hu : u<n) (ht : t<n) (hne : u≠t)
+    (h1 : cyclicNext n u ≠ t) (h2 : cyclicNext n t ≠ u)
+    (hv : bitSum [1,s,s+2,l,p]%(2^n-1) =
+      bitSum [u,cyclicNext n u,t,cyclicNext n t]%(2^n-1)) :
+    (((l=0 ∧ p=s) ∨ (l=s ∧ p=0)) ∧
+      ((u=0 ∧ t=s+1) ∨ (u=s+1 ∧ t=0))) ∨
+    (((l=2 ∧ p=s) ∨ (l=s ∧ p=2)) ∧
+      ((u=1 ∧ t=s+1) ∨ (u=s+1 ∧ t=1))) := by
+  let ys := [u,cyclicNext n u,t,cyclicNext n t]
+  have hy : ys.Nodup := cyclic_edge_pair_disjoint n u t (by omega) hu ht hne h1 h2
+  have hun := cyclicNext_lt n u (by omega)
+  have htn := cyclicNext_lt n t (by omega)
+  have hyb : ∀ q ∈ ys, q<n := by
+    intro q hq
+    simp only [ys,List.mem_cons,List.not_mem_nil,or_false] at hq
+    omega
+  have hc := high_left_even_classify n s l p ys hs hn hl hp hlp hy hyb
+    (Or.inr (by rfl)) hv
+  rcases hc with h | h | h | h
+  · obtain ⟨r,hor,hlen,he,hr1,hr2,hr3⟩ := h
+    have hf := high_four_edges_shape n s 2 s (s+2) r u t hs hn hu ht
+      (by omega) hr1 hr2 hr3 he
+    omega
+  · obtain ⟨r,hor,hlen,he,hr1,hr2,hr3⟩ := h
+    have hf := high_four_edges_shape n s 1 (s+1) (s+2) r u t hs hn hu ht
+      (by omega) hr1 hr2 hr3 he
+    omega
+  · obtain ⟨r,hor,hlen,he,hr1,hr2,hr3⟩ := h
+    have hf := high_four_edges_shape n s 1 s (s+3) r u t hs hn hu ht
+      (by omega) hr1 hr2 hr3 he
+    omega
+  · have hcard := congrArg Finset.card h.2
+    have hd : ([1,s+3] : List ℕ).Nodup := by simp; omega
+    rw [List.toFinset_card_of_nodup hy,List.toFinset_card_of_nodup hd] at hcard
+    simp [ys] at hcard
+
+theorem next_three_ne (n u : ℕ) (hn : 8 ≤ n) (hu : u<n) :
+    cyclicNext n (cyclicNext n (cyclicNext n u)) ≠ u := by
+  have h1 := cyclicNext_lt n u (by omega)
+  have h2 := cyclicNext_lt n (cyclicNext n u) (by omega)
+  have h3 := cyclicNext_cases n u hu
+  have h4 := cyclicNext_cases n (cyclicNext n u) h1
+  have h5 := cyclicNext_cases n (cyclicNext n (cyclicNext n u)) h2
+  omega
+
+theorem high_adjacent_product_exclude (n s i j l p u t : ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
+    (hj : j<i) (hl : l<n) (hp : p<n) (hlp : l≠p)
+    (hu : u<n) (ht : t<n) (hpi : p=(i+l)%n) (hui : u=(j+l)%n)
+    (hadj : cyclicNext n u=t ∨ cyclicNext n t=u)
+    (hv : bitSum [1,s,s+2,l,p]%(2^n-1) =
+      bitSum [u,cyclicNext n u,t,cyclicNext n t]%(2^n-1)) : False := by
+  rcases hadj with hadj | hadj
+  · subst t
+    have hr := hv.trans (cyclic_edge_pair_adjacent n u (by omega))
+    let w := cyclicNext n (cyclicNext n (cyclicNext n u))
+    have hwb : w<n := cyclicNext_lt _ _ (by omega)
+    have hw : w≠u := next_three_ne n u (by omega) hu
+    have he := high_two_bit_shape n s l p [u,w] hs hn hl hp hlp
+      (by simp [ne_comm,hw]) (by intro q hq; simp at hq; omega) (by simp) hr
+    have hi' := high_two_bit_indices n s i j l p u hs hn hi hi2 hj hl hpi hui he.1
+    have h1 := (support_membership_transfer _ _ he.2 1).2 (by simp)
+    have hsu : u=s := hi'.2.2.2
+    have hw' : w=s+3 := by
+      dsimp [w,cyclicNext]
+      rw [hsu,Nat.mod_eq_of_lt (show s+1<n by omega),
+        Nat.mod_eq_of_lt (show s+1+1<n by omega),
+        Nat.mod_eq_of_lt (show s+1+1+1<n by omega)]
+      omega
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at h1
+    omega
+  · have hswap : bitSum [u,cyclicNext n u,t,cyclicNext n t]%(2^n-1) =
+      bitSum [t,cyclicNext n t,u,cyclicNext n u]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    have hswap' := hv.trans hswap
+    rw [← hadj] at hswap'
+    have hr := hswap'.trans (cyclic_edge_pair_adjacent n t (by omega))
+    let w := cyclicNext n (cyclicNext n (cyclicNext n t))
+    have hwb : w<n := cyclicNext_lt _ _ (by omega)
+    have hw : w≠t := next_three_ne n t (by omega) ht
+    have he := high_two_bit_shape n s l p [t,w] hs hn hl hp hlp
+      (by simp [ne_comm,hw]) (by intro q hq; simp at hq; omega) (by simp) hr
+    have hi' := high_two_bit_indices n s i j l p u hs hn hi hi2 hj hl hpi hui he.1
+    have hsu : u=s := hi'.2.2.2
+    have htcase := cyclicNext_cases n t ht
+    have htt : t+1=s := by omega
+    have hw' : w=s+2 := by
+      dsimp [w,cyclicNext]
+      rw [htt,Nat.mod_eq_of_lt (show s<n by omega),
+        Nat.mod_eq_of_lt (show s+1<n by omega),
+        Nat.mod_eq_of_lt (show s+1+1<n by omega)]
+      omega
+    have h1 := (support_membership_transfer _ _ he.2 1).2 (by simp)
+    simp only [List.mem_cons,List.not_mem_nil,or_false] at h1
+    omega
+
+theorem high_product_list_isolation (n s i j l t : ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hi : 1 ≤ i) (hi2 : 2*i ≤ n)
+    (hj : j<i) (hl : l<n) (ht : t<n)
+    (hv : bitSum [1,s,s+2,l,(i+l)%n]%(2^n-1) =
+      bitSum [(j+l)%n,cyclicNext n ((j+l)%n),t,cyclicNext n t]%(2^n-1)) :
+    (i=s ∧ j=0 ∧ l=0 ∧ t=s+1) ∨
+    (n=2*s ∧ i=s ∧ j=1 ∧ l=s ∧ t=0) := by
+  let p := (i+l)%n
+  let u := (j+l)%n
+  have hp : p<n := Nat.mod_lt _ (by omega)
+  have hu : u<n := Nat.mod_lt _ (by omega)
+  have hpc := sum_index_mod_cases n i l (by omega) hl
+  change (i+l<n ∧ p=i+l) ∨ (n≤i+l ∧ p=i+l-n) at hpc
+  have hlp : l≠p := by omega
+  change bitSum [1,s,s+2,l,p]%(2^n-1) =
+      bitSum [u,cyclicNext n u,t,cyclicNext n t]%(2^n-1) at hv
+  by_cases he : u=t
+  · have hv' : bitSum [1,s,s+2,l,p]%(2^n-1) =
+        bitSum [u,cyclicNext n u,u,cyclicNext n u]%(2^n-1) := by simpa only [he] using hv
+    exact False.elim (high_direct_list_exclude n s l p (cyclicNext n u) hs hn hl hp hlp
+      (cyclicNext_lt _ _ (by omega)) (hv'.trans (cyclic_edge_pair_equal n u (by omega) hu)))
+  · by_cases ha : cyclicNext n u=t ∨ cyclicNext n t=u
+    · exact False.elim (high_adjacent_product_exclude n s i j l p u t hs hn hi hi2 hj hl hp hlp hu ht rfl rfl ha hv)
+    · have hshape := high_four_bit_shape n s l p u t hs hn hl hp hlp hu ht he
+        (by omega) (by omega) hv
+      exact high_four_bit_indices n s i j l p u t hs hn hi hi2 hj hl rfl rfl hshape
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.support_membership_transfer
+#print axioms HackingMath.CoefficientBridge.three_in_two_edges
+#print axioms HackingMath.CoefficientBridge.high_four_edges_shape
+#print axioms HackingMath.CoefficientBridge.high_two_bit_shape
+#print axioms HackingMath.CoefficientBridge.high_direct_list_exclude
+#print axioms HackingMath.CoefficientBridge.high_four_bit_shape
+#print axioms HackingMath.CoefficientBridge.next_three_ne
+#print axioms HackingMath.CoefficientBridge.high_adjacent_product_exclude
+#print axioms HackingMath.CoefficientBridge.high_product_list_isolation
