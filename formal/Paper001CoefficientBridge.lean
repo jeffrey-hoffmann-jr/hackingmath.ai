@@ -2595,7 +2595,7 @@ theorem kernel_classified_of_trace_representation {K : Type*} [Field K]
   have hzero : (∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*(0:K)^(2^i+1)))=0 := by
     apply Finset.sum_eq_zero
     intro i hi
-    rw [zero_pow (by omega),mul_zero,htrace0]
+    rw [zero_pow (Nat.succ_ne_zero (2^i)),mul_zero,htrace0]
   have hd : h 0=d := by rw [hrep, map_zero,hzero,add_zero,add_zero]
   have hpolar : ∀ a b : K, a*b*(a+b)=k →
       (∑ i ∈ Finset.Icc 1 (n/2),
