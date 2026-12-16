@@ -24,6 +24,19 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "high_direct_two_bit_nonadjacent",
     "sum_index_mod_cases", "high_four_bit_indices", "high_two_bit_indices",
     "cyclic_carry_context", "cyclic_carry_list",
+    "bitSum_append_065",
+    "split_mem_065",
+    "split_duplicate_065",
+    "carry_anywhere_065",
+    "carry_step_065",
+    "normalize_exists_065",
+    "bitSet_split",
+    "erase_top_bounded",
+    "bitSet_bound",
+    "bitSet_injective",
+    "bitSet_full",
+    "bitSet_sparse",
+    "bitSet_residue_unique",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

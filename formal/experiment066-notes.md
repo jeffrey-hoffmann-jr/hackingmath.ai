@@ -1,0 +1,5 @@
+# Experiment 066 — normalization and canonical support
+
+Experiment 064 completed successfully on both push and pull_request (runs 49712058863 and 49712067138); the raw audit confirmed 17 original and 30 bridge declarations. The previous normalization and high-gap regression scripts were rerun: 115200 sparse multisets, 364328 carry steps, 5000 random cases; and 927420 carry configurations, 89300 ordered edge pairs, 870 expected product collisions.
+
+New candidate declarations integrate Experiment 065 normalization existence and prove finite-set binary value bounds, injectivity and sparse residue uniqueness by induction on n, splitting off the highest bit. The all-ones ambiguity is excluded by strict cardinality. This is a general proof, not a bounded enumeration. The remaining formal links are the equality between list bitSum and bitSetValue for nodup lists and the complete high-gap carry classification. No claim of compilation is made until CI succeeds. No merge.

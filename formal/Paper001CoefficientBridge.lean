@@ -556,3 +556,205 @@ end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.cyclic_carry_context
 #print axioms HackingMath.CoefficientBridge.cyclic_carry_list
+
+
+/- Experiments 065–066: normalization existence and canonical support.
+   These declarations are candidates until the full CI axiom audit passes. -/
+namespace HackingMath.CoefficientBridge
+
+theorem bitSum_append_065 (xs ys : List ℕ) :
+    bitSum (xs ++ ys) = bitSum xs + bitSum ys := by
+  simp [bitSum, List.map_append, List.sum_append]
+
+theorem split_mem_065 (p : ℕ) (xs : List ℕ) (h : p ∈ xs) :
+    ∃ pre post : List ℕ, xs = pre ++ (p :: post) := by
+  induction xs with
+  | nil => simp at h
+  | cons x xs ih =>
+    rcases List.mem_cons.mp h with he | hm
+    · subst x
+      exact ⟨[], xs, rfl⟩
+    · obtain ⟨pre, post, hp⟩ := ih hm
+      exact ⟨x :: pre, post, by simp [hp]⟩
+
+theorem split_duplicate_065 (xs : List ℕ) (h : ¬ xs.Nodup) :
+    ∃ (p : ℕ) (pre mid post : List ℕ),
+      xs = pre ++ (p :: (mid ++ (p :: post))) := by
+  induction xs with
+  | nil => simp at h
+  | cons x xs ih =>
+    by_cases hm : x ∈ xs
+    · obtain ⟨mid, post, he⟩ := split_mem_065 x xs hm
+      exact ⟨x, [], mid, post, by simp [he]⟩
+    · have hd : ¬ xs.Nodup := by
+        intro hd
+        exact h (List.nodup_cons.mpr ⟨hm, hd⟩)
+      obtain ⟨p, pre, mid, post, he⟩ := ih hd
+      exact ⟨p, x :: pre, mid, post, by simp [he]⟩
+
+theorem carry_anywhere_065 (n p : ℕ) (pre mid post : List ℕ)
+    (hn : 2 ≤ n) (hp : p < n) :
+    bitSum (pre ++ (p :: (mid ++ (p :: post)))) % (2^n-1) =
+      bitSum (((p+1)%n) :: (pre ++ mid ++ post)) % (2^n-1) := by
+  have hleft : bitSum (pre ++ (p :: (mid ++ (p :: post)))) =
+      2^p + 2^p + (bitSum pre + bitSum mid + bitSum post) := by
+    simp [bitSum, List.map_append, List.sum_append] <;> ac_rfl
+  have hright : bitSum (((p+1)%n) :: (pre ++ mid ++ post)) =
+      2^((p+1)%n) + (bitSum pre + bitSum mid + bitSum post) := by
+    simp [bitSum, List.map_append, List.sum_append] <;> ac_rfl
+  rw [hleft, hright]
+  exact cyclic_carry_context n p _ hn hp
+
+theorem carry_step_065 (n : ℕ) (hn : 2 ≤ n) (xs : List ℕ)
+    (hb : ∀ p ∈ xs, p < n) (hd : ¬ xs.Nodup) :
+    ∃ ys : List ℕ, ys.length + 1 = xs.length ∧
+      (∀ p ∈ ys, p < n) ∧
+      bitSum ys % (2^n-1) = bitSum xs % (2^n-1) := by
+  obtain ⟨p, pre, mid, post, he⟩ := split_duplicate_065 xs hd
+  have hp : p < n := hb p (by rw [he]; simp)
+  let ys := ((p+1)%n) :: (pre ++ mid ++ post)
+  refine ⟨ys, ?_, ?_, ?_⟩
+  · rw [he]
+    simp [ys] <;> omega
+  · intro q hq
+    have hqn : n > 0 := by omega
+    simp only [ys, List.mem_cons, List.mem_append] at hq
+    rcases hq with hq | hq
+    · rw [hq]
+      exact Nat.mod_lt _ hqn
+    · apply hb q
+      rw [he]
+      simp only [List.mem_append, List.mem_cons]
+      aesop
+  · rw [he]
+    exact (carry_anywhere_065 n p pre mid post hn hp).symm
+
+theorem normalize_exists_065 (n : ℕ) (hn : 2 ≤ n) (m : ℕ) :
+    ∀ xs : List ℕ, xs.length = m → (∀ p ∈ xs, p < n) →
+      ∃ ys : List ℕ, ys.Nodup ∧ ys.length ≤ xs.length ∧
+        (∀ p ∈ ys, p < n) ∧
+        bitSum ys % (2^n-1) = bitSum xs % (2^n-1) := by
+  induction m using Nat.strong_induction_on with
+  | h m ih =>
+    intro xs hl hb
+    by_cases hd : xs.Nodup
+    · exact ⟨xs, hd, le_rfl, hb, rfl⟩
+    · obtain ⟨zs, hlen, hzb, hres⟩ := carry_step_065 n hn xs hb hd
+      have hlt : zs.length < m := by omega
+      obtain ⟨ys, hyd, hyl, hyb, hyr⟩ := ih zs.length hlt zs rfl hzb
+      exact ⟨ys, hyd, by omega, hyb, hyr.trans hres⟩
+
+def bitSetValue (S : Finset ℕ) : ℕ := ∑ p ∈ S, 2^p
+
+theorem bitSet_split (S : Finset ℕ) (n : ℕ) :
+    bitSetValue S = bitSetValue (S.erase n) + (if n ∈ S then 2^n else 0) := by
+  by_cases h : n ∈ S
+  · simp only [if_pos h, bitSetValue]
+    exact (Finset.sum_erase_add S (fun p : ℕ => (2:ℕ)^p) h).symm
+  · simp [h, Finset.erase_eq_of_notMem h]
+
+theorem erase_top_bounded (S : Finset ℕ) (n : ℕ) (h : S ⊆ Finset.range (n+1)) :
+    S.erase n ⊆ Finset.range n := by
+  intro x hx
+  have hn := (Finset.mem_erase.mp hx).1
+  have hb := Finset.mem_range.mp (h (Finset.mem_erase.mp hx).2)
+  exact Finset.mem_range.mpr (by omega)
+
+theorem bitSet_bound (n : ℕ) :
+    ∀ S : Finset ℕ, S ⊆ Finset.range n → bitSetValue S + 1 ≤ 2^n := by
+  induction n with
+  | zero =>
+    intro S h
+    have he : S = ∅ := by
+      ext x
+      constructor
+      · intro hx
+        have hh := h hx
+        simp at hh
+      · intro hx
+        simp at hx
+    simp [he, bitSetValue]
+  | succ n ih =>
+    intro S h
+    have hb := ih (S.erase n) (erase_top_bounded S n h)
+    have hs := bitSet_split S n
+    rw [pow_succ]
+    by_cases hm : n ∈ S <;> simp [hm] at hs <;> omega
+
+theorem bitSet_injective (n : ℕ) :
+    ∀ A B : Finset ℕ, A ⊆ Finset.range n → B ⊆ Finset.range n →
+      bitSetValue A = bitSetValue B → A = B := by
+  induction n with
+  | zero =>
+    intro A B ha hb hv
+    ext x
+    constructor
+    · intro hx
+      have hh := ha hx
+      simp at hh
+    · intro hx
+      have hh := hb hx
+      simp at hh
+  | succ n ih =>
+    intro A B ha hb hv
+    have ha' := erase_top_bounded A n ha
+    have hb' := erase_top_bounded B n hb
+    have ba := bitSet_bound n (A.erase n) ha'
+    have bb := bitSet_bound n (B.erase n) hb'
+    have sa := bitSet_split A n
+    have sb := bitSet_split B n
+    have he : A.erase n = B.erase n := by
+      apply ih _ _ ha' hb'
+      by_cases hA : n ∈ A <;> by_cases hB : n ∈ B <;>
+        simp [hA,hB] at sa sb <;> omega
+    ext x
+    by_cases hx : x = n
+    · subst x
+      by_cases hA : n ∈ A <;> by_cases hB : n ∈ B <;>
+        simp [hA,hB] at sa sb ⊢ <;> omega
+    · have hm : x ∈ A.erase n ↔ x ∈ B.erase n := by rw [he]
+      simpa [Finset.mem_erase, hx] using hm
+
+theorem bitSet_full (n : ℕ) : bitSetValue (Finset.range n) + 1 = 2^n := by
+  induction n with
+  | zero => simp [bitSetValue]
+  | succ n ih =>
+    simp only [bitSetValue] at ih ⊢
+    rw [Finset.sum_range_succ, pow_succ]
+    omega
+
+theorem bitSet_sparse (n : ℕ) (S : Finset ℕ)
+    (hb : S ⊆ Finset.range n) (hc : S.card < n) :
+    bitSetValue S < 2^n-1 := by
+  have hbound := bitSet_bound n S hb
+  by_contra hn
+  have hf := bitSet_full n
+  have he : bitSetValue S = bitSetValue (Finset.range n) := by omega
+  have hS := bitSet_injective n S (Finset.range n) hb (fun _ h => h) he
+  rw [hS, Finset.card_range] at hc
+  omega
+
+theorem bitSet_residue_unique (n : ℕ) (A B : Finset ℕ)
+    (ha : A ⊆ Finset.range n) (hb : B ⊆ Finset.range n)
+    (hca : A.card < n) (hcb : B.card < n)
+    (hv : bitSetValue A % (2^n-1) = bitSetValue B % (2^n-1)) :
+    A = B := by
+  rw [Nat.mod_eq_of_lt (bitSet_sparse n A ha hca),
+    Nat.mod_eq_of_lt (bitSet_sparse n B hb hcb)] at hv
+  exact bitSet_injective n A B ha hb hv
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.bitSum_append_065
+#print axioms HackingMath.CoefficientBridge.split_mem_065
+#print axioms HackingMath.CoefficientBridge.split_duplicate_065
+#print axioms HackingMath.CoefficientBridge.carry_anywhere_065
+#print axioms HackingMath.CoefficientBridge.carry_step_065
+#print axioms HackingMath.CoefficientBridge.normalize_exists_065
+#print axioms HackingMath.CoefficientBridge.bitSet_split
+#print axioms HackingMath.CoefficientBridge.erase_top_bounded
+#print axioms HackingMath.CoefficientBridge.bitSet_bound
+#print axioms HackingMath.CoefficientBridge.bitSet_injective
+#print axioms HackingMath.CoefficientBridge.bitSet_full
+#print axioms HackingMath.CoefficientBridge.bitSet_sparse
+#print axioms HackingMath.CoefficientBridge.bitSet_residue_unique
