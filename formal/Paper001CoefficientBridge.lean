@@ -3511,8 +3511,92 @@ theorem cubic_exclusion_of_trace_rigidity {K : Type*} [Field K]
   intro x z y
   have he := hzero x z y
   dsimp [S] at he
-  linear_combination he-(h (x+y)+h x+h (z+y)+h z+h y)*h2
+  linear_combination he-(h (x+y)+h x+h (z+y)+h z+h y+h 0)*h2
 
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.cubic_exclusion_of_trace_rigidity
+
+
+/- Milestone 4: a three-index Frobenius polynomial is uniquely
+   determined by its values. This replaces an explicit scalar
+   extension and dual-basis construction in the cubic argument. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 5000000 in
+theorem cubic_frobenius_coefficients_zero {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (C : Fin n → Fin n → Fin n → K)
+    (hzero : ∀ x y z : K,
+      (∑ i : Fin n, ∑ j : Fin n, ∑ l : Fin n,
+        C i j l*x^(2^i.val)*y^(2^j.val)*z^(2^l.val))=0) :
+    ∀ i j l, C i j l=0 := by
+  classical
+  have hdeg : (2:ℕ)^(n-1) < Fintype.card K-1 := by
+    rw [hcard]
+    have hp : 2 ≤ (2:ℕ)^(n-1) := by
+      have h := pow2_mono 1 (n-1) (by omega)
+      simpa using h
+    have he : (2:ℕ)^n=2^(n-1)*2 := by
+      conv_lhs => rw [show n=n-1+1 by omega,pow_succ]
+    omega
+  have huni (a : Fin n → K)
+      (ha : ∀ x : K, (∑ i : Fin n,a i*x^(2^i.val))=0) :
+      ∀ i, a i=0 := by
+    intro i
+    have hz := coefficient_fibers_zero (Finset.univ : Finset (Fin n))
+      (fun j => (2:ℕ)^j.val) a (2^(n-1))
+      (fun j _ => pow2_mono j.val (n-1) (by have := j.isLt; omega))
+      hdeg (fun x _ => ha x) (2^i.val)
+    have hf : (Finset.univ : Finset (Fin n)).filter
+        (fun j => (2:ℕ)^j.val=2^i.val)={i} := by
+      ext j
+      simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_singleton]
+      constructor
+      · intro he
+        apply Fin.ext
+        by_contra hne
+        rcases lt_or_gt_of_ne hne with hh | hh
+        · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+          omega
+        · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+          omega
+      · rintro rfl
+        rfl
+    rw [hf,Finset.sum_singleton] at hz
+    exact hz
+  have hfirst (i : Fin n) (y z : K) :
+      (∑ j : Fin n,∑ l : Fin n,C i j l*y^(2^j.val)*z^(2^l.val))=0 := by
+    apply huni (fun i => ∑ j : Fin n,∑ l : Fin n,C i j l*y^(2^j.val)*z^(2^l.val)) _ i
+    intro x
+    calc
+      _ = ∑ i : Fin n,∑ j : Fin n,∑ l : Fin n,
+          C i j l*x^(2^i.val)*y^(2^j.val)*z^(2^l.val) := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        simp only [Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro j hj
+        apply Finset.sum_congr rfl
+        intro l hl
+        ring
+      _ = 0 := hzero x y z
+  have hsecond (i j : Fin n) (z : K) :
+      (∑ l : Fin n,C i j l*z^(2^l.val))=0 := by
+    apply huni (fun j => ∑ l : Fin n,C i j l*z^(2^l.val)) _ j
+    intro y
+    calc
+      _ = ∑ j : Fin n,∑ l : Fin n,C i j l*y^(2^j.val)*z^(2^l.val) := by
+        apply Finset.sum_congr rfl
+        intro j hj
+        simp only [Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro l hl
+        ring
+      _ = 0 := hfirst i y z
+  intro i j l
+  exact huni (fun l => C i j l) (hsecond i j) l
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.cubic_frobenius_coefficients_zero
