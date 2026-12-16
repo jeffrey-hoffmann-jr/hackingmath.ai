@@ -2521,7 +2521,8 @@ theorem low_gap_classification_from_polar {K : Type*} [Field K]
       · rintro rfl
         simp [E]
     rw [hf,Finset.sum_singleton] at hz
-    exact one_ne_zero (by simpa [W] using hz)
+    have hbad : (1 : K) = 0 := by simpa [W] using hz
+    exact one_ne_zero hbad
   obtain ⟨d,dhigh,dlow,hd2,hd3,hmon,hpol⟩ :=
     low_gap_normalization_from_polar n hn hcard c k hk hpolar
   have htrace0 : traceF n (0:K)=0 := by
