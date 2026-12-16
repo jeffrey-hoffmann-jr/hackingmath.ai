@@ -18,7 +18,12 @@ jobs:
       - name: Install manuscript build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends pandoc texlive-xetex texlive-latex-extra fonts-dejavu fonts-dejavu-extra poppler-utils
+          sudo apt-get install -y --no-install-recommends pandoc texlive-xetex texlive-latex-extra lmodern fonts-dejavu fonts-dejavu-extra poppler-utils
+      - name: Check JavaScript demo and math scripts
+        run: |
+          node --check assets/demo.js
+          node --check assets/math.js
+          node test_demos.cjs
       - name: Build revised manuscript and validate site
         run: |
           set -euo pipefail
@@ -28,7 +33,7 @@ jobs:
           python3 check_links.py
           pdftotext content/papers/001/manuscript.pdf /tmp/paper001.txt
           grep -q 'v0.18' /tmp/paper001.txt
-          grep -q 'paper001_apn_classification' /tmp/paper001.txt
+          python3 -c "import re; from pathlib import Path; assert 'paper001_apn_classification' in re.sub(r'\\s+', '', Path('/tmp/paper001.txt').read_text())"
           pdfinfo content/papers/001/manuscript.pdf
           mkdir -p /tmp/paper001-render
           pdftoppm -f 1 -l 2 -scale-to 1300 -png content/papers/001/manuscript.pdf /tmp/paper001-render/page
@@ -43,6 +48,14 @@ jobs:
           assert (Path('docs/papers/002/manuscript.pdf')).read_bytes()==(Path('dist/papers/002/manuscript.pdf')).read_bytes()
           print('Archived releases and Paper 002 PDF unchanged')
           PY
+      - name: Browser smoke tests on desktop and mobile
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist &
+          server=$!
+          trap 'kill $server' EXIT
+          node test_site.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: paper001-v018-preview
