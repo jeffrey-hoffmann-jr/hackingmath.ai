@@ -116,6 +116,7 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "quadratic_symmetric_coefficients",
     "quadratic_midpoint_coefficient",
     "quadratic_polar_reconstruction",
+    "hypothesis_Q",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

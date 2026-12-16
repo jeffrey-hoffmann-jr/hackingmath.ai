@@ -3113,7 +3113,10 @@ theorem quadratic_polar_reconstruction {K : Type*} [Field K]
     by_cases hz : i.val=0
     · have ho : i=o := Fin.ext hz
       have hr0 : (r i).val=0 := by simp [hrv,hz]
-      simp [C,D,hz,hr0,ho]
+      have hc : C i=0 := by simp [C,hz]
+      have hc' : C (r i)=0 := by simp [C,hr0]
+      rw [hc,hc']
+      simp [D,ho,pow_ne_zero _ (by decide : (2:ℕ)≠0)]
     · have hio : i≠o := by
         intro he
         exact hz (congrArg Fin.val he)
@@ -3222,14 +3225,14 @@ theorem quadratic_polar_reconstruction {K : Type*} [Field K]
   let c (i : ℕ) : K := if hi : i<n then C ⟨i,hi⟩ else 0
   refine ⟨c,fun x y => ?_⟩
   rw [hfold,ha0,zero_mul,mul_zero,htrace0,add_zero]
-  let S : Finset (Fin n) := Finset.univ.filter (fun i => 1≤i.val ∧ i.val≤n/2)
+  let S : Finset (Fin n) := Finset.univ.filter (fun i => 1 ≤ i.val ∧ i.val ≤ n/2)
   have hS :
       (∑ i : Fin n,traceF n (C i*(x^(2^i.val)*y+x*y^(2^i.val)))) =
         ∑ i ∈ S,traceF n (C i*(x^(2^i.val)*y+x*y^(2^i.val))) := by
     symm
     apply Finset.sum_subset (Finset.filter_subset _ _)
     intro i hi hnot
-    have hb : ¬ (1≤i.val ∧ i.val≤n/2) := by
+    have hb : ¬ (1 ≤ i.val ∧ i.val ≤ n/2) := by
       intro h
       exact hnot (Finset.mem_filter.mpr ⟨hi,h⟩)
     have hc : C i=0 := by
@@ -3255,3 +3258,75 @@ theorem quadratic_polar_reconstruction {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.quadratic_polar_reconstruction
+
+
+/- Milestone 3 endpoint: classify every bit-valued singular-kernel
+   function with biadditive polar form (the quadratic case). -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 4000000 in
+theorem hypothesis_Q {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (h : K → K) (hbit : ∀ x, bit (h x))
+    (hker : singularKernel k h)
+    (hquad : ∀ x z y : K,
+      h (x+z+y)+h (x+z)+h y+h 0 =
+        (h (x+y)+h x+h y+h 0)+(h (z+y)+h z+h y+h 0)) :
+    classified n k h := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let B (x y : K) := h (x+y)+h x+h y+h 0
+  have hsym (x y : K) : B x y=B y x := by
+    dsimp [B]
+    rw [add_comm x y]
+    ring
+  have halt (x : K) : B x x=0 := by
+    have hx : x+x=0 := by linear_combination x*h2
+    dsimp [B]
+    rw [hx]
+    linear_combination (h 0+h x)*h2
+  have haddL (x z y : K) : B (x+z) y=B x y+B z y := hquad x z y
+  have haddR (x y z : K) : B x (y+z)=B x y+B x z := by
+    rw [hsym x (y+z),haddL,hsym y x,hsym z x]
+  have hbitAdd (a b : K) (ha : bit a) (hb : bit b) : bit (a+b) := by
+    rcases ha with he | he <;> rcases hb with hf | hf <;> rw [he,hf]
+    · exact Or.inl (by simp)
+    · exact Or.inr (by simp)
+    · exact Or.inr (by simp)
+    · exact Or.inl (by linear_combination h2)
+  have hBbit (x y : K) : bit (B x y) :=
+    hbitAdd _ _ (hbitAdd _ _ (hbitAdd _ _ (hbit (x+y)) (hbit x)) (hbit y)) (hbit 0)
+  obtain ⟨c,hc⟩ := quadratic_polar_reconstruction n hn hcard B hBbit haddL haddR hsym halt
+  let Q (x : K) := ∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*x^(2^i+1))
+  have htrace0 : traceF n (0:K)=0 := by simp [traceF]
+  have hQ0 : Q 0=0 := by
+    apply Finset.sum_eq_zero
+    intro i hi
+    rw [zero_pow (Nat.succ_ne_zero (2^i)),mul_zero,htrace0]
+  have hp (x y : K) : Q (x+y)+Q x+Q y=B x y := by
+    rw [hc]
+    dsimp [Q]
+    rw [← Finset.sum_add_distrib,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [← traceF_add h2,← traceF_add h2]
+    congr 1
+    simp only [pow_succ,pow_two_pow_add h2]
+    linear_combination (c i*(x^(2^i)*x+y^(2^i)*y))*h2
+  let l : K →+ K :=
+    { toFun := fun x => h x-h 0-Q x
+      map_zero' := by rw [hQ0]; ring
+      map_add' := by
+        intro x y
+        have he := hp x y
+        dsimp [B] at he
+        linear_combination -he+(Q x+Q y-h x-h y)*h2 }
+  have hrep (x : K) : h x=h 0+l x+Q x := by
+    change h x=h 0+(h x-h 0-Q x)+Q x
+    ring
+  exact kernel_classified_of_trace_representation n hn hcard k hk h hbit hker (h 0) l c hrep
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.hypothesis_Q
