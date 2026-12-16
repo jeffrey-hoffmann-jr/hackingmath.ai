@@ -388,3 +388,39 @@ theorem low46_all_collisions (n l t : ℕ) (s v j : ℤ)
 
 end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.low46_all_collisions
+
+
+/- Experiment 062: certify the two predicted high-gap product
+contributions and the nonadjacency of the remaining two-bit direct case.
+Exhaustive high-gap product exclusion is not yet proved in Lean. -/
+namespace HackingMath.CoefficientBridge
+
+theorem high_product_expected_ordinary (s : ℕ) :
+    ((2:ℤ)^s+1-3*2^0)*2^0 - 3*2^(s+1) = -5*2^s-2 := by
+  rw [pow_succ]
+  norm_num <;> ring
+
+theorem high_product_expected_midpoint (s : ℕ) :
+    ((2:ℤ)^s+1-3*2^1)*2^s - 3*2^0 =
+      (-5*2^s-2)+(2^(2*s)-1) := by
+  rw [show 2*s=s+s by omega, pow_add]
+  norm_num <;> ring
+
+theorem high_direct_two_bit_nonadjacent (n s : ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) :
+    (1+1)%n ≠ s+3 ∧ (s+3+1)%n ≠ 1 := by
+  constructor
+  · rw [Nat.mod_eq_of_lt (show 1+1<n by omega)]
+    omega
+  · by_cases h : s+3+1<n
+    · rw [Nat.mod_eq_of_lt h]
+      omega
+    · have he : s+3+1=n := by omega
+      rw [he, Nat.mod_self]
+      decide
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.high_product_expected_ordinary
+#print axioms HackingMath.CoefficientBridge.high_product_expected_midpoint
+#print axioms HackingMath.CoefficientBridge.high_direct_two_bit_nonadjacent
