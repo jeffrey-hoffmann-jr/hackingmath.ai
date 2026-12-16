@@ -1384,7 +1384,7 @@ theorem high_adjacent_product_exclude (n s i j l p u t : ℕ)
     have hw : w≠u := next_three_ne n u (by omega) hu
     have he := high_two_bit_shape n s l p [u,w] hs hn hl hp hlp
       (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; exact Ne.symm hw) (by intro q hq; simp at hq; omega) (by simp) hr
-    have hi' := high_two_bit_indices n s i j l p u hs hn hi hi2 hj hl hpi hui he.1
+    have hi' := high_two_bit_indices n s i j l p u hs hn hi hi2 hj hl hpi hui (by rcases he.1 with h | h <;> omega)
     have h1 := (support_membership_transfer _ _ he.2 1).2 (by simp)
     have hsu : u=s := hi'.2.2.2
     have hw' : w=s+3 := by
@@ -1406,7 +1406,7 @@ theorem high_adjacent_product_exclude (n s i j l p u t : ℕ)
     have hw : w≠t := next_three_ne n t (by omega) ht
     have he := high_two_bit_shape n s l p [t,w] hs hn hl hp hlp
       (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; exact Ne.symm hw) (by intro q hq; simp at hq; omega) (by simp) hr
-    have hi' := high_two_bit_indices n s i j l p u hs hn hi hi2 hj hl hpi hui he.1
+    have hi' := high_two_bit_indices n s i j l p u hs hn hi hi2 hj hl hpi hui (by rcases he.1 with h | h <;> omega)
     have hsu : u=s := hi'.2.2.2
     have htcase := cyclicNext_cases n t ht
     have htt : t+1=s := by omega
@@ -1431,7 +1431,7 @@ theorem high_product_list_isolation (n s i j l t : ℕ)
   have hp : p<n := Nat.mod_lt _ (by omega)
   have hu : u<n := Nat.mod_lt _ (by omega)
   have hpc := sum_index_mod_cases n i l (by omega) hl
-  change (i+l<n ∧ p=i+l) ∨ (n≤i+l ∧ p=i+l-n) at hpc
+  change (i+l < n ∧ p=i+l) ∨ (n ≤ i+l ∧ p=i+l-n) at hpc
   have hlp : l≠p := by omega
   change bitSum [1,s,s+2,l,p]%(2^n-1) =
       bitSum [u,cyclicNext n u,t,cyclicNext n t]%(2^n-1) at hv
@@ -1509,6 +1509,11 @@ theorem laurent_direct_to_bits (n s i j l : ℕ)
   refine ⟨k-wi+3*wj+wu, ?_⟩
   simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
     Nat.add_zero,Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat,cyclicNext]
+  have hwrap : ((j+l)%n+1)%n = (j+l+1)%n := by
+    calc
+      _ = (((j+l)%n)%n+1%n)%n := Nat.add_mod _ _ _
+      _ = _ := by rw [Nat.mod_mod, ← Nat.add_mod]
+  rw [hwrap] at huw
   norm_num
   linear_combination h + huw + hs2
 
@@ -1532,6 +1537,11 @@ theorem laurent_product_to_bits (n s i j l t : ℕ)
   refine ⟨k-wi+3*wj+wu+wt, ?_⟩
   simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
     Nat.add_zero,Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat,cyclicNext]
+  have hwrap : ((j+l)%n+1)%n = (j+l+1)%n := by
+    calc
+      _ = (((j+l)%n)%n+1%n)%n := Nat.add_mod _ _ _
+      _ = _ := by rw [Nat.mod_mod, ← Nat.add_mod]
+  rw [hwrap] at huw
   norm_num
   linear_combination h + huw + htw + hs2
 
