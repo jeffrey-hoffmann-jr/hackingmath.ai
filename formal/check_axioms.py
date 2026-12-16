@@ -37,6 +37,7 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "bitSet_full",
     "bitSet_sparse",
     "bitSet_residue_unique",
+    "bitSum_toFinset", "normalized_support_unique",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

@@ -635,7 +635,7 @@ theorem normalize_exists_065 (n : ℕ) (hn : 2 ≤ n) (m : ℕ) :
         (∀ p ∈ ys, p < n) ∧
         bitSum ys % (2^n-1) = bitSum xs % (2^n-1) := by
   induction m using Nat.strong_induction_on with
-  | h m ih =>
+  | ind m ih =>
     intro xs hl hb
     by_cases hd : xs.Nodup
     · exact ⟨xs, hd, le_rfl, hb, rfl⟩
@@ -677,9 +677,8 @@ theorem bitSet_bound (n : ℕ) :
   | succ n ih =>
     intro S h
     have hb := ih (S.erase n) (erase_top_bounded S n h)
-    have hs := bitSet_split S n
-    rw [pow_succ]
-    by_cases hm : n ∈ S <;> simp [hm] at hs <;> omega
+    rw [bitSet_split S n, pow_succ]
+    split <;> omega
 
 theorem bitSet_injective (n : ℕ) :
     ∀ A B : Finset ℕ, A ⊆ Finset.range n → B ⊆ Finset.range n →
@@ -701,17 +700,31 @@ theorem bitSet_injective (n : ℕ) :
     have hb' := erase_top_bounded B n hb
     have ba := bitSet_bound n (A.erase n) ha'
     have bb := bitSet_bound n (B.erase n) hb'
-    have sa := bitSet_split A n
-    have sb := bitSet_split B n
+    have hval := hv
+    rw [bitSet_split A n, bitSet_split B n] at hval
+    have htop : n ∈ A ↔ n ∈ B := by
+      constructor
+      · intro hA
+        by_contra hB
+        rw [if_pos hA, if_neg hB] at hval
+        omega
+      · intro hB
+        by_contra hA
+        rw [if_neg hA, if_pos hB] at hval
+        omega
     have he : A.erase n = B.erase n := by
       apply ih _ _ ha' hb'
-      by_cases hA : n ∈ A <;> by_cases hB : n ∈ B <;>
-        simp [hA,hB] at sa sb <;> omega
+      by_cases hA : n ∈ A
+      · have hB := htop.mp hA
+        rw [if_pos hA, if_pos hB] at hval
+        omega
+      · have hB : n ∉ B := fun h => hA (htop.mpr h)
+        rw [if_neg hA, if_neg hB] at hval
+        omega
     ext x
     by_cases hx : x = n
     · subst x
-      by_cases hA : n ∈ A <;> by_cases hB : n ∈ B <;>
-        simp [hA,hB] at sa sb ⊢ <;> omega
+      exact htop
     · have hm : x ∈ A.erase n ↔ x ∈ B.erase n := by rw [he]
       simpa [Finset.mem_erase, hx] using hm
 
@@ -758,3 +771,46 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.bitSet_full
 #print axioms HackingMath.CoefficientBridge.bitSet_sparse
 #print axioms HackingMath.CoefficientBridge.bitSet_residue_unique
+
+
+/- Experiment 067: convert normalized lists to finite supports and
+   establish a unique canonical sparse support for arbitrary input. -/
+namespace HackingMath.CoefficientBridge
+
+theorem bitSum_toFinset (xs : List ℕ) (hd : xs.Nodup) :
+    bitSetValue xs.toFinset = bitSum xs := by
+  induction xs with
+  | nil => simp [bitSetValue, bitSum]
+  | cons p xs ih =>
+    have h := List.nodup_cons.mp hd
+    have hp : p ∉ xs.toFinset := by simpa using h.1
+    rw [List.toFinset_cons, bitSetValue, Finset.sum_insert hp]
+    change 2^p + bitSetValue xs.toFinset = bitSum (p :: xs)
+    rw [ih h.2]
+    rfl
+
+theorem normalized_support_unique (n : ℕ) (hn : 2 ≤ n)
+    (xs : List ℕ) (hb : ∀ p ∈ xs, p < n) (hl : xs.length < n) :
+    ∃! S : Finset ℕ, S ⊆ Finset.range n ∧ S.card < n ∧
+      bitSetValue S % (2^n-1) = bitSum xs % (2^n-1) := by
+  obtain ⟨ys, hd, hlen, hyb, hyr⟩ :=
+    normalize_exists_065 n hn xs.length xs rfl hb
+  have hsub : ys.toFinset ⊆ Finset.range n := by
+    intro p hp
+    exact Finset.mem_range.mpr (hyb p (List.mem_toFinset.mp hp))
+  have hcard : ys.toFinset.card < n := by
+    rw [List.toFinset_card_of_nodup hd]
+    omega
+  have hres : bitSetValue ys.toFinset % (2^n-1) =
+      bitSum xs % (2^n-1) := by
+    rw [bitSum_toFinset ys hd]
+    exact hyr
+  refine ⟨ys.toFinset, ⟨hsub,hcard,hres⟩, ?_⟩
+  intro T hT
+  exact bitSet_residue_unique n T ys.toFinset hT.1 hsub hT.2.1 hcard
+    (hT.2.2.trans hres.symm)
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.bitSum_toFinset
+#print axioms HackingMath.CoefficientBridge.normalized_support_unique
