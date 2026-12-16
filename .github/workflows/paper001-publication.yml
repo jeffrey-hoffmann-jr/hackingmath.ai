@@ -1,7 +1,7 @@
-name: Build Paper 001 v0.18 editorial release
+name: Build Paper 001 v0.19 editorial release
 on:
   push:
-    branches: ['publication/paper001-v018']
+    branches: ['publication/paper001-v019']
     paths:
       - 'content/papers/001/manuscript.md'
       - 'typeset.py'
@@ -37,7 +37,8 @@ jobs:
           python3 build.py
           python3 check_links.py
           pdftotext content/papers/001/manuscript.pdf /tmp/paper001.txt
-          grep -q 'v0.18' /tmp/paper001.txt
+          grep -q 'v0.19' /tmp/paper001.txt
+          grep -q 'Corollary 4' /tmp/paper001.txt
           python3 -c "import re; from pathlib import Path; assert 'paper001_apn_classification' in re.sub(r'\\s+', '', Path('/tmp/paper001.txt').read_text())"
           pdfinfo content/papers/001/manuscript.pdf
           mkdir -p /tmp/paper001-render
@@ -50,6 +51,10 @@ jobs:
               after=Path('dist/downloads')/version
               assert {p.relative_to(before):hashlib.sha256(p.read_bytes()).hexdigest() for p in before.rglob('*') if p.is_file()} == {p.relative_to(after):hashlib.sha256(p.read_bytes()).hexdigest() for p in after.rglob('*') if p.is_file()}, version
               assert (Path('docs/downloads')/f'hackingmath-research-{version}.zip').read_bytes()==(Path('dist/downloads')/f'hackingmath-research-{version}.zip').read_bytes()
+          before=Path('docs/downloads/v0.18')
+          after=Path('dist/downloads/v0.18')
+          assert {p.relative_to(before):hashlib.sha256(p.read_bytes()).hexdigest() for p in before.rglob('*') if p.is_file()} == {p.relative_to(after):hashlib.sha256(p.read_bytes()).hexdigest() for p in after.rglob('*') if p.is_file()}
+          assert Path('docs/downloads/hackingmath-paper001-v0.18.zip').read_bytes()==Path('dist/downloads/hackingmath-paper001-v0.18.zip').read_bytes()
           assert (Path('docs/papers/002/manuscript.pdf')).read_bytes()==(Path('dist/papers/002/manuscript.pdf')).read_bytes()
           print('Archived releases and Paper 002 PDF unchanged')
           PY
@@ -63,23 +68,25 @@ jobs:
           node test_site.cjs
       - uses: actions/upload-artifact@v4
         with:
-          name: paper001-v018-preview
+          name: paper001-v019-preview
           path: |
             content/papers/001/manuscript.pdf
             /tmp/paper001-render/*.png
       - name: Commit validated release outputs to publication branch
         run: |
           set -euo pipefail
-          test "$GITHUB_REF_NAME" = publication/paper001-v018
+          test "$GITHUB_REF_NAME" = publication/paper001-v019
           cp -a dist/papers/001/. docs/papers/001/
           cp dist/index.html docs/index.html
           cp dist/review/index.html docs/review/index.html
           cp dist/versions/index.html docs/versions/index.html
           cp dist/reproduce/index.html docs/reproduce/index.html
           cp dist/audit/index.html docs/audit/index.html
+          cp dist/originality/index.html docs/originality/index.html
+          cp dist/references/index.html docs/references/index.html
           cp dist/sitemap.xml docs/sitemap.xml
-          cp -a dist/downloads/v0.18 docs/downloads/
-          cp dist/downloads/hackingmath-paper001-v0.18.zip docs/downloads/
+          cp -a dist/downloads/v0.19 docs/downloads/
+          cp dist/downloads/hackingmath-paper001-v0.19.zip docs/downloads/
           python3 - <<'PY'
           from pathlib import Path
           import hashlib
@@ -88,7 +95,7 @@ jobs:
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add content/papers/001/manuscript.pdf content/papers/001/manuscript.tex content/SHA256SUMS.txt docs/papers/001 docs/index.html docs/review/index.html docs/versions/index.html docs/reproduce/index.html docs/audit/index.html docs/sitemap.xml docs/downloads/v0.18 docs/downloads/hackingmath-paper001-v0.18.zip
+          git add content/papers/001/manuscript.pdf content/papers/001/manuscript.tex content/SHA256SUMS.txt docs/papers/001 docs/index.html docs/review/index.html docs/versions/index.html docs/reproduce/index.html docs/audit/index.html docs/originality/index.html docs/references/index.html docs/sitemap.xml docs/downloads/v0.19 docs/downloads/hackingmath-paper001-v0.19.zip
           git diff --cached --stat
-          git commit -m "Build and validate Paper 001 v0.18 publication artifacts"
-          git push origin HEAD:publication/paper001-v018
+          git commit -m "Build and validate Paper 001 v0.19 publication artifacts"
+          git push origin HEAD:publication/paper001-v019

@@ -1,5 +1,10 @@
 # Revision history
 
+## Paper 001 v0.19 — 16 December 2026
+
+- Editorial attribution revision: added the full-text ITW 2009 citation, equation (6) and Corollary 4; distinguished known existence from unrestricted completeness. Added the recent switching-neighbourhood reference and linked the dated literature comparison.
+- No mathematical or Lean proof changes. Paper 002 remains v0.17; prior releases, including v0.18, remain byte-identical.
+
 ## 16 December 2026 — Paper 001 attribution supplement
 
 - Full ITW 2009 paper inspected; exact parameterized construction credited to Budaghyan, Carlet and Leander. Recent literature compared with the unrestricted theorem; limitations recorded. The v0.18 release remains immutable.

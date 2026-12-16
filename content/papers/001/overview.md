@@ -1,6 +1,6 @@
 # Paper 001 · Scalar switching of the Gold cube
 
-**Open research manuscript v0.18 · 16 December 2026**
+**Open research manuscript v0.19 · 16 December 2026**
 
 ## What is the question?
 

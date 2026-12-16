@@ -8,7 +8,7 @@ if cfg['public_release'] and not all(cfg[x] for x in ['byline','review_url','lic
 if out.exists(): shutil.rmtree(out)
 out.mkdir(); shutil.copytree(root/'assets',out/'assets')
 release='v0.17'
-def paper_release(num): return 'v0.18' if num=='001' else 'v0.17'
+def paper_release(num): return 'v0.19' if num=='001' else 'v0.17'
 def paper_date(num): return '16 December 2026' if num=='001' else '15 December 2026'
 titles={'001':'Scalar switching of the Gold cube','002':'Exact correlation fibers and optimal certificates for projected Gold lifts'}
 summary={'001':'Which Boolean modifications of the Gold cube preserve its optimal differential property? The complete direct scalar-switch classification is machine-verified in Lean.','002':'How much can exact parallelogram correlations reveal about a hidden Boolean function? A proposed exact fiber and minimum observation count.'}
@@ -54,11 +54,13 @@ for version in ('v0.16','v0.17'):
  shutil.copytree(archive,out/'downloads'/version)
  shutil.copy2(root/'archive'/f'hackingmath-research-{version}.zip',out/'downloads'/f'hackingmath-research-{version}.zip')
 # Paper-only editorial release: shared code/data remain the v0.17 release.
-folder=out/'downloads'/'v0.18'
+shutil.copytree(root/'archive'/'v0.18',out/'downloads'/'v0.18')
+shutil.copy2(root/'archive'/'hackingmath-paper001-v0.18.zip',out/'downloads'/'hackingmath-paper001-v0.18.zip')
+folder=out/'downloads'/'v0.19'
 paper_dir=folder/'papers'/'001'
 shutil.copytree(src/'papers'/'001',paper_dir)
 (folder/'SHA256SUMS.txt').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(folder)}\n' for p in sorted(folder.rglob('*')) if p.is_file() and p.name!='SHA256SUMS.txt'))
-with zipfile.ZipFile(out/'downloads'/'hackingmath-paper001-v0.18.zip','w',zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(out/'downloads'/'hackingmath-paper001-v0.19.zip','w',zipfile.ZIP_DEFLATED) as z:
  for p in sorted(folder.rglob('*')):
   if p.is_file(): z.write(p,p.relative_to(folder))
 page='index.html'
@@ -97,7 +99,7 @@ content_page('references/index.html','REFERENCES.md','References')
 content_page('licenses/index.html','LICENSES.md','Licensing')
 content_page('audit/index.html','AUDIT.md','Mathematical audit')
 page='reproduce/index.html'
-write(page,'Reproduce','<h1>Research downloads</h1><div class="links">'+a(page,'downloads/hackingmath-paper001-v0.18.zip','Paper 001 v0.18')+' '+a(page,'downloads/hackingmath-research-v0.17.zip','v0.17 code and data ZIP')+' '+a(page,'downloads/v0.17/SHA256SUMS.txt','SHA-256 manifest')+' '+a(page,'downloads/v0.17/reproduce/projected_certificates.json','Exact certificates')+' '+a(page,'downloads/v0.17/reproduce/verify_release.py','Verifier')+'</div>'+md((src/'reproduce/README.md').read_text().replace('# Reproducing papers 001 and 002','## Reproducing papers 001 and 002',1)),reading=True)
+write(page,'Reproduce','<h1>Research downloads</h1><div class="links">'+a(page,'downloads/hackingmath-paper001-v0.19.zip','Paper 001 v0.19')+' '+a(page,'downloads/hackingmath-research-v0.17.zip','v0.17 code and data ZIP')+' '+a(page,'downloads/v0.17/SHA256SUMS.txt','SHA-256 manifest')+' '+a(page,'downloads/v0.17/reproduce/projected_certificates.json','Exact certificates')+' '+a(page,'downloads/v0.17/reproduce/verify_release.py','Verifier')+'</div>'+md((src/'reproduce/README.md').read_text().replace('# Reproducing papers 001 and 002','## Reproducing papers 001 and 002',1)),reading=True)
 page='review/index.html'; body=md((src/'REVIEW_GUIDE.md').read_text())
 if cfg['review_url']:
  body+=f'<h2>Send a report</h2><p><a href="{escape(cfg["review_url"],quote=True)}/new?template=mathematical-review.md">Submit a mathematical review →</a> · <a href="{escape(cfg["review_url"],quote=True)}">View public reviews</a></p><p class="small">Anyone can read reports on GitHub. You can also download the template to draft your report offline.</p>'
@@ -107,7 +109,7 @@ body+=f'<p>{a(page,"downloads/review-template.txt","Download review template")}<
 write(page,'Review',body,'Review',True)
 (out/'downloads'/'review-template.txt').write_text('Paper number and version:\nTheorem/section/equation:\nCategory:\nPrecise claim:\nReasoning or reproducible example:\nSuggested correction:\nAttribution preference:\n')
 page='about/index.html'; profile=('<p><a href="'+escape(cfg['linkedin_url'],quote=True)+'">LinkedIn profile</a></p>') if cfg['linkedin_url'] else '';profile+=('<p><a href="'+escape(cfg['github_url'],quote=True)+'">GitHub profile</a> · <a href="'+escape(cfg['github_url']+'/hackingmath.ai',quote=True)+'">Website repository</a></p>') if cfg.get('github_url') else '';write(page,'About','<h1>About hackingmath.ai</h1><p>Founded and edited by '+escape(cfg['byline'])+'.</p>'+profile+'<p>This site documents human-directed, AI-assisted mathematical research. The aim is to investigate specific questions, state precise claims, and make every argument open to examination.</p><p>We publish drafts with their limitations, code, references and corrections. The site is independent and is not a journal or a claim of expert endorsement.</p><p>'+a(page,'methodology/index.html','Read the research methodology')+' · '+a(page,'review/index.html','Help review the work')+'</p>','About',True)
-page='versions/index.html';write(page,'Versions',md((src/'CHANGELOG.md').read_text())+f'<p>{a(page,"downloads/hackingmath-paper001-v0.18.zip","Download Paper 001 v0.18 (PDF, Markdown, LaTeX and checksums)")}</p><p>{a(page,"downloads/hackingmath-research-v0.17.zip","Archive: v0.17 research release and Paper 002")}</p><p>{a(page,"downloads/hackingmath-research-v0.16.zip","Archive: v0.16 research release")}</p><p>{a(page,"audit/index.html","Audit and dependencies")} · {a(page,"references/index.html","Reference record")} · {a(page,"originality/index.html","Follow-up originality audit")}</p>',reading=True)
+page='versions/index.html';write(page,'Versions',md((src/'CHANGELOG.md').read_text())+f'<p>{a(page,"downloads/hackingmath-paper001-v0.19.zip","Download Paper 001 v0.19 (PDF, Markdown, LaTeX and checksums)")}</p><p>{a(page,"downloads/hackingmath-paper001-v0.18.zip","Archive: Paper 001 v0.18")}</p><p>{a(page,"downloads/hackingmath-research-v0.17.zip","Archive: v0.17 research release and Paper 002")}</p><p>{a(page,"downloads/hackingmath-research-v0.16.zip","Archive: v0.16 research release")}</p><p>{a(page,"audit/index.html","Audit and dependencies")} · {a(page,"references/index.html","Reference record")} · {a(page,"originality/index.html","Follow-up originality audit")}</p>',reading=True)
 (out/'robots.txt').write_text('User-agent: *\n'+('Allow: /\nSitemap: https://hackingmath.ai/sitemap.xml\n' if cfg['public_release'] else 'Disallow: /\n'))
 (out/'404.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/favicon.svg"><title>Not found</title><main><h1>Page not found</h1><p><a href="/">Return to hackingmath.ai</a></p></main></html>')
 (out/'.nojekyll').touch()

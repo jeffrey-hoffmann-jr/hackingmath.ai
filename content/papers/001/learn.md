@@ -1,6 +1,6 @@
 # Learn the mathematics · Paper 001
 
-**Verification update (v0.18):** the unrestricted APN classification is machine-verified; dimension and counting claims remain outside the certificate. [Evidence and scope](https://hackingmath.ai/papers/001/verification/).
+**Verification update (v0.19):** the unrestricted APN classification is machine-verified; dimension and counting claims remain outside the certificate. [Evidence and scope](https://hackingmath.ai/papers/001/verification/).
 
 ## 1. Finite fields and Boolean functions
 
