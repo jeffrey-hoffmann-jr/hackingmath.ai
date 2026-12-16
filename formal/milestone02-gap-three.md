@@ -1,0 +1,3 @@
+# Milestone 2 — gap three classification
+
+Candidate theorem on the same normalized coefficient representation as gap_two_elimination_from_polar. After c_2=0, the -21 fiber has exactly two indices (3,0,n-1,3) and (3,1,0,3). Their weights sum to k^8[(c_3 k)^(2^(n-1))+c_3 k^2]. Squaring the resulting equality and using finite-field periodicity gives c_3 k=(c_3 k^2)^2, so the already verified gap_three_values theorem gives c_3=0 or k^(-3). No new generic lemmas, external dependencies, or computational experiments. The preceding gap-two workflow 49830057906 was still compiling during this edit. Both new low-gap theorems require a successful audit; normalization and the trace(c_1 k)=0 condition remain to be discharged. No merge.
