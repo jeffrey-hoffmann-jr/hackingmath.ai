@@ -77,3 +77,87 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.midpoint_relative_trace_zero
 #print axioms HackingMath.CoefficientBridge.gap_two_zero
 #print axioms HackingMath.CoefficientBridge.gap_three_values
+
+
+/- Experiment 059: cyclic carry arithmetic and uniqueness of sparse binary
+representatives. The fixed Laurent index-isolation cases are still separate. -/
+namespace HackingMath.CoefficientBridge
+
+def binaryValue : List Bool → ℕ
+  | [] => 0
+  | b :: bs => (if b then 1 else 0) + 2 * binaryValue bs
+
+theorem binaryValue_lt_pow (bs : List Bool) :
+    binaryValue bs < 2^bs.length := by
+  induction bs with
+  | nil => simp [binaryValue]
+  | cons b bs ih =>
+    cases b <;> simp [binaryValue, pow_succ] <;> omega
+
+theorem binaryValue_sparse (bs : List Bool) (h : false ∈ bs) :
+    binaryValue bs + 1 < 2^bs.length := by
+  induction bs with
+  | nil => simp at h
+  | cons b bs ih =>
+    have hb := binaryValue_lt_pow bs
+    cases b
+    · simp [binaryValue, pow_succ]
+      omega
+    · have ht : false ∈ bs := by simpa using h
+      have hs := ih ht
+      simp [binaryValue, pow_succ]
+      omega
+
+theorem binaryValue_injective_length (xs ys : List Bool)
+    (hlen : xs.length = ys.length) (hv : binaryValue xs = binaryValue ys) :
+    xs = ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp_all
+  | cons b bs ih =>
+    cases ys with
+    | nil => simp at hlen
+    | cons c cs =>
+      have hl : bs.length = cs.length := by simpa using hlen
+      cases b <;> cases c
+      · have he : bs = cs := ih cs hl (by simp [binaryValue] at hv; omega)
+        rw [he]
+      · simp [binaryValue] at hv
+        omega
+      · simp [binaryValue] at hv
+        omega
+      · have he : bs = cs := ih cs hl (by simp [binaryValue] at hv; omega)
+        rw [he]
+
+theorem sparse_residue_unique (xs ys : List Bool) (n : ℕ)
+    (hx : xs.length = n) (hy : ys.length = n)
+    (hsx : false ∈ xs) (hsy : false ∈ ys)
+    (h : binaryValue xs % (2^n-1) = binaryValue ys % (2^n-1)) :
+    xs = ys := by
+  have bx := binaryValue_sparse xs hsx
+  have bys := binaryValue_sparse ys hsy
+  rw [hx] at bx
+  rw [hy] at bys
+  rw [Nat.mod_eq_of_lt (show binaryValue xs < 2^n-1 by omega),
+      Nat.mod_eq_of_lt (show binaryValue ys < 2^n-1 by omega)] at h
+  exact binaryValue_injective_length xs ys (hx.trans hy.symm) h
+
+theorem cyclic_carry (n p : ℕ) (hn : 2 ≤ n) (hp : p < n) :
+    (2^p+2^p) % (2^n-1) = 2^((p+1)%n) % (2^n-1) := by
+  have he : (2:ℕ)^p+2^p = 2^(p+1) := by rw [pow_succ]; omega
+  rw [he]
+  by_cases h : p+1<n
+  · rw [Nat.mod_eq_of_lt h]
+  · have hh : p+1=n := by omega
+    rw [hh, Nat.mod_self, pow_zero]
+    have hpos : 0 < (2:ℕ)^n := pow_pos (by decide) _
+    have heq : (2:ℕ)^n = (2^n-1)+1 := by omega
+    conv_lhs => arg 1; rw [heq]
+    simp
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.binaryValue_lt_pow
+#print axioms HackingMath.CoefficientBridge.binaryValue_sparse
+#print axioms HackingMath.CoefficientBridge.binaryValue_injective_length
+#print axioms HackingMath.CoefficientBridge.sparse_residue_unique
+#print axioms HackingMath.CoefficientBridge.cyclic_carry
