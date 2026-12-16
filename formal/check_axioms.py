@@ -48,6 +48,18 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "cyclic_edge_pair_equal",
     "cyclic_edge_pair_adjacent",
     "cyclic_edge_pair_disjoint",
+    "support_match_length",
+    "carry_four_first",
+    "carry_four_second",
+    "carry_four_third",
+    "left_swap_added",
+    "high_left_first_one",
+    "high_left_first_middle",
+    "high_left_first_last",
+    "high_left_after_one",
+    "high_left_after_middle",
+    "high_left_after_last",
+    "high_left_even_classify",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

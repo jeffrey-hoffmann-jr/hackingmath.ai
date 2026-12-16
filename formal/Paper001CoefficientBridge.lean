@@ -961,3 +961,288 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.cyclic_edge_pair_equal
 #print axioms HackingMath.CoefficientBridge.cyclic_edge_pair_adjacent
 #print axioms HackingMath.CoefficientBridge.cyclic_edge_pair_disjoint
+
+
+/- Experiment 069: classify the left after its first carry. -/
+namespace HackingMath.CoefficientBridge
+
+theorem support_match_length (n : ℕ) (xs ys : List ℕ)
+    (hx : xs.Nodup) (hy : ys.Nodup)
+    (hxb : ∀ p ∈ xs, p < n) (hyb : ∀ p ∈ ys, p < n)
+    (hxl : xs.length < n) (hyl : ys.length < n)
+    (hv : bitSum xs % (2^n-1) = bitSum ys % (2^n-1)) :
+    xs.length = ys.length ∧ xs.toFinset = ys.toFinset := by
+  have he := nodup_lists_residue_support n xs ys hx hy hxb hyb hxl hyl hv
+  have hc := congrArg Finset.card he
+  rw [List.toFinset_card_of_nodup hx,List.toFinset_card_of_nodup hy] at hc
+  exact ⟨hc,he⟩
+
+theorem carry_four_first (n a b c : ℕ) (hn : 2 ≤ n) (ha : a<n) :
+    bitSum [a,b,c,a]%(2^n-1) = bitSum [cyclicNext n a,b,c]%(2^n-1) := by
+  calc
+    _ = bitSum [a,a,b,c]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    _ = _ := cyclic_carry_list n a [b,c] hn ha
+
+theorem carry_four_second (n a b c : ℕ) (hn : 2 ≤ n) (hb : b<n) :
+    bitSum [a,b,c,b]%(2^n-1) = bitSum [cyclicNext n b,a,c]%(2^n-1) := by
+  calc
+    _ = bitSum [b,b,a,c]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    _ = _ := cyclic_carry_list n b [a,c] hn hb
+
+theorem carry_four_third (n a b c : ℕ) (hn : 2 ≤ n) (hc : c<n) :
+    bitSum [a,b,c,c]%(2^n-1) = bitSum [cyclicNext n c,a,b]%(2^n-1) := by
+  calc
+    _ = bitSum [c,c,a,b]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    _ = _ := cyclic_carry_list n c [a,b] hn hc
+
+theorem left_swap_added (n s l p : ℕ) :
+    bitSum [1,s,s+2,l,p]%(2^n-1) = bitSum [1,s,s+2,p,l]%(2^n-1) := by
+  simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+  congr 1 <;> ac_rfl
+
+
+theorem high_left_first_one (n s r : ℕ) (hs : 4 ≤ s) (hn : 2*s ≤ n) :
+    bitSum [1,s,s+2,1,r]%(2^n-1) = bitSum [2,s,s+2,r]%(2^n-1) := by
+  have hc := cyclic_carry_list n (1) [s,s+2,r] (by omega) (by omega)
+  rw [Nat.mod_eq_of_lt (show 1+1<n by omega)] at hc
+  calc
+    _ = bitSum [1,1,s,s+2,r]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    _ = _ := by
+      refine hc.trans ?_
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+
+theorem high_left_first_middle (n s r : ℕ) (hs : 4 ≤ s) (hn : 2*s ≤ n) :
+    bitSum [1,s,s+2,s,r]%(2^n-1) = bitSum [1,s+1,s+2,r]%(2^n-1) := by
+  have hc := cyclic_carry_list n (s) [1,s+2,r] (by omega) (by omega)
+  rw [Nat.mod_eq_of_lt (show s+1<n by omega)] at hc
+  calc
+    _ = bitSum [s,s,1,s+2,r]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    _ = _ := by
+      refine hc.trans ?_
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+
+theorem high_left_first_last (n s r : ℕ) (hs : 4 ≤ s) (hn : 2*s ≤ n) :
+    bitSum [1,s,s+2,s+2,r]%(2^n-1) = bitSum [1,s,s+3,r]%(2^n-1) := by
+  have hc := cyclic_carry_list n (s+2) [1,s,r] (by omega) (by omega)
+  rw [Nat.mod_eq_of_lt (show s+2+1<n by omega)] at hc
+  calc
+    _ = bitSum [s+2,s+2,1,s,r]%(2^n-1) := by
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+    _ = _ := by
+      refine hc.trans ?_
+      simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+      congr 1 <;> ac_rfl
+
+theorem high_left_after_one (n s r : ℕ) (ys : List ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hr : r<n)
+    (hy : ys.Nodup) (hyb : ∀ q ∈ ys, q<n)
+    (hyl : ys.length=2 ∨ ys.length=4)
+    (hv : bitSum [2,s,s+2,r]%(2^n-1) = bitSum ys%(2^n-1)) :
+    ys.length=4 ∧ ys.toFinset = ([2,s,s+2,r] : List ℕ).toFinset ∧ r≠2 ∧ r≠s ∧ r≠s+2 := by
+  by_cases h0 : r=2
+  · subst r
+    have hc := carry_four_first n (2) (s) (s+2) (by omega) (by omega)
+    have hnext := cyclicNext_cases n (2) (by omega)
+    have hbnext := cyclicNext_lt n (2) (by omega)
+    have hm := support_match_length n [cyclicNext n (2),s,s+2] ys
+      (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb
+      (by simp; omega) (by omega) (hc.symm.trans hv)
+    simp at hm
+    omega
+  ·
+    by_cases h1 : r=s
+    · subst r
+      have hc := carry_four_second n (2) (s) (s+2) (by omega) (by omega)
+      have hnext := cyclicNext_cases n (s) (by omega)
+      have hbnext := cyclicNext_lt n (s) (by omega)
+      have hm := support_match_length n [cyclicNext n (s),2,s+2] ys
+        (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb
+        (by simp; omega) (by omega) (hc.symm.trans hv)
+      simp at hm
+      omega
+    ·
+      by_cases h2 : r=s+2
+      · subst r
+        have hc := carry_four_third n (2) (s) (s+2) (by omega) (by omega)
+        have hnext := cyclicNext_cases n (s+2) (by omega)
+        have hbnext := cyclicNext_lt n (s+2) (by omega)
+        have hm := support_match_length n [cyclicNext n (s+2),2,s] ys
+          (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb
+          (by simp; omega) (by omega) (hc.symm.trans hv)
+        simp at hm
+        omega
+      ·
+        have hm := support_match_length n [2,s,s+2,r] ys (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy
+          (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb (by simp; omega) (by omega) hv
+        have h4 : ys.length=4 := by simpa using hm.1.symm
+        exact ⟨h4,hm.2.symm,h0,h1,h2⟩
+
+theorem high_left_after_middle (n s r : ℕ) (ys : List ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hr : r<n)
+    (hy : ys.Nodup) (hyb : ∀ q ∈ ys, q<n)
+    (hyl : ys.length=2 ∨ ys.length=4)
+    (hv : bitSum [1,s+1,s+2,r]%(2^n-1) = bitSum ys%(2^n-1)) :
+    (ys.length=4 ∧ ys.toFinset = ([1,s+1,s+2,r] : List ℕ).toFinset ∧ r≠1 ∧ r≠s+1 ∧ r≠s+2) ∨ (r=s+1 ∧ ys.toFinset = ([1,s+3] : List ℕ).toFinset) := by
+  by_cases h0 : r=1
+  · subst r
+    have hc := carry_four_first n (1) (s+1) (s+2) (by omega) (by omega)
+    have hnext := cyclicNext_cases n (1) (by omega)
+    have hbnext := cyclicNext_lt n (1) (by omega)
+    have hm := support_match_length n [cyclicNext n (1),s+1,s+2] ys
+      (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb
+      (by simp; omega) (by omega) (hc.symm.trans hv)
+    simp at hm
+    omega
+  ·
+    by_cases h1 : r=s+1
+    · subst r
+      have hc := carry_four_second n (1) (s+1) (s+2) (by omega) (by omega)
+      have hnext : cyclicNext n (s+1)=s+2 := Nat.mod_eq_of_lt (by omega)
+      rw [hnext] at hc
+      have hd := cyclic_carry_list n (s+2) [1] (by omega) (by omega)
+      rw [Nat.mod_eq_of_lt (show s+2+1<n by omega)] at hd
+      have he : bitSum [s+2,1,s+2]%(2^n-1) = bitSum [s+2,s+2,1]%(2^n-1) := by
+        simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+        congr 1 <;> ac_rfl
+      have hf : bitSum [s+3,1]%(2^n-1) = bitSum [1,s+3]%(2^n-1) := by
+        simp only [bitSum,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero]
+        congr 1 <;> ac_rfl
+      have hm := support_match_length n [1,s+3] ys (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy
+        (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb (by simp; omega) (by omega)
+        ((hc.trans (he.trans (hd.trans hf))).symm.trans hv)
+      exact Or.inr ⟨rfl,hm.2.symm⟩
+    ·
+      by_cases h2 : r=s+2
+      · subst r
+        have hc := carry_four_third n (1) (s+1) (s+2) (by omega) (by omega)
+        have hnext := cyclicNext_cases n (s+2) (by omega)
+        have hbnext := cyclicNext_lt n (s+2) (by omega)
+        have hm := support_match_length n [cyclicNext n (s+2),1,s+1] ys
+          (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb
+          (by simp; omega) (by omega) (hc.symm.trans hv)
+        simp at hm
+        omega
+      ·
+        have hm := support_match_length n [1,s+1,s+2,r] ys (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy
+          (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb (by simp; omega) (by omega) hv
+        have h4 : ys.length=4 := by simpa using hm.1.symm
+        exact Or.inl ⟨h4,hm.2.symm,h0,h1,h2⟩
+
+theorem high_left_after_last (n s r : ℕ) (ys : List ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hr : r<n)
+    (hy : ys.Nodup) (hyb : ∀ q ∈ ys, q<n)
+    (hyl : ys.length=2 ∨ ys.length=4)
+    (hv : bitSum [1,s,s+3,r]%(2^n-1) = bitSum ys%(2^n-1)) :
+    ys.length=4 ∧ ys.toFinset = ([1,s,s+3,r] : List ℕ).toFinset ∧ r≠1 ∧ r≠s ∧ r≠s+3 := by
+  by_cases h0 : r=1
+  · subst r
+    have hc := carry_four_first n (1) (s) (s+3) (by omega) (by omega)
+    have hnext := cyclicNext_cases n (1) (by omega)
+    have hbnext := cyclicNext_lt n (1) (by omega)
+    have hm := support_match_length n [cyclicNext n (1),s,s+3] ys
+      (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb
+      (by simp; omega) (by omega) (hc.symm.trans hv)
+    simp at hm
+    omega
+  ·
+    by_cases h1 : r=s
+    · subst r
+      have hc := carry_four_second n (1) (s) (s+3) (by omega) (by omega)
+      have hnext := cyclicNext_cases n (s) (by omega)
+      have hbnext := cyclicNext_lt n (s) (by omega)
+      have hm := support_match_length n [cyclicNext n (s),1,s+3] ys
+        (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb
+        (by simp; omega) (by omega) (hc.symm.trans hv)
+      simp at hm
+      omega
+    ·
+      by_cases h2 : r=s+3
+      · subst r
+        have hc := carry_four_third n (1) (s) (s+3) (by omega) (by omega)
+        have hnext := cyclicNext_cases n (s+3) (by omega)
+        have hbnext := cyclicNext_lt n (s+3) (by omega)
+        have hm := support_match_length n [cyclicNext n (s+3),1,s] ys
+          (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb
+          (by simp; omega) (by omega) (hc.symm.trans hv)
+        simp at hm
+        omega
+      ·
+        have hm := support_match_length n [1,s,s+3,r] ys (by simp only [List.nodup_cons,List.mem_cons,List.not_mem_nil,not_false_eq_true,List.nodup_nil,and_true,or_false]; omega) hy
+          (by intro q hq; simp only [List.mem_cons,List.not_mem_nil,or_false] at hq; omega) hyb (by simp; omega) (by omega) hv
+        have h4 : ys.length=4 := by simpa using hm.1.symm
+        exact ⟨h4,hm.2.symm,h0,h1,h2⟩
+
+theorem high_left_even_classify (n s l p : ℕ) (ys : List ℕ)
+    (hs : 4 ≤ s) (hn : 2*s ≤ n) (hl : l<n) (hp : p<n) (hlp : l≠p)
+    (hy : ys.Nodup) (hyb : ∀ q ∈ ys, q<n)
+    (hyl : ys.length=2 ∨ ys.length=4)
+    (hv : bitSum [1,s,s+2,l,p]%(2^n-1) = bitSum ys%(2^n-1)) :
+    (∃ r, ((l=1 ∧ p=r) ∨ (p=1 ∧ l=r)) ∧ ys.length=4 ∧
+      ys.toFinset = ([2,s,s+2,r] : List ℕ).toFinset ∧ r≠2 ∧ r≠s ∧ r≠s+2) ∨
+    (∃ r, ((l=s ∧ p=r) ∨ (p=s ∧ l=r)) ∧ ys.length=4 ∧
+      ys.toFinset = ([1,s+1,s+2,r] : List ℕ).toFinset ∧ r≠1 ∧ r≠s+1 ∧ r≠s+2) ∨
+    (∃ r, ((l=s+2 ∧ p=r) ∨ (p=s+2 ∧ l=r)) ∧ ys.length=4 ∧
+      ys.toFinset = ([1,s,s+3,r] : List ℕ).toFinset ∧ r≠1 ∧ r≠s ∧ r≠s+3) ∨
+    (((l=s ∧ p=s+1) ∨ (p=s ∧ l=s+1)) ∧
+      ys.toFinset = ([1,s+3] : List ℕ).toFinset) := by
+  have hd := high_left_duplicate n s l p ys hs hn hl hp hlp hyb (by omega) hv
+  rcases hd with h | h | h | h | h | h
+  · subst l
+    have hc := high_left_after_one n s p ys hs hn hp hy hyb hyl
+      ((high_left_first_one n s p hs hn).symm.trans hv)
+    exact Or.inl ⟨p,Or.inl ⟨rfl,rfl⟩,hc⟩
+  · subst l
+    have hc := high_left_after_middle n s p ys hs hn hp hy hyb hyl
+      ((high_left_first_middle n s p hs hn).symm.trans hv)
+    rcases hc with hc | ⟨he,hf⟩
+    · exact Or.inr (Or.inl ⟨p,Or.inl ⟨rfl,rfl⟩,hc⟩)
+    · exact Or.inr (Or.inr (Or.inr ⟨Or.inl ⟨rfl,he⟩,hf⟩))
+  · subst l
+    have hc := high_left_after_last n s p ys hs hn hp hy hyb hyl
+      ((high_left_first_last n s p hs hn).symm.trans hv)
+    exact Or.inr (Or.inr (Or.inl ⟨p,Or.inl ⟨rfl,rfl⟩,hc⟩))
+  · subst p
+    have hv' := (left_swap_added n s l (1)).symm.trans hv
+    have hc := high_left_after_one n s l ys hs hn hl hy hyb hyl
+      ((high_left_first_one n s l hs hn).symm.trans hv')
+    exact Or.inl ⟨l,Or.inr ⟨rfl,rfl⟩,hc⟩
+  · subst p
+    have hv' := (left_swap_added n s l (s)).symm.trans hv
+    have hc := high_left_after_middle n s l ys hs hn hl hy hyb hyl
+      ((high_left_first_middle n s l hs hn).symm.trans hv')
+    rcases hc with hc | ⟨he,hf⟩
+    · exact Or.inr (Or.inl ⟨l,Or.inr ⟨rfl,rfl⟩,hc⟩)
+    · exact Or.inr (Or.inr (Or.inr ⟨Or.inr ⟨rfl,he⟩,hf⟩))
+  · subst p
+    have hv' := (left_swap_added n s l (s+2)).symm.trans hv
+    have hc := high_left_after_last n s l ys hs hn hl hy hyb hyl
+      ((high_left_first_last n s l hs hn).symm.trans hv')
+    exact Or.inr (Or.inr (Or.inl ⟨l,Or.inr ⟨rfl,rfl⟩,hc⟩))
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.support_match_length
+#print axioms HackingMath.CoefficientBridge.carry_four_first
+#print axioms HackingMath.CoefficientBridge.carry_four_second
+#print axioms HackingMath.CoefficientBridge.carry_four_third
+#print axioms HackingMath.CoefficientBridge.left_swap_added
+#print axioms HackingMath.CoefficientBridge.high_left_first_one
+#print axioms HackingMath.CoefficientBridge.high_left_first_middle
+#print axioms HackingMath.CoefficientBridge.high_left_first_last
+#print axioms HackingMath.CoefficientBridge.high_left_after_one
+#print axioms HackingMath.CoefficientBridge.high_left_after_middle
+#print axioms HackingMath.CoefficientBridge.high_left_after_last
+#print axioms HackingMath.CoefficientBridge.high_left_even_classify
