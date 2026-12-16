@@ -1,0 +1,5 @@
+# Milestone 1 — high-gap elimination
+
+Target-driven integration, not a new general-purpose library. The single new audited theorem high_gap_elimination states that vanishing of the explicit signed Laurent expansion forces every ordinary gap s>=4 to have c_s=0 and the even midpoint to have c_s+c_s^(2^s)=0. The index set, exponents and weights are concrete; both isolation and the actual coefficient evaluations are proved in the candidate, not assumed. The finite Laurent vanishing premise is still explicit: it must be connected to the nested trace product from Experiment 080 before this proves the high-gap result directly from the singular polar constraint.
+
+Experiment 080 CI was still running at the last check before this edit. Latest fully passing baseline: Experiment 078, 113 audited declarations. This theorem is uncompiled locally and pending CI. No new computational checks claimed. The axiom auditor is unchanged except for the new expected theorem. No merge.

@@ -103,6 +103,7 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "rational_term_to_signed",
     "rational_term_reduce",
     "signed_coefficient_fibers_zero_080",
+    "high_gap_elimination",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

@@ -1761,3 +1761,147 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.rational_term_to_signed
 #print axioms HackingMath.CoefficientBridge.rational_term_reduce
 #print axioms HackingMath.CoefficientBridge.signed_coefficient_fibers_zero_080
+
+
+/- Milestone 1: eliminate all high-gap coefficients of the explicit
+   signed Laurent expansion. Tag t=n denotes a direct term; t<n
+   denotes a product term. These are actual weights, not assumed
+   coefficient-isolation premises. The remaining connection to the
+   nested trace expression is deliberately kept explicit. -/
+namespace HackingMath.CoefficientBridge
+
+abbrev GapIndex := ℕ × ℕ × ℕ × ℕ
+
+def gapIndices (n : ℕ) : Finset GapIndex :=
+  ((Finset.Icc 1 (n/2)) ×ˢ
+    ((Finset.range n) ×ˢ ((Finset.range n) ×ˢ (Finset.range (n+1))))).filter
+      (fun p => p.2.1 < p.1)
+
+def gapExponent (n : ℕ) (p : GapIndex) : ℤ :=
+  ((2:ℤ)^p.1+1-3*2^p.2.1)*2^p.2.2.1 -
+    (if p.2.2.2 = n then 0 else 3*2^p.2.2.2)
+
+def gapWeight {K : Type*} [Field K] (n : ℕ) (c : ℕ → K)
+    (k : K) (p : GapIndex) : K :=
+  (c p.1*k^(2^p.2.1))^(2^p.2.2.1) *
+    (if p.2.2.2 = n then 1 else k^(2^p.2.2.2))
+
+set_option maxHeartbeats 2000000 in
+theorem high_gap_elimination {K : Type*} [Field K] [Fintype K]
+    (n : ℕ) (hcard : Fintype.card K = 2^n)
+    (c : ℕ → K) (k : K) (hk : k ≠ 0)
+    (hvanish : ∀ a : K, a ≠ 0 →
+      ∑ p ∈ gapIndices n, gapWeight n c k p * a^(gapExponent n p) = 0) :
+    ∀ s : ℕ, 4 ≤ s → 2*s ≤ n →
+      (2*s < n → c s = 0) ∧
+      (n = 2*s → c s+c s^(2^s) = 0) := by
+  classical
+  intro s hs hn
+  let M : ℕ := 2^n-1
+  let E : ℤ := -5*2^s-2
+  let p : GapIndex := (s,0,0,s+1)
+  let q : GapIndex := (s,1,s,0)
+  have hpow : 2 ≤ (2:ℕ)^n := by
+    have h := pow2_mono 1 n (by omega)
+    simpa using h
+  have hM : 0 < M := by dsimp [M]; omega
+  have hcast : (M:ℤ) = (2:ℤ)^n-1 := by
+    dsimp [M]
+    rw [Nat.cast_sub (by omega : 1 ≤ (2:ℕ)^n)]
+    push_cast <;> rfl
+  have hmem (i j l t : ℕ) :
+      (i,j,l,t) ∈ gapIndices n ↔
+        1 ≤ i ∧ i ≤ n/2 ∧ j < n ∧ l < n ∧ t < n+1 ∧ j < i := by
+    simp [gapIndices, Finset.mem_product, and_assoc]
+  have hres (e : ℤ) :
+      signedResidue M e = signedResidue M E ↔
+        ∃ z : ℤ, e = E+z*((2:ℤ)^n-1) := by
+    constructor
+    · intro he
+      have h1 := signedResidue_decompose M hM e
+      have h2 := signedResidue_decompose M hM E
+      rw [he,hcast] at h1
+      rw [hcast] at h2
+      refine ⟨e/(M:ℤ)-E/(M:ℤ),?_⟩
+      linear_combination h1-h2
+    · rintro ⟨z,hz⟩
+      have hmod : Int.ModEq (M:ℤ) e E := by
+        rw [Int.modEq_iff_dvd]
+        refine ⟨-z,?_⟩
+        rw [hcast]
+        linear_combination -hz
+      exact congrArg Int.toNat hmod
+  have hiso (x : GapIndex) :
+      x ∈ gapIndices n ∧ signedResidue M (gapExponent n x) = signedResidue M E
+        ↔ x = p ∨ (n=2*s ∧ x=q) := by
+    constructor
+    · rintro ⟨hm,he⟩
+      rcases x with ⟨i,j,l,t⟩
+      obtain ⟨hi,hi',hj',hl,ht,hj⟩ := (hmem i j l t).mp hm
+      have hi2 : 2*i ≤ n := by omega
+      obtain ⟨z,hz⟩ := (hres _).mp he
+      by_cases ht' : t=n
+      · have hz' : ((2:ℤ)^i+1-3*2^j)*2^l =
+            -5*2^s-2+z*((2:ℤ)^n-1) := by
+          simpa [gapExponent,ht',E] using hz
+        exact False.elim (high_laurent_direct_exclude n s i j l hs hn hi hi2 hj hl z hz')
+      · have hz' : ((2:ℤ)^i+1-3*2^j)*2^l-3*2^t =
+            -5*2^s-2+z*((2:ℤ)^n-1) := by
+          simpa [gapExponent,ht',E] using hz
+        rcases high_laurent_product_isolation n s i j l t hs hn hi hi2 hj hl
+          (by omega) z hz' with h | h
+        · obtain ⟨rfl,rfl,rfl,rfl⟩ := h
+          exact Or.inl rfl
+        · obtain ⟨hn',rfl,rfl,rfl,rfl⟩ := h
+          exact Or.inr ⟨hn',rfl⟩
+    · rintro (rfl | ⟨hn',rfl⟩)
+      · constructor
+        · exact (hmem s 0 0 (s+1)).mpr (by omega)
+        · apply (hres _).mpr
+          refine ⟨0,?_⟩
+          simpa [p,gapExponent,E,show s+1 ≠ n by omega] using
+            high_product_expected_ordinary s
+      · constructor
+        · exact (hmem s 1 s 0).mpr (by omega)
+        · apply (hres _).mpr
+          refine ⟨1,?_⟩
+          simpa [q,gapExponent,E,hn',show (0:ℕ) ≠ 2*s by omega] using
+            high_product_expected_midpoint s
+  have hz := signed_coefficient_fibers_zero_080 (gapIndices n)
+    (gapExponent n) (gapWeight n c k) (by rw [hcard]; exact hM)
+    hvanish (signedResidue M E)
+  rw [hcard] at hz
+  change (∑ x ∈ (gapIndices n).filter
+    (fun x => signedResidue M (gapExponent n x)=signedResidue M E),
+    gapWeight n c k x) = 0 at hz
+  have hpw : gapWeight n c k p = k^(1+2^(s+1))*c s := by
+    simp [gapWeight,p,show s+1 ≠ n by omega,pow_add] <;> ring
+  have hkp : (k^2)^(2^s) = k^(2^(s+1)) := by
+    rw [← pow_mul,pow_succ,Nat.mul_comm 2 (2^s)]
+  have hqw : gapWeight n c k q = k^(1+2^(s+1))*c s^(2^s) := by
+    simp [gapWeight,q,show (0:ℕ) ≠ n by omega,mul_pow,hkp,pow_add] <;> ring
+  have hpq : p ≠ q := by
+    intro h
+    have hh := congrArg (fun x : GapIndex => x.2.1) h
+    simp [p,q] at hh
+  constructor
+  · intro hstrict
+    have hf : (gapIndices n).filter
+        (fun x => signedResidue M (gapExponent n x)=signedResidue M E) = {p} := by
+      ext x
+      simp only [Finset.mem_filter,Finset.mem_singleton,hiso]
+      simp [show n ≠ 2*s by omega]
+    rw [hf,Finset.sum_singleton,hpw] at hz
+    exact high_gap_zero k (c s) _ hk hz
+  · intro hmid
+    have hf : (gapIndices n).filter
+        (fun x => signedResidue M (gapExponent n x)=signedResidue M E) = {p,q} := by
+      ext x
+      simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_singleton,hiso,hmid,true_and]
+    rw [hf,Finset.sum_insert (by simpa using hpq),Finset.sum_singleton,hpw,hqw,
+      ← mul_add] at hz
+    exact midpoint_relative_trace_zero k (c s) s _ hk hz
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.high_gap_elimination
