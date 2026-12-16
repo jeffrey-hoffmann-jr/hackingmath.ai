@@ -3600,3 +3600,258 @@ theorem cubic_frobenius_coefficients_zero {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.cubic_frobenius_coefficients_zero
+
+
+/- Milestone 4: expand the two classified trace contractions and
+   interpolate the actual coefficient functions in the first input. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 8000000 in
+theorem cubic_trace_tensor_representation {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : K → K → K → K)
+    (hadd : ∀ a b c d, S (a+b) c d=S a c d+S b c d)
+    (hform : ∀ a : K, ∃ u e : K, ∀ b c : K,
+      S a b c=traceF n (u*(b^2*c+b*c^2))+
+        e*traceF n ((k⁻¹)^3*(b^8*c+b*c^8))) :
+    ∃ (C : Fin n → Fin n → Fin n → K) (coeff : Fin n → K),
+      (∀ x y z : K, S x y z=∑ i : Fin n,∑ j : Fin n,∑ l : Fin n,
+        C i j l*x^(2^i.val)*y^(2^j.val)*z^(2^l.val)) ∧
+      (∀ i : Fin n, C i i ⟨(i.val+3)%n,Nat.mod_lt _ (by omega)⟩ =
+        coeff i*((k⁻¹)^3)^(2^i.val)) ∧
+      (∀ i j l : Fin n, coeff i=0 → ¬ cycleAdj n j.val l.val → C i j l=0) := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  let o : Fin n := ⟨0,by omega⟩
+  let J (s : ℕ) (j : Fin n) : Fin n :=
+    ⟨(j.val+s)%n,Nat.mod_lt _ (by omega)⟩
+  have hJ (s : ℕ) (j : Fin n) (hs : s<n) :
+      (j.val+s<n ∧ (J s j).val=j.val+s) ∨
+      (n ≤ j.val+s ∧ (J s j).val=j.val+s-n) :=
+    sum_index_mod_cases n j.val s j.isLt hs
+  have hpow (s : ℕ) (j : Fin n) (hs : s<n) (x : K) :
+      x^(2^(j.val+s))=x^(2^(J s j).val) := by
+    rcases hJ s j hs with ⟨_,he⟩ | ⟨hle,he⟩
+    · rw [he]
+    · rw [he]
+      conv_lhs => rw [show j.val+s=n+(j.val+s-n) by omega,pow_add,pow_mul,hperiod]
+  have hAdj (j l : Fin n) (h : l=J 1 j ∨ j=J 1 l) :
+      cycleAdj n j.val l.val := by
+    have hj := j.isLt
+    have hl := l.isLt
+    have hjc := hJ 1 j (by omega)
+    have hlc := hJ 1 l (by omega)
+    unfold cycleAdj
+    rcases h with h | h
+    · have he := congrArg Fin.val h
+      omega
+    · have he := congrArg Fin.val h
+      omega
+  have h31 (j : Fin n) :
+      J 3 j≠J 1 j ∧ j≠J 1 (J 3 j) ∧ j≠J 3 (J 3 j) := by
+    have hj := j.isLt
+    have h3 := hJ 3 j (by omega)
+    have h1 := hJ 1 j (by omega)
+    have h13 := hJ 1 (J 3 j) (by omega)
+    have h33 := hJ 3 (J 3 j) (by omega)
+    refine ⟨?_,?_,?_⟩
+    · intro he
+      have he' := congrArg Fin.val he
+      omega
+    · intro he
+      have he' := congrArg Fin.val he
+      omega
+    · intro he
+      have he' := congrArg Fin.val he
+      omega
+  let W (s : ℕ) (u : K) (j l : Fin n) : K :=
+    if l=J s j then u^(2^j.val) else 0
+  let V (s : ℕ) (u : K) (j l : Fin n) : K := W s u j l+W s u l j
+  have htrace (s : ℕ) (hs : s<n) (u y z : K) :
+      traceF n (u*(y^(2^s)*z+y*z^(2^s))) =
+        ∑ j : Fin n,∑ l : Fin n,V s u j l*y^(2^j.val)*z^(2^l.val) := by
+    have hforward (y z : K) :
+        traceF n (u*(y*z^(2^s))) =
+          ∑ j : Fin n,∑ l : Fin n,W s u j l*y^(2^j.val)*z^(2^l.val) := by
+      unfold traceF
+      rw [← Fin.sum_univ_eq_sum_range]
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [Finset.sum_eq_single (J s j)]
+      · simp only [W,if_pos rfl,mul_pow,← pow_mul,← pow_add]
+        rw [show s+j.val=j.val+s by omega,hpow s j hs z]
+        ring
+      · intro l hl hne
+        simp [W,hne]
+      · simp
+    rw [mul_add,traceF_add h2]
+    have ht : traceF n (u*(y^(2^s)*z))=traceF n (u*(z*y^(2^s))) := by
+      rw [mul_comm (y^(2^s)) z]
+    rw [ht,hforward z y,hforward y z]
+    conv_lhs => lhs; rw [Finset.sum_comm]
+    -- The first (transposed) sum is now indexed by y then z.
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro l hl
+    dsimp [V]
+    ring
+  choose u e he using hform
+  let F (x : K) (j l : Fin n) : K :=
+    V 1 (u x) j l+e x*V 3 ((k⁻¹)^3) j l
+  have hF (x y z : K) :
+      S x y z=∑ j : Fin n,∑ l : Fin n,F x j l*y^(2^j.val)*z^(2^l.val) := by
+    rw [he x y z]
+    have h1 := htrace 1 (by omega) (u x) y z
+    have h3 := htrace 3 (by omega) ((k⁻¹)^3) y z
+    norm_num at h1 h3
+    rw [h1,h3,Finset.mul_sum,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [Finset.mul_sum,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro l hl
+    dsimp [F]
+    ring
+  have hspecial (x : K) (j : Fin n) :
+      F x j (J 3 j)=e x*((k⁻¹)^3)^(2^j.val) := by
+    obtain ⟨h1,h2',h3⟩ := h31 j
+    simp [F,V,W,h1,h2',h3]
+  have hsupport (x : K) (j l : Fin n) (ha : ¬ cycleAdj n j.val l.val) :
+      F x j l=e x*V 3 ((k⁻¹)^3) j l := by
+    have h1 : l≠J 1 j := fun h => ha (hAdj j l (Or.inl h))
+    have h2' : j≠J 1 l := fun h => ha (hAdj j l (Or.inr h))
+    simp [F,V,W,h1,h2']
+  have huni2 (A : Fin n → Fin n → K)
+      (hA : ∀ y z : K, (∑ j : Fin n,∑ l : Fin n,A j l*y^(2^j.val)*z^(2^l.val))=0) :
+      ∀ j l, A j l=0 := by
+    let T (i j l : Fin n) : K := if i=o then A j l else 0
+    have hz (x y z : K) :
+        (∑ i : Fin n,∑ j : Fin n,∑ l : Fin n,
+          T i j l*x^(2^i.val)*y^(2^j.val)*z^(2^l.val))=0 := by
+      rw [Finset.sum_eq_single o]
+      · simp only [T,if_pos rfl]
+        calc
+          _ = x*(∑ j : Fin n,∑ l : Fin n,A j l*y^(2^j.val)*z^(2^l.val)) := by
+            simp only [Finset.mul_sum]
+            apply Finset.sum_congr rfl
+            intro j hj
+            apply Finset.sum_congr rfl
+            intro l hl
+            change A j l*x^(2^0)*y^(2^j.val)*z^(2^l.val)=_
+            simp only [pow_zero,pow_one]
+            ring
+          _ = 0 := by rw [hA,mul_zero]
+      · intro i hi hne
+        simp [T,hne]
+      · simp
+    have hh := cubic_frobenius_coefficients_zero n hn hcard T hz
+    intro j l
+    simpa [T] using hh o j l
+  have hFadd (x y : K) (j l : Fin n) :
+      F (x+y) j l=F x j l+F y j l := by
+    have hz (b c : K) :
+        (∑ j : Fin n,∑ l : Fin n,
+          (F (x+y) j l-F x j l-F y j l)*b^(2^j.val)*c^(2^l.val))=0 := by
+      simp only [sub_mul,Finset.sum_sub_distrib,← hF]
+      rw [hadd]
+      ring
+    have hh := huni2 (fun j l => F (x+y) j l-F x j l-F y j l) hz j l
+    linear_combination hh
+  let G (j l : Fin n) : K →+ K :=
+    { toFun := fun x => F x j l
+      map_zero' := by
+        have he := hFadd 0 0 j l
+        simp only [zero_add] at he
+        linear_combination -he
+      map_add' := fun x y => hFadd x y j l }
+  have hex (j l : Fin n) := quadratic_linearized_representation n hn hcard (G j l)
+  choose A hA using hex
+  let C (i j l : Fin n) := A j l i
+  have hC (x : K) (j l : Fin n) :
+      F x j l=∑ i : Fin n,C i j l*x^(2^i.val) := hA j l x
+  have hw (j : Fin n) : ((k⁻¹)^3)^(2^j.val)≠0 :=
+    pow_ne_zero _ (pow_ne_zero _ (inv_ne_zero hk))
+  let coeff (i : Fin n) : K := C i o (J 3 o)/((k⁻¹)^3)^(2^o.val)
+  have heRep (x : K) : e x=∑ i : Fin n,coeff i*x^(2^i.val) := by
+    have hh := hC x o (J 3 o)
+    rw [hspecial] at hh
+    apply (mul_right_cancel₀ (hw o))
+    rw [hh,Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro i hi
+    dsimp [coeff]
+    calc
+      _ = (C i o (J 3 o)/((k⁻¹)^3)^(2^o.val)*((k⁻¹)^3)^(2^o.val))*x^(2^i.val) := by
+        rw [div_mul_cancel₀ _ (hw o)]
+      _ = _ := by ring
+  have huni1 (a : Fin n → K)
+      (ha : ∀ x : K, (∑ i : Fin n,a i*x^(2^i.val))=0) :
+      ∀ i, a i=0 := by
+    let T (i j : Fin n) : K := if j=o then a i else 0
+    have hz (x y : K) :
+        (∑ i : Fin n,∑ j : Fin n,T i j*x^(2^i.val)*y^(2^j.val))=0 := by
+      calc
+        _ = (∑ i : Fin n,a i*x^(2^i.val))*y^(2^o.val) := by
+          rw [Finset.sum_mul]
+          apply Finset.sum_congr rfl
+          intro i hi
+          rw [Finset.sum_eq_single o]
+          · simp [T]
+          · intro j hj hne
+            simp [T,hne]
+          · simp
+        _ = 0 := by rw [ha,zero_mul]
+    intro i
+    simpa [T] using huni2 T hz i o
+  have hspecialC (i j : Fin n) :
+      C i j (J 3 j)=coeff i*((k⁻¹)^3)^(2^j.val) := by
+    have hz (x : K) :
+        (∑ i : Fin n,(C i j (J 3 j)-coeff i*((k⁻¹)^3)^(2^j.val))*x^(2^i.val))=0 := by
+      rw [← sub_self (F x j (J 3 j))]
+      conv_rhs => lhs; rw [hC]
+      conv_rhs => rhs; rw [hspecial,heRep,Finset.sum_mul]
+      simp only [sub_mul,Finset.sum_sub_distrib]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro l hl
+      ring
+    exact sub_eq_zero.mp (huni1 _ hz i)
+  have hsupportC (i j l : Fin n) (ha : ¬ cycleAdj n j.val l.val) :
+      C i j l=coeff i*V 3 ((k⁻¹)^3) j l := by
+    have hz (x : K) :
+        (∑ i : Fin n,(C i j l-coeff i*V 3 ((k⁻¹)^3) j l)*x^(2^i.val))=0 := by
+      rw [← sub_self (F x j l)]
+      conv_rhs => lhs; rw [hC]
+      conv_rhs => rhs; rw [hsupport x j l ha,heRep,Finset.sum_mul]
+      simp only [sub_mul,Finset.sum_sub_distrib]
+      congr 1
+      apply Finset.sum_congr rfl
+      intro r hr
+      ring
+    exact sub_eq_zero.mp (huni1 _ hz i)
+  refine ⟨C,coeff,?_,?_,?_⟩
+  · intro x y z
+    rw [hF]
+    simp only [hC,Finset.sum_mul]
+    calc
+      _ = ∑ j : Fin n,∑ i : Fin n,∑ l : Fin n,
+          C i j l*x^(2^i.val)*y^(2^j.val)*z^(2^l.val) := by
+        apply Finset.sum_congr rfl
+        intro j hj
+        rw [Finset.sum_comm]
+      _ = _ := Finset.sum_comm
+  · intro i
+    exact hspecialC i i
+  · intro i j l hc ha
+    rw [hsupportC i j l ha,hc,zero_mul]
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.cubic_trace_tensor_representation
