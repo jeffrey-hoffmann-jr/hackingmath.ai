@@ -2328,3 +2328,99 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.gap_two_elimination_from_polar
 
 #print axioms HackingMath.CoefficientBridge.gap_three_classification_from_polar
+
+
+/- Milestone 2: remove the high gaps, including the even midpoint,
+   without assuming a normalized coefficient representation. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 3000000 in
+theorem low_gap_normalization_from_polar {K : Type*} [Field K]
+    [Fintype K] [CharP K 2]
+    (n : ℕ) (hn : 7 ≤ n) (hcard : Fintype.card K = 2^n)
+    (c : ℕ → K) (k : K) (hk : k ≠ 0)
+    (hpolar : ∀ a b : K, a*b*(a+b)=k →
+      (∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i)))) = 0) :
+    ∃ d : ℕ → K,
+      (∀ i, 3 < i → d i = 0) ∧
+      (∀ i, i ≤ 3 → d i = c i) ∧
+      d 2 = 0 ∧ (d 3 = 0 ∨ d 3 = (k⁻¹)^3) ∧
+      (∀ x : K, (∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*x^(2^i+1))) =
+        ∑ i ∈ Finset.Icc 1 (n/2), traceF n (d i*x^(2^i+1))) ∧
+      (∀ a b : K, a*b*(a+b)=k →
+        (∑ i ∈ Finset.Icc 1 (n/2),
+          traceF n (d i*(a^(2^i)*b+a*b^(2^i)))) = 0) := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have hh := high_gap_elimination_from_polar n (by omega) hcard c k hk hpolar
+  let d (i : ℕ) : K := if i ≤ 3 then c i else 0
+  have dhigh (i : ℕ) (hi : 3 < i) : d i = 0 := by simp [d,show ¬ i ≤ 3 by omega]
+  have dlow (i : ℕ) (hi : i ≤ 3) : d i = c i := by simp [d,hi]
+  have htrace0 : traceF n (0:K)=0 := by
+    simp [traceF,pow_ne_zero _ (by decide : (2:ℕ) ≠ 0)]
+  have hmidTrace (i : ℕ) (he : n=2*i) (z : K) (hz : z^(2^i)=z) :
+      traceF n z=0 := by
+    have he' : n=i+i := by omega
+    have hsum : (∑ j ∈ Finset.range i, z^(2^(i+j))) =
+        ∑ j ∈ Finset.range i, z^(2^j) := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [pow_add, ← pow_mul, hz]
+    simp only [traceF,he',Finset.sum_range_add,hsum]
+    linear_combination (∑ j ∈ Finset.range i, z^(2^j))*h2
+  have hmon (x : K) :
+      (∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*x^(2^i+1))) =
+      ∑ i ∈ Finset.Icc 1 (n/2), traceF n (d i*x^(2^i+1)) := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hib := (Finset.mem_Icc.mp hi).2
+    by_cases hsmall : i ≤ 3
+    · rw [dlow i hsmall]
+    · rw [dhigh i (by omega),zero_mul,htrace0]
+      obtain ⟨hc,hm⟩ := hh i (by omega) (by omega)
+      by_cases hstrict : 2*i < n
+      · rw [hc hstrict,zero_mul,htrace0]
+      · have he : n=2*i := by omega
+        have hcfix : (c i)^(2^i)=c i := by
+          linear_combination hm he - c i*h2
+        have hxfix : (x^(2^i))^(2^i)=x := by
+          rw [← pow_mul, ← pow_add, ← (show n=i+i by omega)]
+          exact hperiod x
+        apply hmidTrace i he
+        rw [mul_pow,hcfix]
+        simp only [pow_add,pow_one,mul_pow,hxfix]
+        ring
+  have hpol : ∀ a b : K, a*b*(a+b)=k →
+        (∑ i ∈ Finset.Icc 1 (n/2),
+          traceF n (d i*(a^(2^i)*b+a*b^(2^i)))) = 0 := by
+    intro a b hab
+    rw [← hpolar a b hab]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hib := (Finset.mem_Icc.mp hi).2
+    by_cases hsmall : i ≤ 3
+    · rw [dlow i hsmall]
+    · rw [dhigh i (by omega),zero_mul,htrace0]
+      symm
+      obtain ⟨hc,hm⟩ := hh i (by omega) (by omega)
+      by_cases hstrict : 2*i < n
+      · rw [hc hstrict,zero_mul,htrace0]
+      · have he : n=2*i := by omega
+        have hcfix : (c i)^(2^i)=c i := by
+          linear_combination hm he - c i*h2
+        have hxfix (x : K) : (x^(2^i))^(2^i)=x := by
+          rw [← pow_mul, ← pow_add, ← (show n=i+i by omega)]
+          exact hperiod x
+        apply hmidTrace i he
+        rw [mul_pow,hcfix,pow_two_pow_add h2,mul_pow,mul_pow,hxfix a,hxfix b]
+        ring
+  exact ⟨d,dhigh,dlow,gap_two_elimination_from_polar n hn hcard d k hk dhigh hpol,
+    gap_three_classification_from_polar n hn hcard d k hk dhigh hpol,hmon,hpol⟩
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.low_gap_normalization_from_polar

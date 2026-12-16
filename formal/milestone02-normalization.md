@@ -1,0 +1,5 @@
+# Milestone 2 — remove the normalization premise
+
+PR 49834367962 and push 49834345524 passed. The audit reports 31 draft and 101 bridge declarations, including both low-gap elimination theorems with only permitted axioms.
+
+The new candidate low_gap_normalization_from_polar uses the verified high-gap theorem to truncate the actual coefficients. Strict high gaps are zero. At an even midpoint n=2i, the relative-trace equation makes c_i fixed by the i-th Frobenius power; both its monomial and its polar expression are then fixed by that same power, so their absolute traces are zero by splitting the trace into two equal halves. The candidate retains the original quadratic trace function, preserves the singular polar premise and derives the already verified gap-two and gap-three conclusions for the normalized coefficients without an assumed normalization. The trace(c_1 k)=0 requirement still needs a singular pair existence argument. No new general-purpose lemmas or external dependencies. No merge.
