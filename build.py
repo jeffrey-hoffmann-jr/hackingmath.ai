@@ -19,6 +19,8 @@ def rel(target, page): return os.path.relpath(target, str(Path(page).parent))
 def write(page,title,body,active='',reading=False,paper=None):
  if (root/'formal'/'verification.html').exists() and page in ["index.html","papers/001/index.html","papers/001/manuscript/index.html","papers/001/learn/index.html","audit/index.html","review/index.html","versions/index.html"]:
   body='<p class="notice"><strong>16 December 2026 — Paper 001:</strong> the unrestricted APN classification is machine-verified in Lean. Dimension and counting corollaries, Paper 002, independent review and historical originality are not certified. <a href="'+escape(rel('papers/001/verification/index.html',page),quote=True)+'">Verification evidence and scope →</a></p>'+body
+ if page in ("papers/001/index.html","papers/001/manuscript/index.html"):
+  body='<p class="notice"><strong>Attribution update, 16 December 2026:</strong> The full ITW 2009 paper by Budaghyan, Carlet and Leander has been examined. Its equation (6) and Corollary 4 establish the entire parameterized switched-cube family. Paper 001’s candidate contribution is the unrestricted completeness theorem. <a href="'+escape(rel('originality/index.html',page),quote=True)+'#paper001-attribution-update">Read the attribution and literature comparison</a>.</p>'+body
  canonical='https://hackingmath.ai/'+page.removesuffix('index.html')
  metadata=f'<link rel="canonical" href="{canonical}">'
  if paper:

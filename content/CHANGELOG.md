@@ -1,5 +1,9 @@
 # Revision history
 
+## 16 December 2026 — Paper 001 attribution supplement
+
+- Full ITW 2009 paper inspected; exact parameterized construction credited to Budaghyan, Carlet and Leander. Recent literature compared with the unrestricted theorem; limitations recorded. The v0.18 release remains immutable.
+
 ## Paper 001 v0.18 — 16 December 2026
 
 - Revised the manuscript, abstract and theorem status to report the verified unrestricted APN classification; separated dimension and other unverified corollaries.
