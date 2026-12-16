@@ -2863,3 +2863,144 @@ theorem quadratic_bilinear_trace_representation {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.quadratic_bilinear_trace_representation
+
+
+/- Milestone 3: symmetry forces Frobenius-conjugate coefficients.
+   The adjoint is obtained by rotating the Frobenius exponent in the
+   trace, then using the already audited coefficient extraction. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 4000000 in
+theorem quadratic_symmetric_coefficients {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (a : Fin n → K)
+    (hsym : ∀ x y : K,
+      traceF n (y*(∑ i : Fin n, a i*x^(2^i.val))) =
+      traceF n (x*(∑ i : Fin n, a i*y^(2^i.val)))) :
+    ∀ i j : Fin n, i.val+j.val=n → a i=(a j)^(2^j.val) := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have htrace0 : traceF n (0:K)=0 := by simp [traceF]
+  have hshift (m : ℕ) (z : K) : traceF n (z^(2^m))=traceF n z := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [pow_succ, pow_mul, traceF_square n hperiod,ih]
+  have htrsum (S : Finset (Fin n)) (f : Fin n → K) :
+      traceF n (∑ i ∈ S,f i)=∑ i ∈ S,traceF n (f i) := by
+    induction S using Finset.induction_on with
+    | empty => simp [htrace0]
+    | @insert i S hi ih => simp only [Finset.sum_insert hi,traceF_add h2,ih]
+  let r (i : Fin n) : Fin n :=
+    ⟨if i.val=0 then 0 else n-i.val, by
+      have hi := i.isLt
+      split <;> omega⟩
+  have hrv (i : Fin n) : (r i).val=(if i.val=0 then 0 else n-i.val) := rfl
+  have hr (i : Fin n) : r (r i)=i := by
+    apply Fin.ext
+    rw [hrv,hrv]
+    have hi := i.isLt
+    by_cases hz : i.val=0
+    · simp [hz]
+    · simp [hz,show n-i.val≠0 by omega]
+      omega
+  let p : Equiv.Perm (Fin n) :=
+    { toFun := r, invFun := r, left_inv := hr, right_inv := hr }
+  have hterm (x y : K) (i : Fin n) :
+      traceF n (x*(a i*y^(2^i.val))) =
+        traceF n (y*((a i)^(2^(r i).val)*x^(2^(r i).val))) := by
+    by_cases hz : i.val=0
+    · have hr0 : (r i).val=0 := by simp [hrv,hz]
+      simp only [hz,hr0,pow_zero,pow_one]
+      congr 1
+      ring
+    · have hi := i.isLt
+      have he : i.val+(r i).val=n := by
+        simp [hrv,hz]
+        omega
+      have hy : (y^(2^i.val))^(2^(r i).val)=y := by
+        rw [← pow_mul,← pow_add,he,hperiod]
+      calc
+        _ = traceF n ((x*(a i*y^(2^i.val)))^(2^(r i).val)) :=
+          (hshift _ _).symm
+        _ = _ := by
+          rw [mul_pow,mul_pow,hy]
+          congr 1
+          ring
+  have hadj (x y : K) :
+      traceF n (x*(∑ i : Fin n,a i*y^(2^i.val))) =
+        traceF n (y*(∑ i : Fin n,(a (r i))^(2^(r i).val)*x^(2^i.val))) := by
+    simp only [Finset.mul_sum,htrsum]
+    apply Fintype.sum_equiv p
+    intro i
+    change traceF n (x*(a i*y^(2^i.val))) =
+      traceF n (y*((a (r (r i)))^(2^(r (r i)).val)*x^(2^(r i).val)))
+    rw [hr]
+    exact hterm x y i
+  obtain ⟨w,hw⟩ := traceF_has_one h2 n (by omega) hcard hperiod
+  have hvan (x : K) (_ : x≠0) :
+      (∑ i : Fin n, (a i-(a (r i))^(2^(r i).val))*x^(2^i.val))=0 := by
+    let u := ∑ i : Fin n,a i*x^(2^i.val)
+    let v := ∑ i : Fin n,(a (r i))^(2^(r i).val)*x^(2^i.val)
+    have huv : u=v := by
+      by_contra hne
+      have hd : u-v≠0 := sub_ne_zero.mpr hne
+      let y := w/(u-v)
+      have hy : y*(u-v)=w := div_mul_cancel₀ w hd
+      have he : traceF n (y*u)=traceF n (y*v) :=
+        (hsym x y).trans (hadj x y)
+      have hneg : -v=v := by linear_combination -v*h2
+      have ht : traceF n (y*(u-v))=0 := by
+        rw [sub_eq_add_neg,hneg,mul_add,traceF_add h2,he]
+        linear_combination traceF n (y*v)*h2
+      rw [hy,hw] at ht
+      exact one_ne_zero ht
+    simp only [sub_mul,Finset.sum_sub_distrib]
+    change u-v=0
+    exact sub_eq_zero.mpr huv
+  have hdeg : (2:ℕ)^(n-1) < Fintype.card K-1 := by
+    rw [hcard]
+    have hp : 2 ≤ (2:ℕ)^(n-1) := by
+      have h := pow2_mono 1 (n-1) (by omega)
+      simpa using h
+    have he : (2:ℕ)^n=2^(n-1)*2 := by
+      conv_lhs => rw [show n=n-1+1 by omega,pow_succ]
+    omega
+  have hcoeff (i : Fin n) : a i=(a (r i))^(2^(r i).val) := by
+    have hz := coefficient_fibers_zero (Finset.univ : Finset (Fin n))
+      (fun j => (2:ℕ)^j.val) (fun j => a j-(a (r j))^(2^(r j).val))
+      (2^(n-1)) (fun j _ => pow2_mono j.val (n-1) (by have := j.isLt; omega))
+      hdeg hvan (2^i.val)
+    have hf : (Finset.univ : Finset (Fin n)).filter
+        (fun j => (2:ℕ)^j.val=2^i.val)={i} := by
+      ext j
+      simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_singleton]
+      constructor
+      · intro he
+        apply Fin.ext
+        by_contra hne
+        rcases lt_or_gt_of_ne hne with hh | hh
+        · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+          omega
+        · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+          omega
+      · rintro rfl
+        rfl
+    rw [hf,Finset.sum_singleton] at hz
+    exact sub_eq_zero.mp hz
+  intro i j hij
+  have hi := i.isLt
+  have hj := j.isLt
+  have hi0 : i.val≠0 := by omega
+  have he : r i=j := by
+    apply Fin.ext
+    rw [hrv,if_neg hi0]
+    omega
+  simpa only [he] using hcoeff i
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.quadratic_symmetric_coefficients
