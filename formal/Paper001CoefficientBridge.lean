@@ -1481,7 +1481,7 @@ theorem signed_difference_nat_residue (n x y : ℕ)
   have hp : 0 < (2:ℕ)^n := pow_pos (by decide) _
   have hM : ((2^n-1:ℕ):ℤ) = (2:ℤ)^n-1 := by
     rw [Nat.cast_sub (show 1≤(2:ℕ)^n by omega)]
-    push_cast
+    push_cast <;> rfl
   have hm : Int.ModEq ((2:ℤ)^n-1) (x:ℤ) (y:ℤ) := by
     rw [Int.modEq_iff_dvd]
     refine ⟨-w, ?_⟩
