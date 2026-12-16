@@ -105,6 +105,8 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "signed_coefficient_fibers_zero_080",
     "high_gap_elimination",
     "high_gap_elimination_from_polar",
+    "gap_laurent_vanishing_from_polar",
+    "gap_two_elimination_from_polar",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

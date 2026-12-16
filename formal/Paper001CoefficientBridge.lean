@@ -1915,18 +1915,16 @@ end HackingMath.CoefficientBridge
 namespace HackingMath.CoefficientBridge
 
 set_option maxHeartbeats 3000000 in
-theorem high_gap_elimination_from_polar {K : Type*} [Field K]
+theorem gap_laurent_vanishing_from_polar {K : Type*} [Field K]
     [Fintype K] [CharP K 2]
     (n : ℕ) (hn : 0 < n) (hcard : Fintype.card K = 2^n)
     (c : ℕ → K) (k : K) (hk : k ≠ 0)
     (hpolar : ∀ a b : K, a*b*(a+b)=k →
       (∑ i ∈ Finset.Icc 1 (n/2),
         traceF n (c i*(a^(2^i)*b+a*b^(2^i)))) = 0) :
-    ∀ s : ℕ, 4 ≤ s → 2*s ≤ n →
-      (2*s < n → c s = 0) ∧
-      (n = 2*s → c s+c s^(2^s) = 0) := by
+    ∀ a : K, a ≠ 0 →
+      ∑ p ∈ gapIndices n, gapWeight n c k p*a^(gapExponent n p) = 0 := by
   classical
-  apply high_gap_elimination n hcard c k hk
   intro a ha
   have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
   let F (i j l t : ℕ) : K :=
@@ -2018,6 +2016,161 @@ theorem high_gap_elimination_from_polar {K : Type*} [Field K]
   rw [← he]
   exact gapTraceProduct_zero_080 n hn hcard c k hk hpolar a ha
 
+theorem high_gap_elimination_from_polar {K : Type*} [Field K]
+    [Fintype K] [CharP K 2]
+    (n : ℕ) (hn : 0 < n) (hcard : Fintype.card K = 2^n)
+    (c : ℕ → K) (k : K) (hk : k ≠ 0)
+    (hpolar : ∀ a b : K, a*b*(a+b)=k →
+      (∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i)))) = 0) :
+    ∀ s : ℕ, 4 ≤ s → 2*s ≤ n →
+      (2*s < n → c s = 0) ∧
+      (n = 2*s → c s+c s^(2^s) = 0) := by
+  exact high_gap_elimination n hcard c k hk
+    (gap_laurent_vanishing_from_polar n hn hcard c k hk hpolar)
+
+
+/- Milestone 2: on a normalized three-gap representation, eliminate
+   c₂ using the unique coefficient at exponent -46.  The normalization
+   premise is explicit until the midpoint contribution is discharged. -/
+set_option maxHeartbeats 3000000 in
+theorem gap_two_elimination_from_polar {K : Type*} [Field K]
+    [Fintype K] [CharP K 2]
+    (n : ℕ) (hn : 7 ≤ n) (hcard : Fintype.card K = 2^n)
+    (c : ℕ → K) (k : K) (hk : k ≠ 0)
+    (hhigh : ∀ i : ℕ, 3 < i → c i = 0)
+    (hpolar : ∀ a b : K, a*b*(a+b)=k →
+      (∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i)))) = 0) :
+    c 2 = 0 := by
+  classical
+  let M : ℕ := 2^n-1
+  let S := (gapIndices n).filter (fun p => p.1 ≤ 3)
+  let E : ℤ := -46
+  let p : GapIndex := (2,0,0,4)
+  have hpow : 2 ≤ (2:ℕ)^n := by
+    have h := pow2_mono 1 n (by omega)
+    simpa using h
+  have hM : 0 < M := by dsimp [M]; omega
+  have hcast : (M:ℤ) = (2:ℤ)^n-1 := by
+    dsimp [M]
+    rw [Nat.cast_sub (by omega : 1 ≤ (2:ℕ)^n)]
+    push_cast <;> rfl
+  have hvanish := gap_laurent_vanishing_from_polar n (by omega) hcard c k hk hpolar
+  have hv : ∀ x : K, x ≠ 0 →
+      ∑ z ∈ S, gapWeight n c k z*x^(gapExponent n z) = 0 := by
+    intro x hx
+    have he := hvanish x hx
+    dsimp only [S]
+    rw [Finset.sum_filter]
+    rw [← he]
+    apply Finset.sum_congr rfl
+    intro z hz
+    by_cases h : z.1 ≤ 3
+    · simp [h]
+    · simp [h,gapWeight,hhigh z.1 (by omega),pow_ne_zero _ (by decide : (2:ℕ) ≠ 0)]
+  have hres (e : ℤ) :
+      signedResidue M e = signedResidue M E ↔
+        ∃ z : ℤ, e = E+z*((2:ℤ)^n-1) := by
+    constructor
+    · intro he
+      have h1 := signedResidue_decompose M hM e
+      have h2 := signedResidue_decompose M hM E
+      rw [he] at h1
+      refine ⟨e/(M:ℤ)-E/(M:ℤ),?_⟩
+      rw [← hcast]
+      linear_combination h1-h2
+    · rintro ⟨z,hz⟩
+      have hmod : Int.ModEq (M:ℤ) e E := by
+        rw [Int.modEq_iff_dvd]
+        refine ⟨-z,?_⟩
+        rw [hcast]
+        linear_combination -hz
+      exact congrArg Int.toNat hmod
+  have hiso (x : GapIndex) :
+      x ∈ S ∧ signedResidue M (gapExponent n x) = signedResidue M E ↔ x=p := by
+    constructor
+    · rintro ⟨hm,he⟩
+      rcases x with ⟨i,j,l,t⟩
+      have hm' : 1 ≤ i ∧ i ≤ n/2 ∧ j<n ∧ l<n ∧ t<n+1 ∧ j<i ∧ i≤3 := by
+        simpa [S,gapIndices,Finset.mem_product,and_assoc] using hm
+      obtain ⟨hi,hi',hj',hl,ht,hj,hi3⟩ := hm'
+      obtain ⟨z,hz⟩ := (hres _).mp he
+      let v : ℤ := if t=n then 0 else 3
+      let u : ℕ := if t=n then 0 else t
+      have hu : u<n := by dsimp [u]; split <;> omega
+      have hv' : v=0 ∨ v=3 := by dsimp [v]; split <;> simp
+      have hz' : 46+((2:ℤ)^i+1-3*2^j)*2^l-v*2^u=z*((2:ℤ)^n-1) := by
+        have he' : (if t=n then (0:ℤ) else 3*2^t)=v*2^u := by
+          dsimp [v,u]; split <;> simp_all
+        simp only [gapExponent,E,he'] at hz
+        linear_combination hz
+      have hij : (i=1 ∧ j=0) ∨ (i=2 ∧ j=0) ∨ (i=2 ∧ j=1) ∨
+          (i=3 ∧ j=0) ∨ (i=3 ∧ j=1) ∨ (i=3 ∧ j=2) := by omega
+      obtain ⟨w,hw⟩ := pow2_wrap_witness n l 1 hl (by omega)
+      have hshift : (2:ℤ)*2^l=2^((l+1)%n)+w*((2:ℤ)^n-1) := by
+        rw [pow_add] at hw
+        norm_num at hw
+        linear_combination hw
+      have hr : (l+1)%n<n := Nat.mod_lt _ (by omega)
+      rcases hij with h | h | h | h | h | h
+      · obtain ⟨rfl,rfl⟩ := h
+        norm_num at hz'
+        have hbad := low46_all_collisions n l u 0 v z hn hl hu (by decide) hv' (by simpa using hz')
+        omega
+      · obtain ⟨rfl,rfl⟩ := h
+        norm_num at hz'
+        have hnew : 46+1*(2:ℤ)^((l+1)%n)-v*2^u=(z-w)*((2:ℤ)^n-1) := by
+          linear_combination hz'-hshift
+        obtain ⟨_,hv3,hr1,hu4,_⟩ := low46_all_collisions n ((l+1)%n) u 1 v (z-w)
+          hn hr hu (by decide) hv' hnew
+        have ht' : t≠n := by intro he; simp [v,he] at hv3
+        have ht4 : t=4 := by simpa [u,ht'] using hu4
+        have hl0 : l=0 := by
+          rcases sum_index_mod_cases n l 1 hl (by omega) with h | h <;> omega
+        simp [p,hl0,ht4]
+      · obtain ⟨rfl,rfl⟩ := h
+        norm_num at hz'
+        have hbad := low46_all_collisions n l u (-1) v z hn hl hu (by decide) hv' (by simpa using hz')
+        omega
+      · obtain ⟨rfl,rfl⟩ := h
+        norm_num at hz'
+        have hnew : 46+3*(2:ℤ)^((l+1)%n)-v*2^u=(z-3*w)*((2:ℤ)^n-1) := by
+          linear_combination hz'-3*hshift
+        have hbad := low46_all_collisions n ((l+1)%n) u 3 v (z-3*w)
+          hn hr hu (by decide) hv' hnew
+        omega
+      · obtain ⟨rfl,rfl⟩ := h
+        norm_num at hz'
+        have hbad := low46_all_collisions n l u 3 v z hn hl hu (by decide) hv' (by simpa using hz')
+        omega
+      · obtain ⟨rfl,rfl⟩ := h
+        norm_num at hz'
+        have hbad := low46_all_collisions n l u (-3) v z hn hl hu (by decide) hv' (by simpa using hz')
+        omega
+    · rintro rfl
+      constructor
+      · simp [S,p,gapIndices,Finset.mem_product]
+        omega
+      · apply (hres _).mpr
+        refine ⟨0,?_⟩
+        norm_num [p,gapExponent,E,show (4:ℕ) ≠ n by omega]
+  have hz := signed_coefficient_fibers_zero_080 S (gapExponent n)
+    (gapWeight n c k) (by rw [hcard]; exact hM) hv (signedResidue M E)
+  rw [hcard] at hz
+  change (∑ x ∈ S.filter (fun x => signedResidue M (gapExponent n x)=signedResidue M E),
+    gapWeight n c k x)=0 at hz
+  have hf : S.filter (fun x => signedResidue M (gapExponent n x)=signedResidue M E) = {p} := by
+    ext x
+    simp only [Finset.mem_filter,Finset.mem_singleton,hiso]
+  rw [hf,Finset.sum_singleton] at hz
+  have hp : gapWeight n c k p = k^17*c 2 := by
+    norm_num [gapWeight,p,show (4:ℕ) ≠ n by omega] <;> ring
+  rw [hp] at hz
+  exact high_gap_zero k (c 2) 17 hk hz
+
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.high_gap_elimination_from_polar
+#print axioms HackingMath.CoefficientBridge.gap_laurent_vanishing_from_polar
+#print axioms HackingMath.CoefficientBridge.gap_two_elimination_from_polar
