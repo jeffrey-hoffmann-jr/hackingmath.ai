@@ -2063,8 +2063,7 @@ theorem gap_two_elimination_from_polar {K : Type*} [Field K]
     have he := hvanish x hx
     dsimp only [S]
     rw [Finset.sum_filter]
-    rw [← he]
-    apply Finset.sum_congr rfl
+    refine Eq.trans (Finset.sum_congr rfl ?_) he
     intro z hz
     by_cases h : z.1 ≤ 3
     · simp [h]
@@ -2092,7 +2091,7 @@ theorem gap_two_elimination_from_polar {K : Type*} [Field K]
     constructor
     · rintro ⟨hm,he⟩
       rcases x with ⟨i,j,l,t⟩
-      have hm' : 1 ≤ i ∧ i ≤ n/2 ∧ j<n ∧ l<n ∧ t<n+1 ∧ j<i ∧ i≤3 := by
+      have hm' : 1 ≤ i ∧ i ≤ n/2 ∧ j < n ∧ l < n ∧ t < n+1 ∧ j < i ∧ i ≤ 3 := by
         simpa [S,gapIndices,Finset.mem_product,and_assoc] using hm
       obtain ⟨hi,hi',hj',hl,ht,hj,hi3⟩ := hm'
       obtain ⟨z,hz⟩ := (hres _).mp he
@@ -2201,8 +2200,7 @@ theorem gap_three_classification_from_polar {K : Type*} [Field K]
     have he := hvanish x hx
     dsimp only [S]
     rw [Finset.sum_filter]
-    rw [← he]
-    apply Finset.sum_congr rfl
+    refine Eq.trans (Finset.sum_congr rfl ?_) he
     intro z hz
     by_cases h : z.1 ≤ 3 ∧ z.1 ≠ 2
     · simp [h]
@@ -2234,7 +2232,7 @@ theorem gap_three_classification_from_polar {K : Type*} [Field K]
     constructor
     · rintro ⟨hm,he⟩
       rcases x with ⟨i,j,l,t⟩
-      have hm' : 1 ≤ i ∧ i ≤ n/2 ∧ j<n ∧ l<n ∧ t<n+1 ∧ j<i ∧ i≤3 ∧ i≠2 := by
+      have hm' : 1 ≤ i ∧ i ≤ n/2 ∧ j < n ∧ l < n ∧ t < n+1 ∧ j < i ∧ i ≤ 3 ∧ i≠2 := by
         simpa [S,gapIndices,Finset.mem_product,and_assoc] using hm
       obtain ⟨hi,hi',hj',hl,ht,hj,hi3,hi2⟩ := hm'
       obtain ⟨z,hz⟩ := (hres _).mp he
