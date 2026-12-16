@@ -3003,3 +3003,54 @@ theorem quadratic_symmetric_coefficients {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.quadratic_symmetric_coefficients
+
+
+/- Milestone 3: construct the even midpoint coefficient directly.
+   No new subfield or relative trace infrastructure is needed. -/
+namespace HackingMath.CoefficientBridge
+
+theorem quadratic_midpoint_coefficient {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (m : ℕ) (hm : 0 < m)
+    (hcard : Fintype.card K=2^(2*m)) (A : K)
+    (hA : A^(2^m)=A) :
+    ∃ c : K, c+c^(2^m)=A := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^(2*m))=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have hhalf (x : K) : (x^(2^m))^(2^m)=x := by
+    rw [← pow_mul,← pow_add,show m+m=2*m by omega]
+    exact hperiod x
+  obtain ⟨w,hw⟩ := traceF_has_one h2 (2*m) (by omega) hcard hperiod
+  let z := w+w^(2^m)
+  have hzfix : z^(2^m)=z := by
+    dsimp [z]
+    rw [pow_two_pow_add h2,hhalf]
+    ring
+  have hz : z≠0 := by
+    intro he
+    have hwfix : w^(2^m)=w := by
+      dsimp [z] at he
+      linear_combination he-w*h2
+    have hs : (∑ j ∈ Finset.range m,w^(2^(m+j))) =
+        ∑ j ∈ Finset.range m,w^(2^j) := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      rw [pow_add,pow_mul,hwfix]
+    have hzero : traceF (2*m) w=0 := by
+      simp only [traceF,show 2*m=m+m by omega,Finset.sum_range_add,hs]
+      linear_combination (∑ j ∈ Finset.range m,w^(2^j))*h2
+    rw [hw] at hzero
+    exact one_ne_zero hzero
+  refine ⟨A*w/z,?_⟩
+  rw [div_pow,mul_pow,hA,hzfix]
+  calc
+    A*w/z+A*w^(2^m)/z = A*(w+w^(2^m))/z := by ring
+    _ = A := by
+      change A*z/z=A
+      exact mul_div_cancel_right₀ A hz
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.quadratic_midpoint_coefficient
