@@ -10,6 +10,13 @@ EXPECTED = {
     "pow_two_pow_add", "traceF_add", "traceF_shift", "traceF_square",
     "ninth_polar", "ninth_singular_trace", "classified_implies_kernel_periodic",
     "classified_implies_kernel", "traceF_telescope", "singular_gap_laurent",
+    "square_add_char_two",
+    "traceF_sq_eval",
+    "traceF_bit",
+    "traceF_has_one",
+    "artinWitness_identity",
+    "artin_schreier_trace_iff",
+    "singular_pair_trace_iff",
 }
 BRIDGE = {"CoefficientBridge." + s for s in (
     "coeff_empty", "coeff_single", "coeff_pair", "high_gap_zero",

@@ -302,4 +302,161 @@ end LaurentParameter
 #print axioms traceF_telescope
 #print axioms singular_gap_laurent
 
+
+/- Experiment 077: constructive Artin–Schreier inversion, independent of the
+   quadratic classification. The trace-one witness is obtained by a polynomial
+   root bound; the inverse is given by a finite telescoping sum. -/
+section ArtinSchreier
+variable {K : Type*} [Field K]
+
+theorem square_add_char_two (h2 : (2:K)=0) (a b : K) :
+    (a+b)^2=a^2+b^2 := by
+  linear_combination (a*b)*h2
+
+theorem traceF_sq_eval (h2 : (2:K)=0) (m : ℕ) (z : K) :
+    (traceF m z)^2 = traceF m (z^2) := by
+  induction m with
+  | zero => simp [traceF]
+  | succ m ih =>
+    simp only [traceF,Finset.sum_range_succ] at ih ⊢
+    rw [square_add_char_two h2, ih]
+    congr 1
+    rw [← pow_mul,← pow_mul,Nat.mul_comm (2^m) 2]
+
+theorem traceF_bit (h2 : (2:K)=0) (n : ℕ)
+    (hperiod : ∀ x : K, x^(2^n)=x) (z : K) :
+    traceF n z = 0 ∨ traceF n z = 1 := by
+  have hs : (traceF n z)^2 = traceF n z :=
+    (traceF_sq_eval h2 n z).trans (traceF_square n hperiod z)
+  have hprod : traceF n z * (traceF n z-1)=0 := by linear_combination hs
+  rcases mul_eq_zero.mp hprod with h | h
+  · exact Or.inl h
+  · exact Or.inr (sub_eq_zero.mp h)
+
+theorem traceF_has_one [Fintype K] (h2 : (2:K)=0) (n : ℕ)
+    (hn : 0 < n) (hcard : Fintype.card K = 2^n)
+    (hperiod : ∀ x : K, x^(2^n)=x) :
+    ∃ b : K, traceF n b=1 := by
+  classical
+  by_contra hnone
+  have hz : ∀ z : K, traceF n z=0 := by
+    intro z
+    rcases traceF_bit h2 n hperiod z with h | h
+    · exact h
+    · exact False.elim (hnone ⟨z,h⟩)
+  let P : Polynomial K :=
+    ∑ j ∈ Finset.range n, Polynomial.monomial (2^j) (1:K)
+  have hcoeff : P.coeff 1=1 := by
+    rw [P,Polynomial.finsetSum_coeff]
+    rw [Finset.sum_eq_single 0]
+    · simp
+    · intro j hj hj0
+      obtain ⟨m,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj0
+      have hp : 0 < (2:ℕ)^m := pow_pos (by decide) _
+      have hne : (2:ℕ)^(m+1) ≠ 1 := by rw [pow_succ]; omega
+      simp [Polynomial.coeff_monomial,hne,Ne.symm hne]
+    · intro h
+      exact False.elim (h (Finset.mem_range.mpr hn))
+  have hp : P ≠ 0 := by
+    intro he
+    rw [he] at hcoeff
+    simpa using hcoeff
+  have hd : P.natDegree ≤ 2^n-1 := by
+    apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+    intro r hr
+    rw [P,Polynomial.finsetSum_coeff]
+    apply Finset.sum_eq_zero
+    intro j hj
+    have hjn := Finset.mem_range.mp hj
+    have hpow : (2:ℕ)^j < 2^n := Nat.pow_lt_pow_right (by decide) hjn
+    have hne : (2:ℕ)^j ≠ r := by omega
+    simp [Polynomial.coeff_monomial,hne,Ne.symm hne]
+  have hval : ∀ x ∈ (Finset.univ : Finset K), P.eval x=0 := by
+    intro x hx
+    simpa [P,Polynomial.eval_finsetSum,Polynomial.eval_monomial,traceF] using hz x
+  have hle : P.natDegree ≤ (Finset.univ : Finset K).card := by
+    simp only [Finset.card_univ,hcard]
+    omega
+  have hroots := P.roots_eq_of_natDegree_le_card_of_ne_zero hval hle hp
+  have hb := P.card_roots'
+  rw [hroots] at hb
+  have hb' : Fintype.card K ≤ P.natDegree := by simpa using hb
+  rw [hcard] at hb'
+  omega
+
+noncomputable def artinWitness (b z : K) : ℕ → K
+  | 0 => 0
+  | m+1 => artinWitness b z m + b^(2^m)*traceF m z
+
+theorem artinWitness_identity (h2 : (2:K)=0) (b z : K) (m : ℕ) :
+    (artinWitness b z m)^2+artinWitness b z m =
+      b^(2^m)*traceF m z + z*traceF m (b^2) := by
+  induction m with
+  | zero => simp [artinWitness,traceF]
+  | succ m ih =>
+    have hz : (traceF m z)^2=traceF (m+1) z+z := by
+      rw [traceF_sq_eval h2]
+      have he := traceF_shift m z
+      have ht : traceF (m+1) z=traceF m z+z^(2^m) := by
+        simp only [traceF,Finset.sum_range_succ]
+      rw [ht]
+      linear_combination he-z*h2
+    have hb : (b^(2^m))^2=b^(2^(m+1)) := by
+      rw [← pow_mul,pow_succ]
+    have hb' : (b^2)^(2^m)=b^(2^(m+1)) := by
+      rw [← pow_mul,pow_succ,Nat.mul_comm 2 (2^m)]
+    have ht : traceF (m+1) (b^2)=traceF m (b^2)+(b^2)^(2^m) := by
+      simp only [traceF,Finset.sum_range_succ]
+    change (artinWitness b z m+b^(2^m)*traceF m z)^2+
+      (artinWitness b z m+b^(2^m)*traceF m z) =
+        b^(2^(m+1))*traceF (m+1) z+z*traceF (m+1) (b^2)
+    rw [square_add_char_two h2,mul_pow,hb,hz,ht,hb']
+    linear_combination ih+(b^(2^m)*traceF m z)*h2
+
+theorem artin_schreier_trace_iff [Fintype K] [CharP K 2] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (z : K) :
+    traceF n z=0 ↔ ∃ t : K, t^2+t=z := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  constructor
+  · intro hz
+    obtain ⟨b,hb⟩ := traceF_has_one h2 n hn hcard hperiod
+    refine ⟨artinWitness b z n,?_⟩
+    rw [artinWitness_identity h2, hperiod, hz,traceF_square n hperiod,hb]
+    ring
+  · rintro ⟨t,rfl⟩
+    rw [traceF_telescope h2,hperiod]
+    linear_combination t*h2
+
+theorem singular_pair_trace_iff [Fintype K] [CharP K 2] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k a : K) (ha : a≠0) :
+    traceF n (k/a^3)=0 ↔ ∃ b : K, a*b*(a+b)=k := by
+  rw [artin_schreier_trace_iff n hn hcard]
+  constructor
+  · rintro ⟨t,ht⟩
+    refine ⟨a*t,?_⟩
+    have he := (eq_div_iff (pow_ne_zero 3 ha)).mp ht
+    calc
+      _ = (t^2+t)*a^3 := by ring
+      _ = k := he
+  · rintro ⟨b,hb⟩
+    refine ⟨b/a,?_⟩
+    apply (eq_div_iff (pow_ne_zero 3 ha)).mpr
+    calc
+      _ = a*b*(a+b) := by field_simp [ha] <;> ring
+      _ = k := hb
+
+end ArtinSchreier
+
+#print axioms square_add_char_two
+#print axioms traceF_sq_eval
+#print axioms traceF_bit
+#print axioms traceF_has_one
+#print axioms artinWitness_identity
+#print axioms artin_schreier_trace_iff
+#print axioms singular_pair_trace_iff
+
 end HackingMath
