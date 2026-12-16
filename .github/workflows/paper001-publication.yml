@@ -18,7 +18,12 @@ jobs:
       - name: Install manuscript build dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends pandoc texlive-xetex texlive-latex-extra lmodern fonts-dejavu fonts-dejavu-extra poppler-utils
+          sudo apt-get install -y --no-install-recommends pandoc texlive-xetex texlive-latex-extra texlive-fonts-recommended lmodern fonts-dejavu fonts-dejavu-extra poppler-utils
+      - name: Check required TeX font metrics
+        run: |
+          kpsewhich lmodern.sty
+          kpsewhich pzdr.tfm
+          fc-match 'DejaVu Math TeX Gyre'
       - name: Check JavaScript demo and math scripts
         run: |
           node --check assets/demo.js
