@@ -3054,3 +3054,204 @@ theorem quadratic_midpoint_coefficient {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.quadratic_midpoint_coefficient
+
+
+/- Milestone 3: fold the conjugate coefficients, then eliminate the
+   remaining diagonal coefficient by alternation. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 6000000 in
+theorem quadratic_polar_reconstruction {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (B : K → K → K)
+    (hbit : ∀ x y, bit (B x y))
+    (haddL : ∀ x z y, B (x+z) y=B x y+B z y)
+    (haddR : ∀ x y z, B x (y+z)=B x y+B x z)
+    (hsym : ∀ x y, B x y=B y x)
+    (halt : ∀ x, B x x=0) :
+    ∃ c : ℕ → K, ∀ x y : K,
+      B x y=∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(x^(2^i)*y+x*y^(2^i))) := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have htrace0 : traceF n (0:K)=0 := by simp [traceF]
+  obtain ⟨a,ha⟩ := quadratic_bilinear_trace_representation n hn hcard B hbit haddL haddR
+  have hs := quadratic_symmetric_coefficients n hn hcard a
+    (fun x y => (ha x y).symm.trans ((hsym x y).trans (ha y x)))
+  let o : Fin n := ⟨0,by omega⟩
+  let m : Fin n := ⟨n/2,by omega⟩
+  obtain ⟨v,hv⟩ : ∃ v : K, n=2*(n/2) → v+v^(2^(n/2))=a m := by
+    by_cases he : n=2*(n/2)
+    · have hm : (m:ℕ)+(m:ℕ)=n := by change n/2+n/2=n; omega
+      have hfix : (a m)^(2^(n/2))=a m := (hs m m hm).symm
+      obtain ⟨v,hv⟩ := quadratic_midpoint_coefficient (n/2) (by omega)
+        (by rw [← he]; exact hcard) (a m) hfix
+      exact ⟨v,fun _ => hv⟩
+    · exact ⟨0,fun h => False.elim (he h)⟩
+  let C (i : Fin n) : K :=
+    if i.val=0 then 0 else if 2*i.val<n then a i else if 2*i.val=n then v else 0
+  let r (i : Fin n) : Fin n :=
+    ⟨if i.val=0 then 0 else n-i.val, by
+      have hi := i.isLt
+      split <;> omega⟩
+  have hrv (i : Fin n) : (r i).val=(if i.val=0 then 0 else n-i.val) := rfl
+  have hr (i : Fin n) : r (r i)=i := by
+    apply Fin.ext
+    rw [hrv,hrv]
+    have hi := i.isLt
+    by_cases hz : i.val=0
+    · simp [hz]
+    · simp [hz,show n-i.val≠0 by omega] <;> omega
+  let p : Equiv.Perm (Fin n) :=
+    { toFun := r, invFun := r, left_inv := hr, right_inv := hr }
+  let D (i : Fin n) : K := if i=o then a i else 0
+  have hcoef (i : Fin n) : a i=C i+(C (r i))^(2^i.val)+D i := by
+    have hi := i.isLt
+    by_cases hz : i.val=0
+    · have ho : i=o := Fin.ext hz
+      have hr0 : (r i).val=0 := by simp [hrv,hz]
+      simp [C,D,hz,hr0,ho]
+    · have hio : i≠o := by
+        intro he
+        exact hz (congrArg Fin.val he)
+      have hri : (r i).val=n-i.val := by simp [hrv,hz]
+      have hr0 : (r i).val≠0 := by omega
+      have hcomp : i.val+(r i).val=n := by omega
+      by_cases hlo : 2*i.val<n
+      · have hhi : ¬ 2*(r i).val<n := by omega
+        have hmid : 2*(r i).val≠n := by omega
+        simp [C,D,hz,hio,hlo,hr0,hhi,hmid]
+      · by_cases hmid : 2*i.val=n
+        · have he : n=2*(n/2) := by omega
+          have him : i=m := by apply Fin.ext; change i.val=n/2; omega
+          have hri' : r i=i := by apply Fin.ext; omega
+          have hv' : v+v^(2^i.val)=a i := by
+            rw [him]
+            exact hv he
+          simp only [C,D,if_neg hz,if_neg hlo,if_pos hmid,if_neg hio,hri',add_zero]
+          exact hv'.symm
+        · have hrlow : 2*(r i).val<n := by omega
+          simpa [C,D,hz,hlo,hmid,hio,hr0,hrlow] using hs i (r i) hcomp
+  have hshift (j : ℕ) (z : K) : traceF n (z^(2^j))=traceF n z := by
+    induction j with
+    | zero => simp
+    | succ j ih => rw [pow_succ,pow_mul,traceF_square n hperiod,ih]
+  have htrsum (S : Finset (Fin n)) (f : Fin n → K) :
+      traceF n (∑ i ∈ S,f i)=∑ i ∈ S,traceF n (f i) := by
+    induction S using Finset.induction_on with
+    | empty => simp [htrace0]
+    | @insert i S hi ih => simp only [Finset.sum_insert hi,traceF_add h2,ih]
+  have hterm (x y : K) (i : Fin n) :
+      traceF n (C i*(x*y^(2^i.val))) =
+        traceF n (y*((C i)^(2^(r i).val)*x^(2^(r i).val))) := by
+    by_cases hz : i.val=0
+    · simp [C,hz,htrace0]
+    · have hi := i.isLt
+      have he : i.val+(r i).val=n := by simp [hrv,hz] <;> omega
+      have hy : (y^(2^i.val))^(2^(r i).val)=y := by
+        rw [← pow_mul,← pow_add,he,hperiod]
+      calc
+        _ = traceF n ((C i*(x*y^(2^i.val)))^(2^(r i).val)) := (hshift _ _).symm
+        _ = _ := by rw [mul_pow,mul_pow,hy]; congr 1; ring
+  have hadj (x y : K) :
+      (∑ i : Fin n,traceF n (C i*(x*y^(2^i.val)))) =
+        ∑ i : Fin n,traceF n (y*((C (r i))^(2^i.val)*x^(2^i.val))) := by
+    apply Fintype.sum_equiv p
+    intro i
+    change traceF n (C i*(x*y^(2^i.val))) =
+      traceF n (y*((C (r (r i)))^(2^(r i).val)*x^(2^(r i).val)))
+    rw [hr]
+    exact hterm x y i
+  have hd (x y : K) :
+      (∑ i : Fin n,traceF n (y*(D i*x^(2^i.val)))) =
+        traceF n (y*(a o*x)) := by
+    rw [Finset.sum_eq_single o]
+    · simp [D,o]
+    · intro i hi hne
+      simp [D,hne,htrace0]
+    · simp
+  have hfold (x y : K) :
+      B x y=(∑ i : Fin n,traceF n (C i*(x^(2^i.val)*y+x*y^(2^i.val))))+
+        traceF n (y*(a o*x)) := by
+    rw [ha,Finset.mul_sum,htrsum]
+    calc
+      _ = ∑ i : Fin n,
+          (traceF n (C i*(x^(2^i.val)*y))+
+           traceF n (y*((C (r i))^(2^i.val)*x^(2^i.val)))+
+           traceF n (y*(D i*x^(2^i.val)))) := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [hcoef i]
+        simp only [add_mul,mul_add,traceF_add h2]
+        congr 1 <;> congr 1 <;> ring
+      _ = _ := by
+        rw [Finset.sum_add_distrib,Finset.sum_add_distrib,← hadj,hd,← Finset.sum_add_distrib]
+        apply congrArg (fun z : K => z+traceF n (y*(a o*x)))
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [mul_add,traceF_add h2]
+  have hdiag (x : K) : traceF n (x*(a o*x))=0 := by
+    have he := hfold x x
+    rw [halt] at he
+    have hz : (∑ i : Fin n,traceF n (C i*(x^(2^i.val)*x+x*x^(2^i.val))))=0 := by
+      apply Finset.sum_eq_zero
+      intro i hi
+      have hh : x^(2^i.val)*x+x*x^(2^i.val)=0 := by
+        linear_combination (x^(2^i.val)*x)*h2
+      rw [hh,mul_zero,htrace0]
+    rw [hz,zero_add] at he
+    exact he.symm
+  have ha0 : a o=0 := by
+    by_contra hne
+    obtain ⟨w,hw⟩ := traceF_has_one h2 n (by omega) hcard hperiod
+    let z := w/a o
+    let x := z^(2^(n-1))
+    have hx : x^2=z := by
+      dsimp [x]
+      rw [← pow_mul,← pow_succ,show n-1+1=n by omega,hperiod]
+    have he : x*(a o*x)=w := by
+      calc
+        _ = x^2*a o := by ring
+        _ = w := by rw [hx]; exact div_mul_cancel₀ w hne
+    have hz := hdiag x
+    rw [he,hw] at hz
+    exact one_ne_zero hz
+  let c (i : ℕ) : K := if hi : i<n then C ⟨i,hi⟩ else 0
+  refine ⟨c,fun x y => ?_⟩
+  rw [hfold,ha0,zero_mul,mul_zero,htrace0,add_zero]
+  let S : Finset (Fin n) := Finset.univ.filter (fun i => 1≤i.val ∧ i.val≤n/2)
+  have hS :
+      (∑ i : Fin n,traceF n (C i*(x^(2^i.val)*y+x*y^(2^i.val)))) =
+        ∑ i ∈ S,traceF n (C i*(x^(2^i.val)*y+x*y^(2^i.val))) := by
+    symm
+    apply Finset.sum_subset (Finset.filter_subset _ _)
+    intro i hi hnot
+    have hb : ¬ (1≤i.val ∧ i.val≤n/2) := by
+      intro h
+      exact hnot (Finset.mem_filter.mpr ⟨hi,h⟩)
+    have hc : C i=0 := by
+      by_cases hz : i.val=0
+      · simp [C,hz]
+      · have hhi : ¬ 2*i.val<n := by omega
+        have hm : 2*i.val≠n := by omega
+        simp [C,hz,hhi,hm]
+    rw [hc,zero_mul,htrace0]
+  rw [hS]
+  apply Finset.sum_bij (fun i _ => i.val)
+  · intro i hi
+    exact Finset.mem_Icc.mpr (Finset.mem_filter.mp hi).2
+  · intro i hi j hj he
+    exact Fin.ext he
+  · intro i hi
+    have hh := Finset.mem_Icc.mp hi
+    let j : Fin n := ⟨i,by omega⟩
+    exact ⟨j,Finset.mem_filter.mpr ⟨Finset.mem_univ _,hh⟩,rfl⟩
+  · intro i hi
+    simp [c,i.isLt]
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.quadratic_polar_reconstruction
