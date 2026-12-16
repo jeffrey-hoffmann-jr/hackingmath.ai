@@ -17,6 +17,8 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "binaryValue_lt_pow", "binaryValue_sparse", "binaryValue_injective_length",
     "sparse_residue_unique", "cyclic_carry",
     "pow2_factor", "pow2_mono", "low46_A_product",
+    "pow2_int_mono", "pow2_mod128_zero", "pow2_residue128",
+    "low21_all_collisions",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
