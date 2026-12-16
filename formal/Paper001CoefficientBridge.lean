@@ -2475,10 +2475,12 @@ theorem low_gap_classification_from_polar {K : Type*} [Field K]
       by_cases hjn : j=n
       · simp [E,hjn]
       · by_cases hjlast : j=n-1
-        · simp [E,hjn,hjlast,M]
+        · have hnlast : n-1 ≠ n := by omega
+          rw [hjlast]
+          simp only [E,if_neg hnlast,if_pos rfl,if_true,M]
           omega
         · have hp := pow2_mono j (n-2) (by omega)
-          simp [E,hjn,hjlast,M,show n-1 ≠ n by omega]
+          simp [E,hjn,hjlast,M]
           omega
     have hpositive (j : ℕ) (hj : j<n) : E j≠0 := by
       have hjn : j≠n := by omega
