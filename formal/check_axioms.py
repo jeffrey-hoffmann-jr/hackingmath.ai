@@ -112,6 +112,7 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "low_gap_classification_from_polar",
     "kernel_classified_of_trace_representation",
     "quadratic_linearized_representation",
+    "quadratic_bilinear_trace_representation",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

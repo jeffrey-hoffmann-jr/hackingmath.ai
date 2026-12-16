@@ -2667,7 +2667,7 @@ theorem quadratic_linearized_representation {K : Type*} [Field K]
   letI : Algebra (ZMod 2) K := ZMod.algebra K 2
   have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
   have hrank : Module.finrank (ZMod 2) K=n := by
-    have hc := (Module.finBasis (ZMod 2) K).card_fintype
+    have hc := Fintype.card_congr (Module.finBasis (ZMod 2) K).equivFun.toEquiv
     have he : (2:ℕ)^Module.finrank (ZMod 2) K=2^n := by
       simpa [hcard,ZMod.card] using hc.symm
     by_contra hne
@@ -2742,3 +2742,124 @@ theorem quadratic_linearized_representation {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.quadratic_linearized_representation
+
+
+/- Milestone 3: represent the Boolean bilinear polar form by a trace
+   paired with a linearized polynomial, without assuming the existence
+   of a trace-dual basis. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 4000000 in
+theorem quadratic_bilinear_trace_representation {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (B : K → K → K)
+    (hbit : ∀ x y, bit (B x y))
+    (haddL : ∀ x z y, B (x+z) y=B x y+B z y)
+    (haddR : ∀ x y z, B x (y+z)=B x y+B x z) :
+    ∃ a : Fin n → K, ∀ x y : K,
+      B x y=traceF n (y*(∑ i : Fin n, a i*x^(2^i.val))) := by
+  classical
+  letI : Algebra (ZMod 2) K := ZMod.algebra K 2
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have htrace0 : traceF n (0:K)=0 := by simp [traceF]
+  obtain ⟨w,hw⟩ := traceF_has_one h2 n (by omega) hcard hperiod
+  have hrank : Module.finrank (ZMod 2) K=n := by
+    have hc := Fintype.card_congr (Module.finBasis (ZMod 2) K).equivFun.toEquiv
+    have he : (2:ℕ)^Module.finrank (ZMod 2) K=2^n := by
+      simpa [hcard,ZMod.card] using hc.symm
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hh | hh
+    · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+      omega
+    · have hlt := Nat.pow_lt_pow_right (by decide : 1 < (2:ℕ)) hh
+      omega
+  let b := Module.finBasisOfFinrankEq (ZMod 2) K hrank
+  let T (u : K) : K →+ K :=
+    { toFun := fun y => traceF n (y*u)
+      map_zero' := by rw [zero_mul,htrace0]
+      map_add' := by intro y z; rw [add_mul,traceF_add h2] }
+  have hnondeg (u v : K) (he : ∀ y, T u y=T v y) : u=v := by
+    by_contra hne
+    have hd : u-v≠0 := sub_ne_zero.mpr hne
+    let y := w/(u-v)
+    have hy : y*(u-v)=w := div_mul_cancel₀ w hd
+    have ht : traceF n (y*(u-v))=0 := by
+      have he' : traceF n (y*u)=traceF n (y*v) := he y
+      have hneg : -v=v := by linear_combination -v*h2
+      rw [sub_eq_add_neg,hneg,mul_add,traceF_add h2,he']
+      linear_combination traceF n (y*v)*h2
+    rw [hy,hw] at ht
+    exact one_ne_zero ht
+  let encode (z : K) : ZMod 2 := if z=0 then 0 else 1
+  have henc (u v : K) (hu : bit u) (hv : bit v)
+      (he : encode u=encode v) : u=v := by
+    rcases hu with rfl | rfl <;> rcases hv with rfl | rfl <;>
+      simp [encode] at he ⊢
+  let E (u : K) : K := b.equivFun.symm (fun i => encode (T u (b i)))
+  have hinj : Function.Injective E := by
+    intro u v he
+    have hcoords : (fun i => encode (T u (b i)))=
+        (fun i => encode (T v (b i))) := by
+      exact b.equivFun.symm.injective he
+    have hlin : (T u).toZModLinearMap 2=(T v).toZModLinearMap 2 := by
+      apply b.ext
+      intro i
+      exact henc _ _ (traceF_bit h2 n hperiod _) (traceF_bit h2 n hperiod _)
+        (congrFun hcoords i)
+    apply hnondeg u v
+    intro y
+    exact congrArg (fun L : K →ₗ[ZMod 2] K => L y) hlin
+  have hex (x : K) : ∃ u : K, ∀ y : K, T u y=B x y := by
+    let G : K →+ K :=
+      { toFun := B x
+        map_zero' := by
+          have he := haddR x 0 0
+          simp only [zero_add] at he
+          linear_combination -he
+        map_add' := haddR x }
+    obtain ⟨u,hu⟩ := Finite.surjective_of_injective hinj
+      (b.equivFun.symm (fun i => encode (B x (b i))))
+    have hcoords : (fun i => encode (T u (b i)))=
+        (fun i => encode (B x (b i))) := by
+      exact b.equivFun.symm.injective hu
+    have hlin : (T u).toZModLinearMap 2=G.toZModLinearMap 2 := by
+      apply b.ext
+      intro i
+      exact henc _ _ (traceF_bit h2 n hperiod _) (hbit x (b i))
+        (congrFun hcoords i)
+    exact ⟨u,fun y => congrArg (fun L : K →ₗ[ZMod 2] K => L y) hlin⟩
+  choose f hf using hex
+  let L : K →+ K :=
+    { toFun := f
+      map_zero' := by
+        apply hnondeg (f 0) 0
+        intro y
+        have he := haddL 0 0 y
+        simp only [zero_add] at he
+        have hz : B 0 y=0 := by linear_combination -he
+        rw [hf 0 y,hz]
+        change 0=traceF n (y*0)
+        rw [mul_zero,htrace0]
+      map_add' := by
+        intro x z
+        apply hnondeg (f (x+z)) (f x+f z)
+        intro y
+        rw [hf (x+z) y,haddL]
+        change B x y+B z y=traceF n (y*(f x+f z))
+        rw [mul_add,traceF_add h2]
+        exact congrArg₂ (· + ·) (hf x y).symm (hf z y).symm }
+  obtain ⟨a,ha⟩ := quadratic_linearized_representation n hn hcard L
+  refine ⟨a,fun x y => ?_⟩
+  have he := ha x
+  change f x=∑ i : Fin n, a i*x^(2^i.val) at he
+  have h := hf x y
+  change traceF n (y*f x)=B x y at h
+  rw [he] at h
+  exact h.symm
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.quadratic_bilinear_trace_representation
