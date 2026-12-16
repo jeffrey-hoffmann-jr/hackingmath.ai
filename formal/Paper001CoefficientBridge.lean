@@ -3371,7 +3371,7 @@ theorem paper001_of_cubic_exclusion {K : Type*} [Field K]
     have hind (r : ℕ) : ∀ f : K → K, M f=r →
         (∀ x, bit (f x)) → singularKernel k f → classified n k f := by
       induction r using Nat.strong_induction_on with
-      | h r ih =>
+      | ind r ih =>
         intro f hM hf hfk
         apply hcubic n hn hcard k hk f hf hfk
         intro a
@@ -3422,3 +3422,97 @@ theorem paper001_of_cubic_exclusion {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.paper001_of_cubic_exclusion
+
+
+/- Milestone 4: derive the exact cubic rigidity problem from actual
+   classified first differences, not from an assumed coordinate tensor. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 4000000 in
+theorem cubic_exclusion_of_trace_rigidity {K : Type*} [Field K]
+    [Fintype K] [CharP K 2] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hrigid : ∀ S : K → K → K → K,
+      (∀ a b c, S a b c=S b a c) →
+      (∀ a b c, S a b c=S a c b) →
+      (∀ a b, S a a b=0) →
+      (∀ a b c d, S (a+b) c d=S a c d+S b c d) →
+      (∀ a : K, ∃ u e : K, ∀ b c : K,
+        S a b c=traceF n (u*(b^2*c+b*c^2))+
+          e*traceF n ((k⁻¹)^3*(b^8*c+b*c^8))) →
+      ∀ a b c, S a b c=0)
+    (h : K → K) (hbit : ∀ x, bit (h x))
+    (hker : singularKernel k h)
+    (hdiff : ∀ a : K, classified n k (fun x => h (x+a)+h x)) :
+    classified n k h := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let S (a b c : K) := h (a+b+c)+h (a+b)+h (a+c)+h (b+c)+h a+h b+h c+h 0
+  have hswap12 (a b c : K) : S a b c=S b a c := by
+    dsimp [S]
+    rw [show b+a+c=a+b+c by ring,show b+a=a+b by ring]
+    ring
+  have hswap23 (a b c : K) : S a b c=S a c b := by
+    dsimp [S]
+    rw [show a+c+b=a+b+c by ring,show c+b=b+c by ring]
+    ring
+  have hdiag (a b : K) : S a a b=0 := by
+    have haa : a+a=0 := by linear_combination a*h2
+    dsimp [S]
+    rw [haa,zero_add]
+    linear_combination (h b+h 0+h (a+b)+h a)*h2
+  have hform (a : K) : ∃ u e : K, ∀ b c : K,
+      S a b c=traceF n (u*(b^2*c+b*c^2))+
+        e*traceF n ((k⁻¹)^3*(b^8*c+b*c^8)) := by
+    obtain ⟨d,u,e,l,_,_,_,_,hf⟩ := hdiff a
+    refine ⟨u,e,fun b c => ?_⟩
+    let f (x : K) := h (x+a)+h x
+    have hS : S a b c=f (b+c)+f b+f c+f 0 := by
+      dsimp [S,f]
+      rw [zero_add,show b+c+a=a+b+c by ring,
+        show b+a=a+b by ring,show c+a=a+c by ring]
+      ring
+    have hcube : (b+c)^3+b^3+c^3+(0:K)^3=b^2*c+b*c^2 := by
+      have he := cube_polar h2 (0:K) b c
+      simp only [zero_add] at he
+      linear_combination he
+    have h9 : (b+c)^9+b^9+c^9+(0:K)^9=b^8*c+b*c^8 := by
+      have he := ninth_polar h2 (0:K) b c
+      simpa only [zero_add] using he
+    have hcubeT :
+        traceF n (u*(b+c)^3)+traceF n (u*b^3)+
+        traceF n (u*c^3)+traceF n (u*(0:K)^3)=
+        traceF n (u*(b^2*c+b*c^2)) := by
+      rw [← traceF_add h2,← traceF_add h2,← traceF_add h2,
+        ← mul_add,← mul_add,← mul_add,hcube]
+    have h9T :
+        traceF n ((k⁻¹)^3*(b+c)^9)+traceF n ((k⁻¹)^3*b^9)+
+        traceF n ((k⁻¹)^3*c^9)+traceF n ((k⁻¹)^3*(0:K)^9)=
+        traceF n ((k⁻¹)^3*(b^8*c+b*c^8)) := by
+      rw [← traceF_add h2,← traceF_add h2,← traceF_add h2,
+        ← mul_add,← mul_add,← mul_add,h9]
+    rw [hS]
+    change (h (b+c+a)+h (b+c))+(h (b+a)+h b)+(h (c+a)+h c)+
+      (h (0+a)+h 0)=_
+    simp only [hf,map_add,map_zero]
+    linear_combination hcubeT+e*h9T+(2*d+l b+l c)*h2
+  have haddR (a b c d : K) : S a (b+c) d=S a b d+S a c d := by
+    obtain ⟨u,e,he⟩ := hform a
+    rw [he,he,he]
+    have hsq : (b+c)^2=b^2+c^2 := square_add_char_two h2 b c
+    have h8 : (b+c)^8=b^8+c^8 := pow_two_pow_add h2 3 b c
+    rw [hsq,h8]
+    simp only [add_mul,mul_add,traceF_add h2]
+    ring
+  have haddL (a b c d : K) : S (a+b) c d=S a c d+S b c d := by
+    rw [hswap12 (a+b) c d,haddR,hswap12 c a d,hswap12 c b d]
+  have hzero := hrigid S hswap12 hswap23 hdiag haddL hform
+  apply hypothesis_Q n hn hcard k hk h hbit hker
+  intro x z y
+  have he := hzero x z y
+  dsimp [S] at he
+  linear_combination he-(h (x+y)+h x+h (z+y)+h z+h y)*h2
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.cubic_exclusion_of_trace_rigidity
