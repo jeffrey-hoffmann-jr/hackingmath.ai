@@ -1897,7 +1897,9 @@ theorem high_gap_elimination {K : Type*} [Field K] [Fintype K]
     have hf : (gapIndices n).filter
         (fun x => signedResidue M (gapExponent n x)=signedResidue M E) = {p,q} := by
       ext x
-      simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_singleton,hiso,hmid,true_and]
+      simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_singleton]
+      rw [hiso x]
+      simp only [hmid, true_and]
     rw [hf,Finset.sum_insert (by simpa using hpq),Finset.sum_singleton,hpw,hqw,
       ← mul_add] at hz
     exact midpoint_relative_trace_zero k (c s) s _ hk hz
