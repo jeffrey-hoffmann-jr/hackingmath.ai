@@ -332,3 +332,59 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.pow2_mod128_zero
 #print axioms HackingMath.CoefficientBridge.pow2_residue128
 #print axioms HackingMath.CoefficientBridge.low21_all_collisions
+
+/- Experiment 061: all -46 collisions, including exclusion of direct terms. -/
+namespace HackingMath.CoefficientBridge
+set_option maxHeartbeats 8000000 in
+theorem low46_all_collisions (n l t : ℕ) (s v j : ℤ)
+    (hn : 7 ≤ n) (hl : l < n) (ht : t < n)
+    (hs : s=0 ∨ s=1 ∨ s = -1 ∨ s=3 ∨ s = -3) (hv : v=0 ∨ v=3)
+    (h : 46+s*(2:ℤ)^l-v*2^t = j*(2^n-1)) :
+    s=1 ∧ v=3 ∧ l=1 ∧ t=4 ∧ j=0 := by
+  have hhalf : (2:ℤ)^n = 2*(2:ℤ)^(n-1) := by
+    have he : n = n-1+1 := by omega
+    conv_lhs => rw [he]
+    rw [pow_succ]
+    ring
+  have hH := pow2_int_mono 6 (n-1) (by omega)
+  norm_num at hH
+  have hL := pow2_int_mono l (n-1) (by omega)
+  have hT := pow2_int_mono t (n-1) (by omega)
+  have hLp : (0:ℤ) < 2^l := pow_pos (by decide) _
+  have hTp : (0:ℤ) < 2^t := pow_pos (by decide) _
+  have hM : (0:ℤ) ≤ 2^n-1 := by omega
+  have hb : 46-6*(2:ℤ)^(n-1) ≤ 46+s*2^l-v*2^t ∧
+      46+s*2^l-v*2^t ≤ 46+3*(2:ℤ)^(n-1) := by
+    rcases hs with rfl | rfl | rfl | rfl | rfl <;>
+      rcases hv with rfl | rfl <;> omega
+  have hj : -2 ≤ j ∧ j ≤ 1 := by
+    constructor
+    · by_contra hn'
+      have hm := mul_le_mul_of_nonneg_right (show j ≤ -3 by omega) hM
+      rw [← h] at hm
+      omega
+    · by_contra hn'
+      have hm := mul_le_mul_of_nonneg_right (show (2:ℤ) ≤ j by omega) hM
+      rw [← h] at hm
+      omega
+  have hnr := pow2_mod128_zero n hn
+  have hlr := pow2_residue128 l
+  have htr := pow2_residue128 t
+  have hj' : j = -2 ∨ j = -1 ∨ j = 0 ∨ j = 1 := by omega
+  have hc :
+      (s=1 ∧ v=3 ∧ j = -2 ∧ l=2 ∧ t=4) ∨
+      (s=1 ∧ v=3 ∧ j=0 ∧ l=1 ∧ t=4) ∨
+      (s=1 ∧ v=3 ∧ j=1 ∧ l=0 ∧ t=4) ∨
+      (s = -1 ∧ v=3 ∧ j = -2 ∧ l=5 ∧ t=2) ∨
+      (s=3 ∧ v=3 ∧ j = -2 ∧ l=5 ∧ t=2) ∨
+      (s=3 ∧ v=3 ∧ j = -1 ∧ l=0 ∧ t=4) := by
+    rcases hs with rfl | rfl | rfl | rfl | rfl <;>
+      rcases hv with rfl | rfl <;>
+      rcases hj' with rfl | rfl | rfl | rfl <;> omega
+  rcases hc with he | he | he | he | he | he
+  all_goals
+    rcases he with ⟨rfl,rfl,rfl,rfl,rfl⟩
+    norm_num at h ⊢ <;> omega
+
+end HackingMath.CoefficientBridge
+#print axioms HackingMath.CoefficientBridge.low46_all_collisions
