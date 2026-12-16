@@ -1,0 +1,3 @@
+# Milestone 2 — normalization and endpoint repair
+
+Run 49837721520 failed compilation. The repair addresses the midpoint trace power identity (expand the product exponent instead of contracting a nested power), explicitly discharges n-1 ≠ n in the reduced exponent bound, expands the correct exponent sum when using periodicity, proves 1+1=0 from characteristic two, and corrects comparison spacing that caused parser cascades in the final sum reduction. These are implementation corrections; no theorem statements or mathematical premises are changed. Both new target theorems still need a clean CI run. Last successful audit: 49834367962 (31 draft + 101 bridge declarations). No new declarations, dependencies, or experiments. No merge.

@@ -1,0 +1,5 @@
+# Milestone 3 — correct adjoint Frobenius index
+
+Run 49853484543 failed with two errors: a redundant omega and a substantive wrong exponent in the proposed adjoint formula. The actual adjoint coefficient at i is a_(n-i)^(2^i), not a_(n-i)^(2^(n-i)). Indeed the original j summand is rotated by n-j=i. Correct the statement and all adjoint coefficient uses, not just the failing tactic. Both representation theorems remain verified at cd4e2de (31 draft + 106 bridge declarations). No new declarations, external dependencies, or weakened audit. The corrected symmetry candidate still requires CI.
+
+For folding, use the strict complementary pairs and the even midpoint fixed coefficient A. If n=2m, choose w of absolute trace 1, set z=w+w^(2^m); z is fixed by the midpoint Frobenius and nonzero (otherwise absolute trace w is the sum of two equal halves, hence zero). Then c=A*w/z satisfies c+c^(2^m)=A. Once every nonzero index is represented by a polar term, alternation gives Tr(a_0*x^2)=0 for all x; Frobenius surjectivity and the trace-one witness imply a_0=0. This is the remaining reconstruction strategy, not yet formalized. No merge.

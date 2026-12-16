@@ -1,0 +1,46 @@
+name: Paper 001 component verification
+on:
+  push:
+    branches: [main, 'formal/**']
+    paths: ['formal/**', '.github/workflows/paper001-formal.yml']
+  pull_request:
+    paths: ['formal/**', '.github/workflows/paper001-formal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean-components:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Elan
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve dependencies
+        run: |
+          lean --version
+          lake update
+          lake exe cache get
+      - name: Compile and audit component lemmas
+        run: |
+          set -o pipefail
+          mkdir -p .lake/build/lib/lean
+          lake env lean -o .lake/build/lib/lean/Paper001Draft.olean Paper001Draft.lean 2>&1 | tee lean-check.log
+          lake env lean Paper001CoefficientBridge.lean 2>&1 | tee bridge-check.log
+          python3 check_axioms.py lean-check.log bridge-check.log
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper001-component-evidence
+          path: |
+            formal/lean-check.log
+            formal/bridge-check.log
+            formal/lake-manifest.json
+          if-no-files-found: warn

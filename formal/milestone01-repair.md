@@ -1,0 +1,3 @@
+# Milestone 1 — compilation repair
+
+Experiment 080 PR run 49719705267 failed on the nonexistent name Int.emod_add_ediv. Lean v4.36.0's own source confirms Int.emod_add_mul_ediv. Replace the name without changing the mathematical statement. In high_gap_elimination, keep the same modulus M in both quotient expressions and the target while combining the decompositions; this avoids inconsistent normalization of the divisor. The latter is a source-review repair, not a confirmed compiler diagnostic. No new declarations, tests, or mathematical assumptions. The preceding milestone workflow 49720095825 was still running when this patch was prepared. Latest fully passing baseline remains Experiment 078. No merge.

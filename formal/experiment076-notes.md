@@ -1,0 +1,5 @@
+# Experiment 076 — finite-field coefficient extraction
+
+Experiment 074 passed both workflows (49717327801 and 49717321440). Raw PR logs confirm 17 original and 82 bridge declarations, including the signed Laurent direct and product isolation theorems. The full quadratic converse is still not established.
+
+This revision integrates the five Experiment 075 polynomial extraction candidates and adds two composition lemmas: a vanishing finite-field polynomial with a single isolated coefficient forces its weight to vanish; a two-element coefficient fiber forces the sum of weights to vanish. The hypotheses explicitly include the degree bound and vanishing on nonzero field elements. The arithmetic isolation theorems have not yet been instantiated in these generic interfaces. Still needed: signed power reduction in the field, Artin–Schreier converse, explicit trace-product expansion, and coefficient instantiation. No local Lean compilation claimed. The seven new candidates require CI. Source and auditor updated atomically; no merge.

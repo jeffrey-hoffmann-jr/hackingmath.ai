@@ -1,0 +1,5 @@
+# Milestone 3 — assembly repair and representation plan
+
+PR 49843530945 reported exactly one error: omega failed to establish the implicit positive exponent for zero_pow. Use the explicit natural successor nonzero proof. No change to the theorem statement or axiom audit. Full compilation remains pending.
+
+Next mathematical target: given a Boolean quadratic function, express its alternating F2-bilinear polar form as Tr(y L(x)) for a linearized polynomial L(x)=sum a_i x^(2^i). Obtain the linearized representation by a finite-dimensional basis or polynomial interpolation and the nondegeneracy of the trace pairing. Alternation gives a_0=0 and symmetry gives a_{n-i}=a_i^(2^(n-i)). Fold conjugate terms; for even n the midpoint requires a coefficient whose relative trace equals the prescribed midpoint coefficient, obtainable via the surjectivity of z -> z+z^(2^(n/2)) onto the fixed subfield. Subtract the resulting quadratic trace polynomial; zero polar form implies the remainder is affine. Apply the existing assembly theorem. This is the plan, not a verified proof. Higher-degree elimination is a separate final milestone. No merge.

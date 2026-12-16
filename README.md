@@ -1,6 +1,6 @@
 # hackingmath.ai · v0.17
 
-Human-directed, ChatGPT-assisted mathematics, initiated and edited by Jeffrey Hoffmann. Papers 001 and 002 are open research drafts seeking independent review. General proofs and historical originality remain unresolved; exact finite certificates cover the stated ranges.
+Human-directed, ChatGPT-assisted mathematics, initiated and edited by Jeffrey Hoffmann. Papers 001 and 002 are open research drafts seeking independent review. Paper 001’s main unrestricted APN classification is machine-verified in Lean as of December 16, 2026; see [formal verification](formal/README.md) and [website evidence](https://hackingmath.ai/papers/001/verification/). Dimension and counting corollaries, Paper 002, independent review and historical originality remain outside that certificate; exact finite certificates cover the stated ranges.
 
 ## Build
 

@@ -1,0 +1,3 @@
+# Milestone 2 — low-gap compilation repair
+
+PR run 49830922818 failed for two shared source-level causes in the gap-two and gap-three proofs. Rewriting the goal with the reversed vanishing equality replaced zero inside the filtered sum's conditional branches; instead use transitivity with the sum congruence. Unspaced comparisons were parsed as ordinal notation, producing cascading errors; make comparison spacing explicit. The already verified high-gap theorem and factored Laurent-vanishing theorem reported only allowed axioms. The corrected low-gap proofs remain candidates pending compilation. No new declarations, external dependencies, assumptions, or experiments. No merge.

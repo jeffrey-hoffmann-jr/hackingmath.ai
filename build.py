@@ -9,12 +9,14 @@ if out.exists(): shutil.rmtree(out)
 out.mkdir(); shutil.copytree(root/'assets',out/'assets')
 release='v0.17'
 titles={'001':'Scalar switching of the Gold cube','002':'Exact correlation fibers and optimal certificates for projected Gold lifts'}
-summary={'001':'Which Boolean modifications of the Gold cube preserve its optimal differential property? A proposed complete classification of direct scalar switches.','002':'How much can exact parallelogram correlations reveal about a hidden Boolean function? A proposed exact fiber and minimum observation count.'}
+summary={'001':'Which Boolean modifications of the Gold cube preserve its optimal differential property? The complete direct scalar-switch classification is machine-verified in Lean.','002':'How much can exact parallelogram correlations reveal about a hidden Boolean function? A proposed exact fiber and minimum observation count.'}
 nav=[('Papers','index.html'),('Methodology','methodology/index.html'),('Review','review/index.html'),('About','about/index.html')]
 def md(s):
  return subprocess.run(['pandoc','-f','markdown+tex_math_dollars','-t','html5','--mathml','--wrap=none'],input=s,text=True,capture_output=True,check=True).stdout
 def rel(target, page): return os.path.relpath(target, str(Path(page).parent))
 def write(page,title,body,active='',reading=False,paper=None):
+ if (root/'formal'/'verification.html').exists() and page in ["index.html","papers/001/index.html","papers/001/manuscript/index.html","papers/001/learn/index.html","audit/index.html","review/index.html","versions/index.html"]:
+  body='<p class="notice"><strong>16 December 2026 — Paper 001:</strong> the unrestricted APN classification is machine-verified in Lean. Dimension and counting corollaries, Paper 002, independent review and historical originality are not certified. <a href="'+escape(rel('papers/001/verification/index.html',page),quote=True)+'">Verification evidence and scope →</a></p>'+body
  canonical='https://hackingmath.ai/'+page.removesuffix('index.html')
  metadata=f'<link rel="canonical" href="{canonical}">'
  if paper:
@@ -61,7 +63,7 @@ page='index.html'
 body='<p class="eyebrow">Independent research · Open to criticism</p><h1>Exploring mathematics<br>through artificial intelligence.</h1><p class="lede">An open collection of mathematical investigations, proposed proofs, and reproducible experiments. Read the work, test the arguments, and help correct what we get wrong.</p><p class="notice">These AI-assisted research drafts seek independent review. They have not been peer reviewed. Historical originality and independent mathematical validation remain unresolved.</p><p>Start with the plain-language overview of either paper, work through the definitions and exact finite examples, or inspect the formal proof. Each result states what has been checked and what remains open.</p><h2 class="section-label">Research papers</h2>'
 for num,title in titles.items():
  body+=f'<article class="paper-row"><div class="number">{num}</div><div><p class="meta">Open draft · {release} · 15 December 2026</p><h3>{a(page,f"papers/{num}/index.html",title)}</h3><p>{escape(summary[num])}</p><div class="links">{a(page,f"papers/{num}/index.html","Overview →")} {a(page,f"downloads/v0.17/papers/{num}/manuscript.pdf","PDF")} {a(page,"review/index.html","Review")}</div></div></article>'
-body+='<p class="small">Exact finite certificates: input dimensions 7–12. General proofs are proposed; Paper 002 depends on the quadratic classification in Paper 001.</p>'
+body+='<p class="small">Exact finite certificates: input dimensions 7–12. Paper 001’s APN classification is machine-verified; its dimension corollaries and Paper 002 remain outside that formal certificate.</p>'
 write(page,'Papers',body,'Papers')
 for num,title in titles.items():
  page=f'papers/{num}/index.html'; p=src/'papers'/num
@@ -85,6 +87,8 @@ for num,title in titles.items():
  page=f'papers/{num}/manuscript/index.html'
  body=f'<div class="links">{a(page,f"papers/{num}/index.html","← Paper overview")} {a(page,f"downloads/v0.17/papers/{num}/manuscript.pdf","PDF")} {a(page,"review/index.html","Review")}</div><br>'+md((p/'manuscript.md').read_text())
  write(page,title+' — manuscript',body,'Papers',True,paper=num)
+if (root/'formal'/'verification.html').exists():
+ write('papers/001/verification/index.html','Paper 001 — Formal verification',(root/'formal'/'verification.html').read_text(),reading=True)
 content_page('methodology/index.html','METHODOLOGY.md','Methodology','Methodology')
 content_page('originality/index.html','ORIGINALITY.md','Historical originality')
 content_page('references/index.html','REFERENCES.md','References')

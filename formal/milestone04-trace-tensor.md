@@ -1,0 +1,5 @@
+# Milestone 4 — concrete tensor representation candidate
+
+Both runs 49885705669 and 49885687207 passed. The audit covered 31 draft + 113 bridge declarations; the period induction, third difference bridge and tensor uniqueness are now verified.
+
+The new candidate expands each classified contraction into oriented cyclic gap-one and gap-three edges, proves its bivariate coefficients unique using the verified three-variable coefficient theorem, then interpolates the additive coefficient functions in the first variable. It returns the actual tensor C and common gap-three coefficient vector, proving the special coefficient and support premises of cubic_annihilation. No algebraic closure or external dependency. The remaining coordinate premises are permutation symmetry and zero diagonal, then final assembly. New theorem needs CI; no manuscript changes or merge.

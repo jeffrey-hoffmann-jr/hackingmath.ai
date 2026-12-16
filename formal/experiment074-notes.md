@@ -1,0 +1,5 @@
+# Experiment 074 — final index and modular normalization repairs
+
+Experiment 072's completed PR run 49716564269 reports the left carry classification, direct list exclusion and four-bit product shape with only standard axioms. The full audit did not pass: the two-bit index theorem expects the second conjunction in reversed order, the compact comparison i+l<n is parsed ambiguously, and the Laurent bridge needs explicit normalization of the nested modular exponent. This revision reorders the conjunction, spaces the comparison, and uses Nat.add_mod and Nat.mod_mod to normalize the cyclic successor exponent. Experiment 073 already addresses the integer cast goal.
+
+No mathematical statement or axiom audit is weakened. No additional declarations are added. Latest fully audited baseline remains Experiment 068 (72 declarations). The 99-declaration candidate revision still requires a successful full audit. No merge.
