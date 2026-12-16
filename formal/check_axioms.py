@@ -14,6 +14,8 @@ EXPECTED = {
 BRIDGE = {"CoefficientBridge." + s for s in (
     "coeff_empty", "coeff_single", "coeff_pair", "high_gap_zero",
     "midpoint_relative_trace_zero", "gap_two_zero", "gap_three_values",
+    "binaryValue_lt_pow", "binaryValue_sparse", "binaryValue_injective_length",
+    "sparse_residue_unique", "cyclic_carry",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
