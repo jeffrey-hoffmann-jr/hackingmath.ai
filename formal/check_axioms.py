@@ -17,6 +17,13 @@ EXPECTED = {
     "artinWitness_identity",
     "artin_schreier_trace_iff",
     "singular_pair_trace_iff",
+    "frobenius_finset_sum_078",
+    "trace_gap_expand_078",
+    "trace_product_distribute_078",
+    "gap_term_rational_078",
+    "gapTraceD_expand_078",
+    "gapTraceProduct_expand_078",
+    "gapTraceProduct_zero_080",
 }
 BRIDGE = {"CoefficientBridge." + s for s in (
     "coeff_empty", "coeff_single", "coeff_pair", "high_gap_zero",
@@ -89,6 +96,13 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "coefficient_fibers_zero",
     "isolated_fiber_single_zero",
     "isolated_fiber_pair_zero",
+    "signedResidue_lt",
+    "signedResidue_decompose",
+    "signed_power_reduce",
+    "finite_field_signed_power_reduce",
+    "rational_term_to_signed",
+    "rational_term_reduce",
+    "signed_coefficient_fibers_zero_080",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

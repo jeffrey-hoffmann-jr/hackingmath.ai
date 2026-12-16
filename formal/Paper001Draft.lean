@@ -463,4 +463,102 @@ end ArtinSchreier
 #print axioms artin_schreier_trace_iff
 #print axioms singular_pair_trace_iff
 
+
+/- Experiments 078–080: expand the actual trace product and derive its
+   vanishing from the singular kernel for a quadratic trace expression. -/
+section TraceProductExpansion
+variable {K I J : Type*} [Field K]
+
+theorem frobenius_finset_sum_078 (h2 : (2:K)=0) (l : ℕ)
+    (S : Finset I) (f : I → K) :
+    (∑ j ∈ S, f j)^(2^l) = ∑ j ∈ S, (f j)^(2^l) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp [pow_ne_zero _ (by decide : (2:ℕ) ≠ 0)]
+  | @insert a S ha ih =>
+    simp only [Finset.sum_insert ha, pow_two_pow_add h2, ih]
+
+theorem trace_gap_expand_078 (h2 : (2:K)=0) (n i : ℕ) (c a z : K) :
+    traceF n (c*a^(2^i+1)*traceF i z) =
+      ∑ l ∈ Finset.range n, ∑ j ∈ Finset.range i,
+        (c*a^(2^i+1)*z^(2^j))^(2^l) := by
+  classical
+  simp only [traceF, Finset.mul_sum, frobenius_finset_sum_078 h2]
+
+theorem trace_product_distribute_078 (S : Finset I) (U : Finset J)
+    (f : I → K) (g : J → K) :
+    (1+∑ t ∈ U, g t)*(∑ i ∈ S, f i) =
+      (∑ i ∈ S, f i)+∑ t ∈ U, ∑ i ∈ S, g t*f i := by
+  rw [add_mul, one_mul, Finset.sum_mul]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro t ht
+  rw [Finset.mul_sum]
+
+theorem gap_term_rational_078 (c a k : K) (i j l : ℕ) :
+    (c*a^(2^i+1)*(k/a^3)^(2^j))^(2^l) =
+      ((c*k^(2^j))^(2^l)*a^((2^i+1)*2^l))/a^(3*2^j*2^l) := by
+  simp only [div_pow, mul_pow, ← pow_mul]
+  ring
+
+noncomputable def gapTraceD_078 (n : ℕ) (c : ℕ → K) (k a : K) : K :=
+  ∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*a^(2^i+1)*traceF i (k/a^3))
+
+noncomputable def gapTerm_078 (c : ℕ → K) (k a : K) (i j l : ℕ) : K :=
+  ((c i*k^(2^j))^(2^l)*a^((2^i+1)*2^l))/a^(3*2^j*2^l)
+
+theorem gapTraceD_expand_078 (h2 : (2:K)=0) (n : ℕ) (c : ℕ → K) (k a : K) :
+    gapTraceD_078 n c k a =
+      ∑ i ∈ Finset.Icc 1 (n/2), ∑ l ∈ Finset.range n, ∑ j ∈ Finset.range i,
+        gapTerm_078 c k a i j l := by
+  unfold gapTraceD_078 gapTerm_078
+  simp only [trace_gap_expand_078 h2, gap_term_rational_078]
+
+theorem gapTraceProduct_expand_078 (h2 : (2:K)=0) (n : ℕ) (c : ℕ → K) (k a : K) :
+    (1+traceF n (k/a^3))*gapTraceD_078 n c k a =
+      (∑ i ∈ Finset.Icc 1 (n/2), ∑ l ∈ Finset.range n, ∑ j ∈ Finset.range i,
+        gapTerm_078 c k a i j l) +
+      ∑ t ∈ Finset.range n, ∑ i ∈ Finset.Icc 1 (n/2),
+        ∑ l ∈ Finset.range n, ∑ j ∈ Finset.range i,
+          (k/a^3)^(2^t)*gapTerm_078 c k a i j l := by
+  rw [gapTraceD_expand_078 h2]
+  unfold traceF
+  rw [trace_product_distribute_078]
+  simp only [Finset.mul_sum]
+
+/- The polar premise is explicit; deriving it from a general quadratic
+   Boolean function still requires the quadratic parametrization. -/
+theorem gapTraceProduct_zero_080 [Fintype K] [CharP K 2] (n : ℕ)
+    (hn : 0 < n) (hcard : Fintype.card K = 2^n)
+    (c : ℕ → K) (k : K) (hk : k ≠ 0)
+    (hpolar : ∀ a b : K, a*b*(a+b)=k →
+      (∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i)))) = 0)
+    (a : K) (ha : a ≠ 0) :
+    (1+traceF n (k/a^3))*gapTraceD_078 n c k a = 0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  rcases traceF_bit h2 n hperiod (k/a^3) with hz | hz
+  · obtain ⟨b,hb⟩ := (singular_pair_trace_iff n hn hcard k a ha).mp hz
+    have h := hpolar a b hb
+    have he : gapTraceD_078 n c k a = 0 := by
+      simpa only [gapTraceD_078, singular_gap_laurent h2 _ k a b hk hb, mul_assoc] using h
+    rw [he, mul_zero]
+  · rw [hz]
+    have h11 : (1:K)+1=0 := by linear_combination h2
+    rw [h11,zero_mul]
+
+end TraceProductExpansion
+
+#print axioms frobenius_finset_sum_078
+#print axioms trace_gap_expand_078
+#print axioms trace_product_distribute_078
+#print axioms gap_term_rational_078
+#print axioms gapTraceD_expand_078
+#print axioms gapTraceProduct_expand_078
+#print axioms gapTraceProduct_zero_080
+
 end HackingMath

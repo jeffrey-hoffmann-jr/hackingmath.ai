@@ -1685,3 +1685,79 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.coefficient_fibers_zero
 #print axioms HackingMath.CoefficientBridge.isolated_fiber_single_zero
 #print axioms HackingMath.CoefficientBridge.isolated_fiber_pair_zero
+
+
+/- Experiment 079: signed exponent reduction, with a direct bridge from
+   rational monomials to ordinary polynomial powers. -/
+namespace HackingMath.CoefficientBridge
+section SignedPower
+variable {K : Type*} [Field K] [Fintype K]
+
+def signedResidue (M : ℕ) (e : ℤ) : ℕ := (e % (M : ℤ)).toNat
+
+theorem signedResidue_lt (M : ℕ) (hM : 0 < M) (e : ℤ) :
+    signedResidue M e < M := by
+  have hm : (0 : ℤ) < (M : ℤ) := by exact_mod_cast hM
+  have h0 := Int.emod_nonneg e (ne_of_gt hm)
+  have h1 := Int.emod_lt_of_pos e hm
+  have hc : ((signedResidue M e : ℕ) : ℤ) = e % (M : ℤ) :=
+    Int.toNat_of_nonneg h0
+  exact_mod_cast (show ((signedResidue M e : ℕ) : ℤ) < (M : ℤ) by rw [hc]; exact h1)
+
+theorem signedResidue_decompose (M : ℕ) (hM : 0 < M) (e : ℤ) :
+    e = (signedResidue M e : ℤ) + (M : ℤ) * (e / (M : ℤ)) := by
+  have hm : (0 : ℤ) < (M : ℤ) := by exact_mod_cast hM
+  have hc : ((signedResidue M e : ℕ) : ℤ) = e % (M : ℤ) :=
+    Int.toNat_of_nonneg (Int.emod_nonneg e (ne_of_gt hm))
+  rw [hc]
+  exact (Int.emod_add_ediv e (M : ℤ)).symm
+
+theorem signed_power_reduce (a : K) (ha : a ≠ 0) (M : ℕ)
+    (hM : 0 < M) (hperiod : a^M = 1) (e : ℤ) :
+    a^e = a^(signedResidue M e) := by
+  calc
+    a^e = a^((signedResidue M e : ℤ) + (M : ℤ)*(e/(M : ℤ))) :=
+      congrArg (fun d : ℤ => a^d) (signedResidue_decompose M hM e)
+    _ = a^(signedResidue M e) := by
+      rw [zpow_add₀ ha, zpow_mul, zpow_natCast, zpow_natCast, hperiod, one_zpow, mul_one]
+
+theorem finite_field_signed_power_reduce (a : K) (ha : a ≠ 0) (e : ℤ)
+    (hM : 0 < Fintype.card K - 1) :
+    a^e = a^(signedResidue (Fintype.card K-1) e) := by
+  exact signed_power_reduce a ha _ hM (FiniteField.pow_card_sub_one_eq_one a ha) e
+
+theorem rational_term_to_signed (a w : K) (ha : a ≠ 0) (u v : ℕ) :
+    w*a^u/a^v = w*a^((u:ℤ)-(v:ℤ)) := by
+  rw [zpow_sub₀ ha, zpow_natCast, zpow_natCast, mul_div_assoc]
+
+theorem rational_term_reduce (a w : K) (ha : a ≠ 0) (u v : ℕ)
+    (hM : 0 < Fintype.card K - 1) :
+    w*a^u/a^v = w*a^(signedResidue (Fintype.card K-1) ((u:ℤ)-(v:ℤ))) := by
+  rw [rational_term_to_signed a w ha, finite_field_signed_power_reduce a ha _ hM]
+
+/- A finite Laurent sum that vanishes on K* has zero grouped coefficients
+   after reducing every exponent modulo the multiplicative order. -/
+theorem signed_coefficient_fibers_zero_080 {I : Type*} (S : Finset I)
+    (e : I → ℤ) (w : I → K) (hM : 0 < Fintype.card K-1)
+    (hvanish : ∀ a : K, a ≠ 0 → ∑ i ∈ S, w i*a^(e i)=0) :
+    ∀ r : ℕ, ∑ i ∈ S.filter (fun i => signedResidue (Fintype.card K-1) (e i)=r), w i=0 := by
+  classical
+  let M := Fintype.card K-1
+  apply coefficient_fibers_zero S (fun i => signedResidue M (e i)) w (M-1)
+  · intro i hi
+    have h := signedResidue_lt M hM (e i)
+    omega
+  · omega
+  · intro a ha
+    simpa only [finite_field_signed_power_reduce a ha _ hM] using hvanish a ha
+
+end SignedPower
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.signedResidue_lt
+#print axioms HackingMath.CoefficientBridge.signedResidue_decompose
+#print axioms HackingMath.CoefficientBridge.signed_power_reduce
+#print axioms HackingMath.CoefficientBridge.finite_field_signed_power_reduce
+#print axioms HackingMath.CoefficientBridge.rational_term_to_signed
+#print axioms HackingMath.CoefficientBridge.rational_term_reduce
+#print axioms HackingMath.CoefficientBridge.signed_coefficient_fibers_zero_080
