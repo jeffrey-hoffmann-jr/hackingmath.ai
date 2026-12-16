@@ -9,7 +9,7 @@ EXPECTED = {
     "cubic_annihilation", "cycle_triangle_free",
     "pow_two_pow_add", "traceF_add", "traceF_shift", "traceF_square",
     "ninth_polar", "ninth_singular_trace", "classified_implies_kernel_periodic",
-    "classified_implies_kernel",
+    "classified_implies_kernel", "traceF_telescope", "singular_gap_laurent",
 }
 BRIDGE = {"CoefficientBridge." + s for s in (
     "coeff_empty", "coeff_single", "coeff_pair", "high_gap_zero",
