@@ -1573,3 +1573,115 @@ end HackingMath.CoefficientBridge
 #print axioms HackingMath.CoefficientBridge.laurent_product_to_bits
 #print axioms HackingMath.CoefficientBridge.high_laurent_direct_exclude
 #print axioms HackingMath.CoefficientBridge.high_laurent_product_isolation
+
+
+/- Experiment 076: finite-field coefficient extraction, independently
+   of the arithmetic isolation lemmas. -/
+namespace HackingMath.CoefficientBridge
+
+section PolynomialExtraction
+
+variable {K I : Type*} [Field K] [Fintype K]
+
+noncomputable def residuePolynomial (S : Finset I) (e : I → ℕ)
+    (w : I → K) : Polynomial K :=
+  ∑ i ∈ S, Polynomial.monomial (e i) (w i)
+
+theorem residuePolynomial_eval (S : Finset I) (e : I → ℕ)
+    (w : I → K) (x : K) :
+    (residuePolynomial S e w).eval x = ∑ i ∈ S, w i * x^(e i) := by
+  classical
+  simp only [residuePolynomial, Polynomial.eval_finsetSum, Polynomial.eval_monomial]
+
+theorem residuePolynomial_coeff (S : Finset I) (e : I → ℕ)
+    (w : I → K) (r : ℕ) :
+    (residuePolynomial S e w).coeff r =
+      ∑ i ∈ S.filter (fun i => e i = r), w i := by
+  classical
+  rw [residuePolynomial, Polynomial.finsetSum_coeff, Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro i hi
+  by_cases h : e i = r
+  · simp [Polynomial.coeff_monomial, h]
+  · simp [Polynomial.coeff_monomial, h, Ne.symm h]
+
+theorem residuePolynomial_degree_bound (S : Finset I) (e : I → ℕ)
+    (w : I → K) (B : ℕ) (hb : ∀ i ∈ S, e i ≤ B) :
+    (residuePolynomial S e w).natDegree ≤ B := by
+  classical
+  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+  intro r hr
+  rw [residuePolynomial_coeff]
+  have he : S.filter (fun i => e i = r) = ∅ := by
+    ext i
+    simp only [Finset.mem_filter, Finset.notMem_empty, iff_false]
+    intro h
+    have hle := hb i h.1
+    omega
+  simp [he]
+
+theorem polynomial_zero_on_nonzero (P : Polynomial K)
+    (hdegree : P.natDegree < Fintype.card K - 1)
+    (hvanish : ∀ x : K, x ≠ 0 → P.eval x = 0) : P = 0 := by
+  classical
+  by_contra hp
+  let S : Finset K := Finset.univ.erase 0
+  have hcard : S.card = Fintype.card K - 1 := by
+    simp [S, Finset.card_erase_of_mem]
+  have hS : ∀ x ∈ S, P.eval x = 0 := by
+    intro x hx
+    exact hvanish x (Finset.mem_erase.mp hx).1
+  have hroots := P.roots_eq_of_natDegree_le_card_of_ne_zero hS
+    (by omega) hp
+  have hb := P.card_roots'
+  rw [hroots] at hb
+  have hbc : S.card ≤ P.natDegree := hb
+  omega
+
+theorem coefficient_fibers_zero (S : Finset I) (e : I → ℕ)
+    (w : I → K) (B : ℕ) (hb : ∀ i ∈ S, e i ≤ B)
+    (hB : B < Fintype.card K - 1)
+    (hvanish : ∀ x : K, x ≠ 0 → ∑ i ∈ S, w i * x^(e i) = 0) :
+    ∀ r : ℕ, ∑ i ∈ S.filter (fun i => e i = r), w i = 0 := by
+  classical
+  have hd := residuePolynomial_degree_bound S e w B hb
+  have hz : residuePolynomial S e w = 0 := by
+    apply polynomial_zero_on_nonzero _ (by omega)
+    intro x hx
+    rw [residuePolynomial_eval]
+    exact hvanish x hx
+  intro r
+  rw [← residuePolynomial_coeff, hz]
+  simp
+
+theorem isolated_fiber_single_zero [DecidableEq I] (S : Finset I)
+    (e : I → ℕ) (w : I → K) (B r : ℕ) (p : I)
+    (hb : ∀ i ∈ S, e i ≤ B) (hB : B < Fintype.card K - 1)
+    (hvanish : ∀ x : K, x ≠ 0 → ∑ i ∈ S, w i * x^(e i) = 0)
+    (hiso : ∀ q, q ∈ S ∧ e q = r ↔ q = p) : w p = 0 := by
+  have hz := coefficient_fibers_zero S e w B hb hB hvanish r
+  have he := coeff_single S e w r p hiso
+  change (∑ i ∈ S.filter (fun i => e i = r), w i) = w p at he
+  exact he.symm.trans hz
+
+theorem isolated_fiber_pair_zero [DecidableEq I] (S : Finset I)
+    (e : I → ℕ) (w : I → K) (B r : ℕ) (p q : I) (hpq : p ≠ q)
+    (hb : ∀ i ∈ S, e i ≤ B) (hB : B < Fintype.card K - 1)
+    (hvanish : ∀ x : K, x ≠ 0 → ∑ i ∈ S, w i * x^(e i) = 0)
+    (hiso : ∀ z, z ∈ S ∧ e z = r ↔ z = p ∨ z = q) :
+    w p + w q = 0 := by
+  have hz := coefficient_fibers_zero S e w B hb hB hvanish r
+  have he := coeff_pair S e w r p q hpq hiso
+  change (∑ i ∈ S.filter (fun i => e i = r), w i) = w p + w q at he
+  exact he.symm.trans hz
+
+end PolynomialExtraction
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.residuePolynomial_eval
+#print axioms HackingMath.CoefficientBridge.residuePolynomial_coeff
+#print axioms HackingMath.CoefficientBridge.residuePolynomial_degree_bound
+#print axioms HackingMath.CoefficientBridge.polynomial_zero_on_nonzero
+#print axioms HackingMath.CoefficientBridge.coefficient_fibers_zero
+#print axioms HackingMath.CoefficientBridge.isolated_fiber_single_zero
+#print axioms HackingMath.CoefficientBridge.isolated_fiber_pair_zero

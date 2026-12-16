@@ -75,6 +75,13 @@ BRIDGE = {"CoefficientBridge." + s for s in (
     "laurent_product_to_bits",
     "high_laurent_direct_exclude",
     "high_laurent_product_isolation",
+    "residuePolynomial_eval",
+    "residuePolynomial_coeff",
+    "residuePolynomial_degree_bound",
+    "polynomial_zero_on_nonzero",
+    "coefficient_fibers_zero",
+    "isolated_fiber_single_zero",
+    "isolated_fiber_pair_zero",
 )}
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
