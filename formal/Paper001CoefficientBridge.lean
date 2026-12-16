@@ -2424,3 +2424,144 @@ theorem low_gap_normalization_from_polar {K : Type*} [Field K]
 end HackingMath.CoefficientBridge
 
 #print axioms HackingMath.CoefficientBridge.low_gap_normalization_from_polar
+
+
+/- Milestone 2 endpoint: the singular polar constraint implies the
+   two-term trace form, including the trace restriction on the cubic
+   coefficient. Singular-pair existence is proved locally, not assumed. -/
+namespace HackingMath.CoefficientBridge
+
+set_option maxHeartbeats 4000000 in
+theorem low_gap_classification_from_polar {K : Type*} [Field K]
+    [Fintype K] [CharP K 2]
+    (n : ℕ) (hn : 7 ≤ n) (hcard : Fintype.card K = 2^n)
+    (c : ℕ → K) (k : K) (hk : k ≠ 0)
+    (hpolar : ∀ a b : K, a*b*(a+b)=k →
+      (∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i)))) = 0) :
+    ∃ e : K, bit e ∧ traceF n (c 1*k)=0 ∧
+      ∀ x : K, (∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*x^(2^i+1))) =
+        traceF n (c 1*x^3)+e*traceF n ((k⁻¹)^3*x^9) := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have hpair : ∃ a b : K, a*b*(a+b)=k := by
+    by_contra hnone
+    have htr (x : K) (hx : x≠0) : traceF n (k*x^3)=1 := by
+      have he : k/(x⁻¹)^3=k*x^3 := by rw [inv_pow,div_inv_eq_mul]
+      rcases traceF_bit h2 n hperiod (k*x^3) with hz | hz
+      · have hz' : traceF n (k/(x⁻¹)^3)=0 := by rw [he,hz]
+        obtain ⟨b,hb⟩ := (singular_pair_trace_iff n (by omega) hcard k x⁻¹
+          (inv_ne_zero hx)).mp hz'
+        exact False.elim (hnone ⟨x⁻¹,b,hb⟩)
+      · exact hz
+    let M : ℕ := 2^n-1
+    let E (j : ℕ) : ℕ := if j=n then 0 else if j=n-1 then 2^(n-1)+1 else 3*2^j
+    let W (j : ℕ) : K := if j=n then 1 else k^(2^j)
+    have hq : 2 ≤ (2:ℕ)^(n-2) := by
+      have h := pow2_mono 1 (n-2) (by omega)
+      simpa using h
+    have hhalf : (2:ℕ)^(n-1)=2*2^(n-2) := by
+      conv_lhs => rw [show n-1=n-2+1 by omega,pow_succ]
+      omega
+    have hfull : (2:ℕ)^n=4*2^(n-2) := by
+      conv_lhs => rw [show n=n-2+2 by omega,pow_add]
+      norm_num <;> omega
+    have hM : 0<M := by dsimp [M]; omega
+    have hbound (j : ℕ) (hj : j ∈ Finset.range (n+1)) : E j ≤ M-1 := by
+      have hj' := Finset.mem_range.mp hj
+      by_cases hjn : j=n
+      · simp [E,hjn]
+      · by_cases hjlast : j=n-1
+        · simp [E,hjn,hjlast,M]
+          omega
+        · have hp := pow2_mono j (n-2) (by omega)
+          simp [E,hjn,hjlast,M]
+          omega
+    have hpositive (j : ℕ) (hj : j<n) : E j≠0 := by
+      have hjn : j≠n := by omega
+      have hp : 0 < (2:ℕ)^j := pow_pos (by decide) _
+      by_cases hlast : j=n-1 <;> simp [E,hjn,hlast] <;> omega
+    have hv (x : K) (hx : x≠0) :
+        (∑ j ∈ Finset.range (n+1), W j*x^(E j))=0 := by
+      have hper : x^M=1 := by
+        dsimp [M]
+        rw [← hcard]
+        exact FiniteField.pow_card_sub_one_eq_one x hx
+      have hs : (∑ j ∈ Finset.range n, W j*x^(E j))=traceF n (k*x^3) := by
+        unfold traceF
+        apply Finset.sum_congr rfl
+        intro j hj
+        have hj' := Finset.mem_range.mp hj
+        have hjn : j≠n := by omega
+        by_cases hlast : j=n-1
+        · have hex : 3*2^j=(2^(n-1)+1)+M := by
+            rw [hlast]
+            dsimp [M]
+            omega
+          simp only [W,E,if_neg hjn,if_pos hlast,mul_pow,← pow_mul]
+          rw [hex,pow_add,hper,mul_one]
+        · simp [W,E,hjn,hlast,mul_pow,← pow_mul]
+      rw [Finset.sum_range_succ,hs,htr x hx]
+      simpa [W,E] using h2
+    have hz := coefficient_fibers_zero (Finset.range (n+1)) E W (M-1)
+      hbound (by rw [hcard]; exact Nat.sub_lt hM (by decide)) hv 0
+    have hf : (Finset.range (n+1)).filter (fun j => E j=0)={n} := by
+      ext j
+      simp only [Finset.mem_filter,Finset.mem_range,Finset.mem_singleton]
+      constructor
+      · rintro ⟨hj,he⟩
+        by_contra hne
+        exact hpositive j (by omega) he
+      · rintro rfl
+        simp [E]
+    rw [hf,Finset.sum_singleton] at hz
+    exact one_ne_zero (by simpa [W] using hz)
+  obtain ⟨d,dhigh,dlow,hd2,hd3,hmon,hpol⟩ :=
+    low_gap_normalization_from_polar n hn hcard c k hk hpolar
+  have htrace0 : traceF n (0:K)=0 := by
+    simp [traceF,pow_ne_zero _ (by decide : (2:ℕ) ≠ 0)]
+  have hsum (f : ℕ → K) :
+      (∑ i ∈ Finset.Icc 1 (n/2), traceF n (d i*f i)) =
+        traceF n (c 1*f 1)+traceF n (d 3*f 3) := by
+    have hsub : Finset.Icc 1 3 ⊆ Finset.Icc 1 (n/2) := by
+      intro i hi
+      have h := Finset.mem_Icc.mp hi
+      exact Finset.mem_Icc.mpr ⟨h.1,by omega⟩
+    have he : (∑ i ∈ Finset.Icc 1 3, traceF n (d i*f i)) =
+        ∑ i ∈ Finset.Icc 1 (n/2), traceF n (d i*f i) := by
+      apply Finset.sum_subset hsub
+      intro i hi hnot
+      have h := Finset.mem_Icc.mp hi
+      have hi' : 3<i := by
+        by_contra hle
+        exact hnot (Finset.mem_Icc.mpr ⟨h.1,by omega⟩)
+      rw [dhigh i hi',zero_mul,htrace0]
+    rw [← he,show Finset.Icc (1:ℕ) 3={1,2,3} by decide]
+    norm_num [dlow 1 (by decide),hd2,htrace0]
+  obtain ⟨a,b,hab⟩ := hpair
+  have hp := hpol a b hab
+  rw [hsum (fun i => a^(2^i)*b+a*b^(2^i))] at hp
+  norm_num at hp
+  have hcube : a^2*b+a*b^2=k := by linear_combination hab
+  have h9 : traceF n (d 3*(a^8*b+a*b^8))=0 := by
+    rcases hd3 with he | he
+    · rw [he,zero_mul,htrace0]
+    · rw [he]
+      exact ninth_singular_trace h2 n hperiod k a b hk hab
+  rw [hcube,h9,add_zero] at hp
+  rcases hd3 with he | he
+  · refine ⟨0,Or.inl rfl,hp,?_⟩
+    intro x
+    rw [hmon x,hsum (fun i => x^(2^i+1))]
+    norm_num [he,htrace0]
+  · refine ⟨1,Or.inr rfl,hp,?_⟩
+    intro x
+    rw [hmon x,hsum (fun i => x^(2^i+1))]
+    norm_num [he]
+
+end HackingMath.CoefficientBridge
+
+#print axioms HackingMath.CoefficientBridge.low_gap_classification_from_polar
