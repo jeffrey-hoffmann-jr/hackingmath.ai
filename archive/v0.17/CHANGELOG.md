@@ -1,0 +1,28 @@
+# Revision history
+
+## v0.17 — 15 December 2026 (prepared update)
+
+- LaTeX equation typesetting and regenerated PDF/MathML from a common manuscript source; no theorem changes intended.
+- Added learning pages and exact browser-based finite examples, stable theorem anchors, contents navigation, BibTeX, citation metadata, sitemap and versioned downloads.
+- Revised public-facing language; retained v0.16 download paths and the open-draft status.
+- The v0.17 package is prepared for deployment; live production checks are separate.
+
+## v0.16 — 15 December 2026 (initial public launch)
+
+- Added the approved human project identity, Jeffrey Hoffmann, and AI contribution statement to the manuscripts.
+- Added CC BY 4.0 for original research and site text and MIT for original code.
+- No mathematical claims, computational results or proof arguments changed.
+- Personal GitHub and LinkedIn links configured in the launch build. The root website was accessible publicly over HTTPS. New issue submission was not tested without authentication.
+
+## v0.15 — 15 December 2026 (prepublication review edition)
+
+- Converted the two v0.14 review drafts into directly numbered hackingmath.ai papers 001 and 002.
+- Reopened and adversarially audited the core proofs; no new fatal error identified within the stated scope. Kept general proof and finite theorem status distinct.
+- Added an explicit separate finite theorem to 001 and independent-in-implementation verifier of both papers' finite ranks. Re-ran generation, direct exponent checks and symbolic queries.
+- Added modern prior-art references, documented inaccessible records, removed nonessential equivalence-class novelty claims, and retained all assumptions for the general 002 proof.
+- Added shared disclosure, public review template, reference audit, dependency ledger, and reproducibility instructions.
+- No public release, journal submission, external endorsement or authorship/license decision has occurred.
+
+## Earlier research
+
+The prepublication working versions v0.1–v0.14 and experiments through 032 remain in the historical research archive. Those versions may contain superseded claims or numerical errors; the present two manuscripts govern the review edition. Only reviewed and appropriately attributed excerpts of the historical archive should be posted publicly.

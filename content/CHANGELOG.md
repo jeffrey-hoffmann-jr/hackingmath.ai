@@ -1,5 +1,11 @@
 # Revision history
 
+## Paper 001 v0.18 — 16 December 2026
+
+- Revised the manuscript, abstract and theorem status to report the verified unrestricted APN classification; separated dimension and other unverified corollaries.
+- Added the immutable Lean source, CI evidence and proof-route correspondence in Section 8. No new mathematical claims or proof objectives.
+- Paper 002 remains v0.17. The v0.17 and v0.16 research downloads are preserved byte-for-byte.
+
 ## v0.17 — 15 December 2026 (prepared update)
 
 - LaTeX equation typesetting and regenerated PDF/MathML from a common manuscript source; no theorem changes intended.

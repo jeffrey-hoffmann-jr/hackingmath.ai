@@ -1,5 +1,7 @@
 # Learn the mathematics · Paper 001
 
+**Verification update (v0.18):** the unrestricted APN classification is machine-verified; dimension and counting claims remain outside the certificate. [Evidence and scope](https://hackingmath.ai/papers/001/verification/).
+
 ## 1. Finite fields and Boolean functions
 
 A Boolean function outputs either 0 or 1. We work over a binary finite field $E=\mathbb F_{2^n}$: a set of $2^n$ elements with addition, multiplication and division by nonzero elements. Field addition in a polynomial basis is bitwise XOR. The absolute trace $\operatorname{Tr}(z)=z+z^2+\cdots+z^{2^{n-1}}$ takes field values into bits.

@@ -1,22 +1,24 @@
 # Scalar switching of the Gold cube
 
-**hackingmath.ai · Paper 001 · Open research draft v0.17 · 15 December 2026**
+**hackingmath.ai · Paper 001 · Open research manuscript v0.18 · 16 December 2026**
 
 **Human project initiator and editor:** Jeffrey Hoffmann · ChatGPT-assisted research and proof drafting. See the shared methodology for contribution details.
 
 **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), to the extent rights are held in the original material. Third-party material is excluded.
 
-**Review status:** AI-assisted manuscript prepared for public scrutiny; not submitted to a journal, independently reviewed, or formally certified. Historical priority remains unresolved.
+**Verification and review status:** The unrestricted APN classification in Theorem 1 is machine-verified in Lean 4, as of 16 December 2026. Dimension, counting and other corollaries remain outside this formal certificate. This AI-assisted manuscript has not been submitted to a journal or independently peer reviewed. Historical priority remains unresolved. This revision updates the evidence and scope, not the mathematical claims.
 
 
 ## Abstract
-For $E=\mathbb F_{2^n}$, $n\ge 7$, and $k$ in $E^*$, we give a proof draft that $x^3+kh(x)$, for arbitrary Boolean h, is APN exactly when h is an affine function plus $\operatorname{Tr}(cx^3)+\epsilon\operatorname{Tr}(k^{-3}x^9)$, with $\operatorname{Tr}(ck)=0$ and $\epsilon$ binary. The proof reduces the established switching criterion to a Laurent polynomial identity and isolates its coefficients by cyclic binary carries. A short alternating-form argument excludes all higher degrees. The proposed classification yields the dimension of a singular-plane span and exact labelled counts. We distinguish the general proof from finite computational verification.
+For $E=\mathbb F_{2^n}$, $n\ge7$, and $k\in E^*$, we prove that $x^3+kh(x)$, for arbitrary Boolean $h$, is APN exactly when $h$ is an affine function plus $\operatorname{Tr}(cx^3)+\epsilon\operatorname{Tr}(k^{-3}x^9)$, with $\operatorname{Tr}(ck)=0$ and binary $\epsilon$. The proof uses the established switching criterion, a Laurent polynomial identity, cyclic binary carries and an alternating-form obstruction to higher degrees. The unrestricted equivalence is now machine-verified in Lean 4. We also present the dimension and counting consequences of the manuscript's argument; these have not been formally certified. Independent finite certificates cover dimensions 7–12. Historical originality and independent expert review remain open.
 
-**Theorem 1 (general proof proposed for review).** Let $E=\mathbb F_{2^n}$ with $n\geq7$ and $k\ne0$. For any Boolean function $h:E\to\mathbb F_2$, the map $x\mapsto x^3+kh(x)$ is APN if and only if
+**Theorem 1 (machine-verified APN classification).** Let $E=\mathbb F_{2^n}$ with $n\geq7$ and $k\ne0$. For any Boolean function $h:E\to\mathbb F_2$, the map $x\mapsto x^3+kh(x)$ is APN if and only if
 
 $$h(x)=\ell(x)+\operatorname{Tr}(cx^3)+\epsilon\operatorname{Tr}(k^{-3}x^9),\qquad \operatorname{Tr}(ck)=0,$$
 
-where $\ell$ is affine, $c\in E$ and $\epsilon\in\mathbb F_2$. The switch space has binary dimension $2n+1$, and the singular-plane wedge span defined below has dimension $\binom n2-n$. No initial degree restriction is imposed on $h$.
+where $\ell:E\to\mathbb F_2$ is affine, $c\in E$ and $\epsilon\in\mathbb F_2$. No initial degree restriction is imposed on $h$.
+
+**Dimension consequences (not machine-verified).** The manuscript's dimension argument gives $\dim_{\mathbb F_2}H_k=2n+1$ and $\dim U_k=\binom n2-n$. The formal certificate for Theorem 1 does not include these dimension statements or the counting, optimal-test and equivalence-class consequences in Section 6. They remain subject to independent review.
 
 ## 1. Definitions and reduction
 
@@ -140,7 +142,7 @@ Write S in the wedge basis of alternating three-forms. If any triple {i,j,l} has
 If h has algebraic degree $d>3$, take d-3 coordinate derivatives along distinct variables of a maximal-degree monomial. The result has degree exactly three: the chosen monomial survives with its remaining three variables, and no other monomial can yield that same coefficient. Difference stability keeps the result in $H_k$, contradicting the previous paragraph. Hence every member of $H_k$ has degree at most two, as claimed.
 
 
-This completes the proposed proof of Theorem 1. The critical coefficient-isolation argument in §§3–4 and its consequences are open to public criticism.
+This completes the manuscript proof of Theorem 1. The alternative formal proof described in Section 8 establishes the same classification; the exposition and consequences remain open to public criticism.
 
 ## 6. Corollaries and boundaries
 
@@ -169,7 +171,22 @@ Transport by input scaling and output scaling covers all directions: replacing k
 
 ## 8. Validation status and review targets
 
-The universal coefficient-isolation lemma was rechecked in the hand proof and in 26 unbounded integer counterexample queries (all UNSAT, with four SAT positive controls). The direct modular exponent audit checks 1,161 targets in 62 dimensions. These two audits are supplied as `reproduce/audit_cyclic_smt.py` and `reproduce/audit_exponents.py`, together with solver inputs and logs. The SMT encodings verify specified arithmetic statements, not a machine-checked proof of the whole theorem. The finite certificates above have a separate exact linear-algebra justification. All computations were conducted within the same AI-assisted research process; no external endorsement is claimed. We welcome corrections to the cyclic case split, field coefficient comparison, degree reduction, or attribution. No conclusion about arbitrary APN centres, higher output rank, ABC or RH follows.
+### Machine-verified classification
+
+The Lean 4 endpoint `HackingMath.CoefficientBridge.paper001_apn_classification` proves Theorem 1 for every finite field of characteristic two of cardinality $2^n$, with $n\ge7$, nonzero $k$, and arbitrary bit-valued $h$. The predicate `apnCollision` says that for every nonzero direction $a$, equality of derivatives at $x$ and $y$ forces $y=x$ or $y=x+a$. In characteristic two these two inputs always share their derivative, so the predicate expresses the usual APN bound. The classification uses a binary constant $d$ and a binary-valued additive map $l$ in place of the single affine map $\ell$.
+
+- [Immutable Lean source, commit 12caf37b6bebbff2cf136b97385e7933ecfecbac](https://github.com/jeffrey-hoffmann-jr/hackingmath.ai/blob/12caf37b6bebbff2cf136b97385e7933ecfecbac/formal/Paper001CoefficientBridge.lean).
+- [Successful pull-request verification, run 49899434102](https://github.com/jeffrey-hoffmann-jr/hackingmath.ai/actions/runs/49899434102); [successful push verification, run 49899420222](https://github.com/jeffrey-hoffmann-jr/hackingmath.ai/actions/runs/49899420222).
+- Lean and Mathlib v4.36.0; 31 draft and 118 bridge declarations audited. The endpoint depends only on `propext`, `Classical.choice`, and `Quot.sound`. No admitted proof was accepted. The resolved Lake dependency manifest is recorded by CI, not committed as a transitive lockfile.
+- [Reproduction instructions and verification scope](https://hackingmath.ai/papers/001/verification/).
+
+### Correspondence of proof routes
+
+The formal development proves the APN-to-kernel equivalence directly from derivative collisions (`scalar_cube_apn_iff_kernel`). It constructs the quadratic trace representation (`quadratic_polar_reconstruction`), proves high-gap and low-gap elimination and assembles the quadratic classification (`hypothesis_Q`). The higher-degree exclusion follows the cyclic edge obstruction of Section 5, using uniqueness of three-index Frobenius polynomial coefficients instead of an explicit scalar extension. Induction on the number of nonperiods replaces the maximal-degree monomial argument: a finite difference along a nonperiod inherits all previous periods and acquires that direction as an additional period. The theorem `cubic_trace_rigidity` forces the third difference to vanish; `paper001_classification` then establishes the unrestricted kernel equivalence. Composing with the APN bridge gives the final endpoint.
+
+### Separate computational evidence and boundaries
+
+The universal coefficient-isolation lemma was rechecked in the hand proof and in 26 unbounded integer counterexample queries (all UNSAT, with four SAT positive controls). The direct modular exponent audit checks 1,161 targets in 62 dimensions. These two audits are supplied as `reproduce/audit_cyclic_smt.py` and `reproduce/audit_exponents.py`, together with solver inputs and logs. The SMT encodings check specified arithmetic statements, not the Lean proof; the two forms of evidence are distinct. The finite certificates above have a separate exact linear-algebra justification. All computations and formalization were conducted within the same AI-assisted research process; no external endorsement is claimed. The dimension formula, wedge rank, labelled counts, minimum full-direction tests and EA/CCZ consequences are not covered by the formal certificate. The subsequent dimension experiment was not accepted by CI and is excluded from the verified source. Paper 002 is not formally certified by this work. We welcome corrections to the cyclic case split, field coefficient comparison, degree reduction, or attribution. No conclusion about arbitrary APN centres, higher output rank, ABC or RH follows.
 
 ## References and priority notes
 

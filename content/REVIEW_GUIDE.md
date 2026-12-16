@@ -6,6 +6,8 @@ These manuscripts seek critical, independent feedback from visitors. In particul
 
 **Paper 001**
 
+- For v0.18, independently reproduce the pinned Lean endpoint and compare its exact statement to Theorem 1. See [verification evidence](https://hackingmath.ai/papers/001/verification/). Review the dimension and counting consequences separately; they are not machine-verified.
+
 - §§2–4: Verify the trace representation and even midpoint, the Artin–Schreier substitution, coefficient identity and cyclic-carry case split. Pay particular attention to n=7 and n=8, exponents −46 and −21, and the second midpoint term. Compare the mathematical conditions to the SMT encoding rather than treating an UNSAT result as a theorem certificate.
 - §5: Check scalar extension of the polar subspace, exclusion of the gap-three generator from coordinate contractions and degree reduction by finite differences.
 - §7: Independently regenerate the finite singular-plane ranks, cubic prolongation ranks and cube-coset representatives.

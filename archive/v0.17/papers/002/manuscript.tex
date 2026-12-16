@@ -1,0 +1,584 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  11pt,
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \setmainfont[]{DejaVu Serif}
+  \setmathfont[]{DejaVu Math TeX Gyre}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Exact correlation fibers and optimal certificates for projected Gold lifts},
+  pdfauthor={Jeffrey Hoffmann (human initiator and editor)},
+  colorlinks=true,
+  linkcolor={black},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={blue},
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Exact correlation fibers and optimal certificates for projected
+Gold lifts}
+\author{Jeffrey Hoffmann (human initiator and editor)}
+\date{Open research draft · v0.17 · 15 December 2026}
+
+\begin{document}
+\maketitle
+
+{
+\hypersetup{linkcolor=}
+\setcounter{tocdepth}{2}
+\tableofcontents
+}
+\textbf{hackingmath.ai · Paper 002 · Open research draft v0.17 · 15
+December 2026}
+
+\textbf{Human project initiator and editor:} Jeffrey Hoffmann ·
+ChatGPT-assisted research and proof drafting. See the shared methodology
+for contribution details.
+
+\textbf{License:} \href{https://creativecommons.org/licenses/by/4.0/}{CC
+BY 4.0}, to the extent rights are held in the original material.
+Third-party material is excluded.
+
+\textbf{Review status:} AI-assisted manuscript prepared for public
+scrutiny; not submitted to a journal, independently reviewed, or
+formally certified. Historical priority remains unresolved.
+
+The general result uses the quadratic part of Paper 001, stated as
+Hypothesis Q. The finite results have a separate proof that does not
+assume Q.
+
+\subsection{Abstract}\label{abstract}
+
+We study a fixed-coordinate inverse problem for the complete signed
+second-derivative correlation signature of a Boolean lift of the Gold
+cube projected along one binary output line. Under an explicitly stated
+quadratic-polar classification, the signature fiber has exactly
+\(2^{4n}\) members and two classes modulo translations and affine
+additions. The exact minimum number of labelled signed correlations
+certifying membership in the fiber is \(2n^2-5n+2\), against arbitrary
+Boolean candidates. The proof uses the annihilator of saturated
+direction wedges and its one-dimensional cubic prolongation. In
+particular, it bypasses the earlier nonlinear projected-map
+reconstruction proof and its additional Laurent coefficient obstruction.
+Exact finite certificates in \(n=7,\ldots,12\) establish these
+conclusions independently of the general classification argument. We
+distinguish the number of aggregate observations from their evaluation
+cost.
+
+\subsection{1. Setup and results}\label{setup-and-results}
+
+Let \(E=\mathbb F_{2^n}\), \(n\ge 7\), let \(k\) in \(E^*\) be fixed,
+let W=\(E/\langle k\rangle\), and let \(\pi:E\to W\) be the quotient.
+Write \(V=E\oplus W^*\), \(m=2n-1\), \(N=2^m\), \(F(x)=\pi(x^3)\), and
+\(P_0(x,y)=\langle y,F(x)\rangle\). Here \(W^*\) is the binary dual of
+W. Write \(B(a,b)=ab(a+b)\) for the alternating polar of \(x^3\), and
+\(\Delta_u P(z)=P(z+u)+P(z)\). For any Boolean \(P:V\to\mathbb F_2\)
+define
+
+\[A_P(u,v)=\sum_{z\in V}(-1)^{\Delta_u\Delta_vP(z)}.\]
+
+The direction pairs are labelled; changing basis in a binary two-plane
+does not change the second difference. Dependent pairs always give +N. A
+probe is the exact signed integer \(A_P(u,v)\) for one independent pair.
+No noise, samples, or evaluation-cost bound is assumed. Let L be the
+binary linear space generated by all affine functions on V, the x-only
+functions \(\langle c,F(x)\rangle\) for \(c\) in \(W^*\), the x-only
+function \(h^*(x)=\operatorname{Tr}(k^{-3}x^9)\), and the cross terms
+\(\langle y,\pi B(x,t)\rangle\) for t in E.
+
+\textbf{Hypothesis Q (Paper 001, §§2--4).} The quadratic polar space of
+Boolean \(h:E\to\mathbb F_2\) satisfying \(\Delta_a\Delta_b h=0\) on
+every pair with \(B(a,b)=k\) is exactly
+
+\[
+\begin{aligned}H=\{&\operatorname{Tr}(cB(a,b))+\epsilon\operatorname{Tr}(k^{-3}(a^8b+ab^8)):\\ &\operatorname{Tr}(ck)=0,\ \epsilon\in\mathbb F_2\}.\end{aligned}
+\]
+
+It has binary dimension n.~This hypothesis concerns quadratic functions
+only. It does not assume the unrestricted switching classification or
+any projected reconstruction theorem.
+
+\textbf{Theorem 1.} Under Hypothesis Q, \(A_P=A_{P_0}\) if and only if P
+belongs to \(P_0+L\). The fiber has \(2^{4n}\) members, and its quotient
+by input translations and affine scalar additions has precisely two
+classes, represented by \(P_0\) and \(P_0\)+\(h^*\). No claim is made
+about equivalence under arbitrary linear coordinate changes.
+
+\textbf{Theorem 2.} Under Hypothesis Q, the minimum number of fixed
+labelled probes certifying membership in this fiber is
+
+\[\binom m2-2n+1=2n^2-5n+2.\]
+
+A set of independent saturated wedge probes and one zero probe attains
+this bound. The lower bound also applies to a deterministic adaptive
+certifier on the reference-answer transcript. The task is exact
+membership certification of this one reference fiber, not universal
+recovery of arbitrary Boolean functions.
+
+\textbf{Theorem 3 (finite, independent of Hypothesis Q).} Theorems 1 and
+2 hold for \(n=7,\ldots,12\), every \(k\ne 0\), by the finite
+certificates of §6. In these dimensions there are also certificates of
+the same optimal size consisting exclusively of saturated probes. This
+theorem rests on exact finite linear algebra, not on extrapolation of
+ranks.
+
+\subsection{2. Explicit compatible
+functions}\label{explicit-compatible-functions}
+
+The cube has the APN property because for any independent a,b its second
+difference \(B(a,b)\) is nonzero. For the scalar lift expand directly:
+
+\[
+\begin{aligned}\Delta_{(a,c)}\Delta_{(b,d)}P_0(x,y)={}&\langle y,\pi B(a,b)\rangle\\&+\langle c,\Delta_bF(x+a)\rangle+\langle d,\Delta_aF(x+b)\rangle.\end{aligned}
+\]
+
+If \(\pi B(a,b)\ne0\), summation over y cancels, and the correlation is
+zero. Otherwise the shifted arguments of the derivatives can be replaced
+by x and the exponent is
+
+\[\langle c,F(b)\rangle+\langle d,F(a)\rangle+\langle c,\pi B(b,x)\rangle+\langle d,\pi B(a,x)\rangle.\]
+
+Thus the reference correlation is saturated (+N or -N) exactly when
+\(\pi B(a,b)=0\) and the displayed linear part in x vanishes. Every
+other reference correlation is zero. This includes pure-y and pure
+singular-x pairs among the saturated directions.
+
+Every affine addition preserves all second differences. Every x-only
+projected component has zero polar on the pairs with \(\pi B(a,b)=0\).
+The same holds for \(h^*\): for \(B(a,b)=k\), set \(b=at\) and
+\(z=t^2+t=k/a^3\); then its polar equals
+\(\operatorname{Tr}((t^8+t)/z^3)=\operatorname{Tr}(z+z^{-1}+z^{-2})=0\),
+since \(\operatorname{Tr}(z)=0\). Dependent pairs have zero polar as
+well. At all remaining directions, the sum over y still cancels after
+these offsets are added. Cross terms are induced by an x-translation of
+\(P_0\), up to a linear function of y. The offset space is stable under
+translation modulo affine additions because its generators have degree
+\(\le2\). Hence every member of \(P_0+L\) has the full reference
+signature, without assuming Hypothesis Q.
+
+The dimension of the affine space on V is \(m+1=2n\). The n-1 projected
+cube components and \(h^*\) are independent modulo affine functions:
+their trace polynomials have disjoint cyclic exponent orbits of gaps one
+and three, and the gap-one components are identified by
+\(\operatorname{Tr}(ck)=0\). Both orbits have length n for \(n\ge 7\).
+The map \(t\mapsto\pi B(\cdot,t)\) is injective: for \(t\ne 0\) the
+unprojected linear map has kernel \(\langle t\rangle\) and rank n-1, so
+its image cannot lie in \(\langle k\rangle\). Cross terms have no
+nonzero x-only or affine intersection. Therefore dim \(L=4n\). Let Q be
+the polar space of L, of dimension \(2n\) (the symbol Q here denotes a
+space, not Hypothesis Q). All members of L have degree \(\le2\).
+
+\subsection{3. A direct computation of the saturated wedge
+annihilator}\label{a-direct-computation-of-the-saturated-wedge-annihilator}
+
+Let U be the span in the binary exterior square of V of all wedges u∧v
+of saturated reference directions. We prove \(U^perp=Q\) using only
+Hypothesis Q and an elementary linear-map lemma. This replaces the prior
+proof that first reconstructed an arbitrary unknown vector map, reduced
+its degree and then eliminated a spurious quadratic architecture with a
+Laurent constant-coefficient calculation.
+
+Let q be any Boolean quadratic with polar annihilating all saturated
+wedges. Pure-y saturation forces its y-y polar to be zero. Pure
+singular-x saturation forces its x-x polar into H by Hypothesis Q. Thus,
+modulo affine terms, the only other part of q is
+\(\langle y,g(x)\rangle\) for a binary-linear \(g:E\to W\).
+
+For \(B(a,b)=k\) put \(J_{ab}\)(t)=(pi B(a,t),pi B(b,t)). Every
+character (d,c) annihilating im \(J_{ab}\) gives a saturated direction
+pair ((a,c),(b,d)); evaluating the polar of q on it shows
+\(\langle d,g(a)\rangle+\langle c,g(b)\rangle=0\). Hence (g(a),g(b))
+belongs to im \(J_{ab}\) for every singular pair. Conversely, known
+translations satisfy this condition.
+
+\textbf{Linear-map lemma.} Under Hypothesis Q, these joint-image
+constraints on a binary-linear g imply g(x)=pi B(x,t) for a unique t in
+E.
+
+Proof. Define \(H_0(z)\)=\(z^2\)+kz. Its kernel is \(\langle k\rangle\),
+and its image is the trace-zero hyperplane after division by \(k^2\), by
+the Artin--Schreier map. For representatives v,w in E of two quotient
+values, membership of (pi v,pi w) in im \(J_{ab}\) is equivalent to
+
+\[b^2H_0(v)+a^2H_0(w)=0.\qquad (1)\]
+
+Indeed t can be adjusted by a and b to obtain any chosen
+representatives, since \(B(a,b)=k\). The equations B(a,t)=v, B(b,t)=w
+imply \(kt=bv\)+aw. Conversely substitute t=(bv+aw)/\(k\) into the first
+equation; its discrepancy is a/k\^{}2 times the left side of (1). The
+second equation follows from the identity \(kt=b\) B(a,t)+a B(b,t). This
+proves (1).
+
+Choose a binary-linear lift g\textasciitilde{} of g to E and put
+\(Z=H_0\) o g\textasciitilde. The alternating E-valued bilinear form
+C(a,b)=\(b^2\) Z(a)+\(a^2\) Z(b) vanishes on singular pairs. Each scalar
+component is an alternating bilinear form over the binary field. In
+binary coordinates every such form is the polar of a quadratic Boolean
+function, by taking its off-diagonal coefficients as coefficients of
+degree-two monomials. Hence each component is described by Hypothesis Q.
+Combining component coefficients yields
+
+\[
+\begin{aligned}C(a,b)&=M(B(a,b))+v\operatorname{Tr}(k^{-3}(a^8b+ab^8)),\\ M&:E\to E\text{ binary-linear},\quad M(k)=0,\quad v\in E.\end{aligned}\qquad (2)\]
+
+Every binary-linear map \(E\to E\) has a unique polynomial
+\(\sum_i z_i X^{2^i}\), \(i=0\),\ldots,n-1, by dimension and the root
+bound. Compare (2) as a reduced bivariate polynomial, using indices
+modulo n.~All nonzero exponent pairs on the left contain index 1; the M
+term uses adjacent cyclic pairs; the v term uses gap-three cyclic pairs.
+The pair \{2,5\} occurs only in the v term and has nonzero factor
+\((k^{-3})^{2^2}\). Thus \(v=0\). The only adjacent pairs containing 1
+are \{0,1\} and \{1,2\}; it follows that
+
+\[Z(a)=z_0a+z_1a^2+z_2a^4,\quad M(s)=z_0s+z_2s^2,\quad z_0=kz_2.\]
+
+Since \(\operatorname{Tr}(Z(a)/k^2)\)=0 for every a, nondegeneracy of
+trace gives
+
+\[\frac{z_0}{k^2}+\left(\frac{z_1}{k^2}\right)^{2^{n-1}}+\left(\frac{z_2}{k^2}\right)^{2^{n-2}}=0.\]
+
+This determines z1 uniquely from z2. Write \(z_2=t^2\). Direct expansion
+gives \(H_0(B(a,t))\)=k \(t^2\) a+(\(t^4\)+k t)\(a^2\)+\(t^2\) \(a^4\),
+which has precisely the same z0,z2 and satisfies the trace condition, so
+also has the same z1. Then g(a)=pi B(a,t) by the kernel of \(H_0\).
+Uniqueness follows from the injectivity proved in §2. QED.
+
+The lemma proves that any quadratic polar in \(U^perp\) belongs to Q.
+The reverse inclusion follows from §2, since the known perturbations
+preserve the entire signature. Hence
+
+\[U^\perp=Q,\quad \dim U=R=\binom m2-2n.\qquad (3)\]
+
+This direct calculation needs neither the unrestricted scalar
+classification nor the earlier projected rank theorem.
+
+\subsection{4. The cubic prolongation and exclusion of higher
+degree}\label{the-cubic-prolongation-and-exclusion-of-higher-degree}
+
+Let T be the space of alternating trilinear forms S on V such that every
+contraction \(\iota_v S\) belongs to Q. We prove that T is precisely the
+binary line spanned by \(S_0\), the constant third derivative of
+\(P_0\).
+
+The y-y block of every form in Q vanishes, so S has no terms with at
+least two \(W^*\) arguments. On \(E^3\) all contractions of S lie in H.
+To see that \(S|_{E^3}=0\), extend scalars to an algebraic closure K and
+use the independent covectors \(e_i(x)=x^{2^i}\) (independence follows
+from the polynomial root bound). The extension of H has support on
+cyclic adjacent edges \(e_i\wedge e_{i+1}\) and a single gap-three
+generator \(\sum_i(k^{-3})^{2^i}e_i\wedge e_{i+3}\), with all
+coefficients nonzero. For each dual coordinate direction, its
+contraction has no wedge involving that coordinate; hence its gap-three
+coefficient vanishes. Any nonzero triple in \(S|_{E^3}\) would require a
+triangle of adjacent edges in the cyclic n-gon, impossible for
+\(n\ge 7\). Therefore the pure-x triple part vanishes.
+
+For its mixed part, Q's cross terms give a unique binary-linear
+\(T_0:E\to E\) with
+
+\[S(a,x,y)=\langle y,\pi B(a,T_0(x))\rangle.\]
+
+Linearity follows from uniqueness and trilinearity. Alternation gives
+\(B(a,T_0(a))\) in \(\langle k\rangle\) for every a. We need the
+following small algebraic observation. For binary-linear
+\(T_0(a)=\sum_i t_i a^{2^i}\), the reduced univariate polynomial of
+\(B(a,T_0(a))\) on \(E^*\) has only weight-two exponents containing bit
+0 or 1, and weight-one exponents at bits 1 or 2; expand
+\(a^2T_0(a)+aT_0(a)^2\) to see this. No exponent is zero modulo
+\(2^n-1\). Since its values lie in \(\langle k\rangle\), its square
+equals k times itself; its nonzero exponent support must be closed under
+cyclic rotation of the n bits. No full orbit of singleton bits fits the
+support, and any pair of bits has at most four rotations, counted with
+multiplicity among n rotations, meeting \{0,1\}. Since \(n\ge 7\) no
+pair orbit fits either. Thus \(B(a,T_0(a))\)=0 everywhere. For
+\(a\ne 0\) this means \(T_0(a)\in\{0,a\}\). A linear map of this type is
+either zero or identity (apply it to the sum of two distinct nonzero
+vectors with opposite choices). Therefore \(S=0\) or \(S=S_0\). The
+nonzero \(S_0\) has its contractions in Q by the definition of the cross
+terms and projected cube components. This proves dim \(T=1\).
+
+Select R saturated probes whose wedges form a basis of U. If P matches
+their signs, its second differences on those directions are constant,
+since each signed sum is at its extreme magnitude. Every first
+difference of P therefore has zero second difference in those
+directions. For a cubic P, this implies every contraction of its top
+tensor annihilates the basis wedges and belongs to Q. Thus its cubic
+tensor is 0 or \(S_0\). Higher-degree P cannot occur: take coordinate
+differences along a maximal-degree monomial to obtain a degree-four
+function satisfying constant-second-difference constraints. Its nonzero
+alternating four-form has all contractions in T. But the contraction map
+of a nonzero alternating four-form has rank at least four: evaluate on a
+four-tuple with nonzero value and evaluate the four contractions on the
+complementary triples, giving a diagonal invertible matrix. This
+contradicts dim \(T=1\). The reduction preserves the maximal monomial's
+remaining coefficient, which cannot cancel with a different monomial.
+
+If the resulting P has degree \(\le3\) and cubic tensor \(S_0\), its
+difference from \(P_0\) is quadratic or lower and annihilates U; hence P
+belongs to \(P_0+L\). Otherwise P itself is quadratic or lower, and
+every one of its correlations is saturated. A single probe with
+reference zero excludes it. Such a probe exists, since for nonzero a the
+map B(a,.) has rank n-1 and its projection cannot be identically zero.
+This proves that \(R+1\) probes suffice and that agreement on the full
+signature implies membership in \(P_0+L\). Section 2 proves the
+converse. Theorem 1 follows, including the raw count \(2^{4n}\).
+
+For the quotient count, use x-translations to remove cross terms and
+affine additions to remove all affine functions. Remaining x-only
+projected cube components are removed by y-translations. A further
+x-translation preserving the cross architecture up to affine terms must
+have \(t=0\) by injectivity of \(t\mapsto\pi B(\cdot,t)\). No
+combination of the remaining affine and projected components can equal
+\(h^*\), by distinct trace gaps. This leaves precisely two equivalence
+classes.
+
+\subsection{5. Optimality and query
+cost}\label{optimality-and-query-cost}
+
+Consider at most R probes. If their saturated wedges span a proper
+subspace of U, there is a quadratic polar vanishing on all these wedges
+but not on U. Its quadratic function added to \(P_0\) matches all
+measured saturated signs, and all measured zero values (adding a
+constant second difference only flips a signed sum). It does not match
+the full signature. Therefore R independent saturated wedges are
+necessary. If exactly R probes are available, they must all be saturated
+and independent. Their prescribed signs form a consistent system of R
+independent linear equations on the space of quadratic polars. A
+quadratic function with such polar imitates all R answers, but fails a
+reference-zero probe. Thus \(R+1\) is necessary. Together with §4 this
+proves Theorem 2. The same argument applies to the reference-answer
+branch of any deterministic adaptive certifier.
+
+The number of direction planes is \((2^m-1)(2^m-2)/6\), exponential in
+m. This reduction is about aggregate signed observations, each of which
+may require summing N terms. If instead each query returns an individual
+four-point parity, exact certification of the affine fiber \(P_0+L\)
+requires at least \(N-4n\) independent binary equations: the
+matching-reference transcript must have a kernel contained in L. When an
+all-saturated certificate exists, its pointwise second-difference
+constraints have exactly this rank and a basis suffices. Section 6
+proves that existence for the finite cases; Appendix A records a
+separate general proof under Hypothesis Q. With individual truth-table
+value queries a deterministic exact certifier must inspect all N points
+along the reference transcript: changing a single unqueried bit leaves
+the transcript unchanged but creates a difference of degree m, not in L.
+These facts prevent equating observation compression with
+polynomial-time black-box certification.
+
+\subsection{6. Exact finite certificates independent of Hypothesis
+Q}\label{exact-finite-certificates-independent-of-hypothesis-q}
+
+The standard-library Python implementation
+\texttt{reproduce/generate\_certificates.py} constructs certificates
+from scratch. It imports no earlier experiment modules and reads no
+earlier certificates. It checks field irreducibility, solves the
+Artin--Schreier equation to enumerate singular planes (one
+representative per plane), chooses multiplicative cube-coset
+representatives, generates pure-y and pure singular-x probes and the
+joint-image annihilator probes of §3, and eliminates their wedges and
+augmented signs. It stops selecting candidates when the target rank and
+augmented rank have been reached. It checks each selected probe's actual
+constant second difference on an affine information set, which suffices
+because \(P_0\) is cubic. It constructs all \(4n\) known compatible
+functions and checks independence on the degree-two information set.
+Finally it computes the rank of all contractions on alternating triples;
+the observed nullity is exactly one. These ranks, rather than the scalar
+classification or the linear-map lemma, establish (3) and §4 in each
+case. The augmented sign rank \(R+1\) proves that the extra saturated
+probe excludes every quadratic impostor, so the same optimal size works
+with no zero probe. Scaling transports the conclusions to every k: when
+k'=\(s^3\) k, the input transformation \(x\mapsto sx\) and the induced
+quotient-dual change of y identify the two references. The cubic cosets
+exhaust all nonzero k; there is one for odd n and three for even n.
+
+\begin{longtable}[]{@{}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedleft\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedleft
+n
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+m
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+wedge rank R
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+cubic nullity
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+minimum probes
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedleft
+fiber dimension
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+7 & 13 & 64 & 1 & 65 & 28 \\
+8 & 15 & 89 & 1 & 90 & 32 \\
+9 & 17 & 118 & 1 & 119 & 36 \\
+10 & 19 & 151 & 1 & 152 & 40 \\
+11 & 21 & 188 & 1 & 189 & 44 \\
+12 & 23 & 229 & 1 & 230 & 48 \\
+\end{longtable}
+
+Release execution: 12 cases, 3,132 enumerated singular planes, 24,677
+candidate probes considered, 37,210 exact affine saturation checks, all
+assertions passed. \texttt{reproduce/projected\_certificates.json}
+contains the selected directions and signs and an extra saturated and
+reference-zero probe for each case;
+\texttt{reproduce/generator\_results.txt} records the run. A separate
+implementation, \texttt{reproduce/verify\_release.py}, reads the
+certificates but imports no generator code, uses carryless
+multiplication followed by polynomial remainder and low-pivot
+elimination, recomputes the field projection and the actual reference
+and packed-kernel parities, checks rank and augmented rank and cubic
+prolongation, and verifies the zero probe is balanced using the affine
+information set. Both implementations were executed successfully. The
+independent-in-implementation verifier's output is in
+\texttt{reproduce/verifier\_results.txt}.
+
+For clarity, the finite logical implication is as follows. The \(4n\)
+explicit compatible generators in §2 give an upper bound on the
+saturated wedge rank of \(\binom m2-2n\); the checked basis attains that
+rank, so its annihilator equals the known polar space. The checked cubic
+rank shows directly that the cubic prolongation has dimension one, and
+it contains \(S_0\). The degree-four contraction argument in §4 uses
+only this dimension, so the finite classification follows without using
+Hypothesis Q. The extra probe's verified augmented rank rules out
+quadratic impostors. The lower bound argument in §5 depends only on the
+wedge rank and holds in each of these cases. No external independent
+human review is claimed.
+
+\subsection{7. Prior work and scope}\label{prior-work-and-scope}
+
+The generalized Maiorana--McFarland representation and its
+affine-on-cosets characterization are established (A. A. Polujan, A.
+Pott, Cubic bent functions outside the completed Maiorana--McFarland
+class, Des. Codes Cryptogr. 88 (2020), 1701--1722, DOI
+10.1007/s10623-019-00712-y, Proposition 1.3). Differential-equivalence
+and DDT-equivalence are established (A. Gorodilova, On the differential
+equivalence of APN functions, ePrint 2017/907; C. Boura, A. Canteaut, J.
+Jean, V. Suder, Two notions of differential equivalence on Sboxes,
+ePrint 2018/617). Scalar switching and the switched cube are established
+(Paper 001 references). The present reference lift need not be bent. Our
+proposed contribution is the specific labelled signed-correlation fiber
+and exact aggregate certificate size. No claim of historical priority,
+general Boolean reconstruction, efficient cryptographic attacks, or
+implications for arithmetic geometry is made. The general hypothesis
+remains subject to external review; the finite theorem is independent of
+it. Related contemporary work on affine-flat sums includes C. Kaspers,
+A. Polujan, F.-J. Soto, A. Pott, D. Gómez-Pérez and V. Anupindi,
+Nonvanishing flats of Boolean functions and higher-order sum-freedom,
+arXiv:2612.07480v1 (4 December 2026). That work studies flat counts and
+sum-freeness; it is relevant context rather than a verified precedent
+for the labelled fiber and exact certificate-size question here. See the
+release reference audit for limits of the literature check.
+
+\subsection{Appendix A. Optional all-saturated version
+(general)}\label{appendix-a.-optional-all-saturated-version-general}
+
+This argument is not a dependency of Theorems 1--2, which use a zero
+probe. It retains the earlier inhomogeneous obstruction as a short
+separate lemma. Suppose a quadratic function imitates \emph{all}
+saturated reference probes. Its y-y polar vanishes by pure-y probes and
+its x-x polar annihilates the singular wedges by pure singular-x probes.
+Write its cross part as \(\langle y,g(x)\rangle\) with g binary-linear.
+As in §3, the mixed saturation signs now imply (F(a)+g(a),F(b)+g(b)) in
+im \(J_{ab}\) for every singular pair. For \(Z=H_0\) o
+g\textasciitilde{} and \(H_0\) as in (1), substitution of the cube terms
+into (1) gives
+
+\[b^2Z(a)+a^2Z(b)=k^2(a^2+ab+b^2).\]
+
+Indeed \(b^2 H_0(a^3)+a^2 H_0(b^3)=k^2(a^2+ab+b^2)\), using
+\(k=ab(a+b)\). Write \(b=as\), \(z=s^2+s=k/a^3\), and
+\(Z(a)=\sum_i z_i a^{2^i}\). Divide by \(a^2\) and telescope
+\(s^{2^i}+s^2=\sum_{j=1}^{i-1}z^{2^j}\) for \(i\ge 2\). The equation
+becomes
+
+\[
+\begin{aligned}R(a)={}&k^2+k^3a^{-3}+z_0ka^{-2}\\ &+\sum_{i=2}^{n-1} z_i\sum_{j=1}^{i-1} k^{2^j}a^{2^i-3\cdot2^j}=0.\end{aligned}
+\]
+
+whenever \(\operatorname{Tr}(k/a^3)\)=0. Thus
+(1+\(\operatorname{Tr}(k/a^3)\))R(a)=0 on \(E^*\). In the reduced
+Laurent polynomial modulo \(a^{2^n-1}\)-1 its constant coefficient is
+\(k^2\). To check this, no nonconstant exponent in R is zero (one cyclic
+bit cannot equal an adjacent pair). None in the trace factor is zero. A
+constant arising from their product would require a single cyclic bit to
+equal the sum of two adjacent cyclic pairs, or the sum of two adjacent
+pairs to equal zero; neither is possible for \(n\ge 7\), since that sum
+has a proper nonempty cyclic bit set of weight two or four. The exponent
+-2 fits the single-bit case as 1-3, and -3 fits the zero case. Thus
+\(k^2\ne 0\) contradicts the polynomial identity. No quadratic imitates
+all saturated probes.
+
+For the R independent saturated wedges chosen in §4 there exists a
+quadratic impostor with their prescribed signs. Any two such impostors
+differ by a quadratic polar annihilating U. Pick a further saturated
+probe violated by one impostor; all violate it. This extra probe
+excludes precisely the unwanted degree \(\le2\) branch of §4. Thus there
+also exists a general \(R+1\) all-saturated certificate, subject to this
+separate polynomial argument. Its individual affine-plane parities give
+the \(N-4n\) independent binary equations described in §5.
+
+\end{document}

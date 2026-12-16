@@ -1,0 +1,1 @@
+PASS: 62 dimensions (7–64, 80, 96, 112, 128); 1161 isolating target checks by direct exponent matching.
