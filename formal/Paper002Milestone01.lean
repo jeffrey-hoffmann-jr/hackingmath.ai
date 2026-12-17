@@ -601,6 +601,151 @@ theorem traceDual_card [Fintype K] (n : ℕ)
   omega
 
 
+
+-- The observation domain has exactly the manuscript's 2^(2n-1) points.
+theorem observationDomain_card [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Fintype.card (K × traceDual n k)=2^(2*n-1) := by
+  rw [Fintype.card_prod,hcard,traceDual_card n hn hcard k hk,← pow_add]
+  congr 1
+  omega
+
+-- Every binary-valued additive functional on K is a trace character.
+-- Reuse the already audited bilinear trace representation from Paper 001.
+theorem trace_character_exists [Fintype K] (n : ℕ)
+    (hn : 7 ≤ n) (hcard : Fintype.card K=2^n)
+    (l : K →+ K) (hl : ∀ x, bit (l x)) :
+    ∃ u : K, ∀ x, l x=traceF n (x*u) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  obtain ⟨w,hw⟩ := traceF_has_one h2 n (by omega) hcard hp
+  let B (x y : K) := traceF n x*l y
+  have hbit (x y : K) : bit (B x y) := by
+    dsimp [B]
+    rcases traceF_bit h2 n hp x with hx | hx
+    · rw [hx,zero_mul]
+      exact Or.inl rfl
+    · rw [hx,one_mul]
+      exact hl y
+  have hL (x z y : K) : B (x+z) y=B x y+B z y := by
+    simp only [B,traceF_add h2,add_mul]
+  have hR (x y z : K) : B x (y+z)=B x y+B x z := by
+    simp only [B,map_add,mul_add]
+  obtain ⟨a,ha⟩ :=
+    CoefficientBridge.quadratic_bilinear_trace_representation n hn hcard B hbit hL hR
+  refine ⟨∑ i : Fin n, a i*w^(2^i.val),fun x => ?_⟩
+  have he := ha w x
+  dsimp [B] at he
+  simpa only [hw,one_mul] using he
+
+theorem trace_character_unique [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n)
+    (u v : K) (he : ∀ x, traceF n (x*u)=traceF n (x*v)) :
+    u=v := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  by_contra hne
+  have huv : u+v≠0 := by
+    intro h
+    apply hne
+    linear_combination h-v*h2
+  obtain ⟨x,hx⟩ := trace_pairing_nonzero n hn hcard (u+v) huv
+  rw [mul_add,traceF_add h2,he x] at hx
+  have hz : traceF n (x*v)+traceF n (x*v)=0 := by
+    linear_combination traceF n (x*v)*h2
+  rw [hz] at hx
+  exact zero_ne_one hx
+
+-- The universal-property version of quotient-dual identification:
+-- characters on K that kill k (hence factor through K/<k>) are
+-- represented by precisely one member of traceDual.
+theorem quotient_character_representation [Fintype K] (n : ℕ)
+    (hn : 7 ≤ n) (hcard : Fintype.card K=2^n) (k : K)
+    (l : K →+ K) (hl : ∀ x, bit (l x)) (hk : l k=0) :
+    ∃! y : traceDual n k, ∀ x : K, l x=traceF n (x*(y:K)) := by
+  obtain ⟨u,hu⟩ := trace_character_exists n hn hcard l hl
+  have hum : traceF n (u*k)=0 := by
+    rw [mul_comm,← hu k,hk]
+  refine ⟨⟨u,hum⟩,hu,?_⟩
+  intro v hv
+  apply Subtype.ext
+  apply trace_character_unique n (by omega) hcard
+  intro x
+  exact (hv x).symm.trans (hu x)
+
+-- Cross terms from the manuscript are exactly the non-affine part of
+-- translating the reference in the x coordinate.
+def crossOffset (n : ℕ) (k t : K) (z : K × traceDual n k) : K :=
+  traceF n ((z.2:K)*cubeB z.1 t)
+
+def translationLinear (n : ℕ) (k t : K) : (K × traceDual n k) →+ K :=
+  { toFun := fun z => traceF n ((z.2:K)*t^3)
+    map_zero' := by simp [traceF]
+    map_add' := by
+      intro z w
+      change traceF n (((z.2:K)+(w.2:K))*t^3)=_
+      change traceF n (((z.2:K)+(w.2:K))*t^3)=
+        traceF n ((z.2:K)*t^3)+traceF n ((w.2:K)*t^3)
+      rw [add_mul,traceF_add (CharP.cast_eq_zero K 2)] }
+
+theorem reference_translate_x (n : ℕ) (k t : K) (z : K × traceDual n k) :
+    referenceLift n k (z+(t,0)) =
+      referenceLift n k z+crossOffset n k t z+translationLinear n k t z := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have he : (z.1+t)^3=z.1^3+cubeB z.1 t+t^3 := by
+    unfold cubeB
+    linear_combination (z.1^2*t+z.1*t^2)*h2
+  change traceF n (((z.2:K)+0)*(z.1+t)^3)=_
+  rw [add_zero,he]
+  change traceF n ((z.2:K)*(z.1^3+cubeB z.1 t+t^3)) =
+    traceF n ((z.2:K)*z.1^3)+traceF n ((z.2:K)*cubeB z.1 t)+
+      traceF n ((z.2:K)*t^3)
+  simp only [mul_add,traceF_add h2]
+
+theorem classified_translate [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (h : K → K) (hbit : ∀ x, bit (h x)) (hc : classified n k h) (t : K) :
+    classified n k (fun x => h (x+t)) := by
+  apply (CoefficientBridge.paper001_classification n hn hcard k hk
+    (fun x => h (x+t)) (fun x => hbit (x+t))).mp
+  have hker := classified_implies_kernel n hcard k hk h hc
+  intro x a b hab
+  change h (x+a+b+t)+h (x+a+t)+h (x+b+t)+h (x+t)=0
+  rw [show x+a+b+t=x+t+a+b by ring,
+      show x+a+t=x+t+a by ring,show x+b+t=x+t+b by ring]
+  exact hker (x+t) a b hab
+
+-- Explicit generator form in section 2: reference, classified x-only
+-- offset, cross term, and arbitrary affine addition.
+theorem signature_explicit_family [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (h : K → K) (hbit : ∀ x, bit (h x)) (hc : classified n k h)
+    (t : K) (l : K × traceDual n k →+ K) (d : K) :
+    sameSignature
+      (fun z => referenceLift n k z+h z.1+crossOffset n k t z+(d+l z))
+      (referenceLift n k) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hs := signature_translated_family n (by omega) hcard k hk
+    (fun x => h (x+t)) (fun x => hbit (x+t))
+    (classified_translate n hn hcard k hk h hbit hc t)
+    (t,0) (l+translationLinear n k t) d
+  have he :
+      (fun z : K × traceDual n k =>
+        (referenceLift n k (z+(t,0))+h ((z+(t,0)).1+t))+
+          (d+(l+translationLinear n k t) z)) =
+      (fun z => referenceLift n k z+h z.1+crossOffset n k t z+(d+l z)) := by
+    funext z
+    have ht : z.1+t+t=z.1 := by linear_combination t*h2
+    change referenceLift n k (z+(t,0))+h (z.1+t+t)+
+      (d+(l z+translationLinear n k t z))=_
+    rw [reference_translate_x,ht]
+    linear_combination translationLinear n k t z*h2
+  rw [← he]
+  exact hs
+
+
 end
 end HackingMath.Paper002
 
@@ -639,3 +784,11 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.reference_correlation_formula
 #print axioms HackingMath.Paper002.traceDual_card_double
 #print axioms HackingMath.Paper002.traceDual_card
+
+#print axioms HackingMath.Paper002.observationDomain_card
+#print axioms HackingMath.Paper002.trace_character_exists
+#print axioms HackingMath.Paper002.trace_character_unique
+#print axioms HackingMath.Paper002.quotient_character_representation
+#print axioms HackingMath.Paper002.reference_translate_x
+#print axioms HackingMath.Paper002.classified_translate
+#print axioms HackingMath.Paper002.signature_explicit_family
