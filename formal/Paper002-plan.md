@@ -43,3 +43,11 @@ The latest run confirmed that the translation correction, family inclusion, mixe
 ## Milestone 1: green checkpoint and final foundation candidates
 
 Run 49968751603 at db3fa356acb7f7842d33a51f88f61e8fcef16365 passed all 32 Paper 002 reports and all 149 Paper 001 reports; only propext, Classical.choice, Quot.sound permitted. The next seven candidates establish the exact observation-domain size, unique trace character representation of additive Boolean functionals killing k (the quotient-dual universal-property formulation), and explicit cross-term family inclusion using translated scalar offsets and affine corrections. This batch must pass before closing milestone 1. The explicit family definition uses classified x-offsets (including their affine part); the separate affine term is redundant but harmless. Dimension and uniqueness of the manuscript's nonredundant parameters remain milestone 2. No published files or Paper 001 proof files changed.
+
+## Milestone 1: accepted checkpoint
+
+Run 49969751927 at 5ba79050abe23c088c4e41a56903b59f095d56e3 completed successfully: 39 Paper 002 declarations and 149 Paper 001 declarations passed the strict axiom audit. The separate component run 49969751966 also passed. The reference correlation formula, observation-domain cardinality, quotient character representation, and explicit compatible-family inclusion now meet the frozen milestone 1 acceptance criteria. This is not a certificate of the full fiber or the measurement minimum.
+
+## Milestone 2: entry gate
+
+First establish the joint-image linear-map lemma in the actual trace-dual setting; then connect the resulting constraints to Paper 001 classification (Hypothesis Q). Only after those are audited, prove parameter independence, exact polar and offset dimensions, and saturated wedge rank. Keep the milestone 1 certificate intact and do not change the production site or manuscript. No milestone 2 theorem is yet claimed verified.
