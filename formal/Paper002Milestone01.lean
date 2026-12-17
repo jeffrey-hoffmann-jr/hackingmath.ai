@@ -956,6 +956,124 @@ theorem jointScalar_hypothesisQ [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     have hz := (joint_quotient_image_iff a b k (g a) (g b) hk hab).mp (hj a b hab)
     simp [jointScalarPolar,hz,traceF]
 
+-- The quotient encoding is faithful and the translation parameter is unique.
+theorem artinSchreier_eq_iff (k v w : K) :
+    artinSchreier k v=artinSchreier k w ↔ v+w=0 ∨ v+w=k := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rw [← artinSchreier_kernel,artinSchreier_add]
+  constructor <;> intro he
+  · rw [he]
+    linear_combination artinSchreier k w*h2
+  · linear_combination he-artinSchreier k w*h2
+
+theorem translation_parameter_injective [Fintype K] (n : ℕ)
+    (hn : 7 ≤ n) (hcard : Fintype.card K=2^n) (k : K)
+    (t s : K)
+    (he : ∀ a, artinSchreier k (cubeB a t)=artinSchreier k (cubeB a s)) :
+    t=s := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  by_contra hne
+  have hts : t+s≠0 := by
+    intro hz
+    apply hne
+    linear_combination hz-s*h2
+  let u := t+s
+  have hu (a : K) : cubeB a u=0 ∨ cubeB a u=k := by
+    dsimp [u]
+    rw [cubeB_add_right]
+    exact (artinSchreier_eq_iff k _ _).mp (he a)
+  have hpoly (a : K) : artinSchreier k (cubeB a u)=0 :=
+    (artinSchreier_kernel k _).mpr (hu a)
+  -- A nonzero quartic cannot vanish on the whole field.
+  let P : Polynomial K :=
+    Polynomial.C (u^2)*Polynomial.X^4+
+      Polynomial.C (u^4+k*u)*Polynomial.X^2+
+      Polynomial.C (k*u^2)*Polynomial.X
+  have hEval (a : K) : P.eval a=0 := by
+    have hz := hpoly a
+    unfold artinSchreier cubeB at hz
+    dsimp [P]
+    simp only [Polynomial.eval_add,Polynomial.eval_mul,Polynomial.eval_pow,
+      Polynomial.eval_C,Polynomial.eval_X]
+    linear_combination hz-(a^3*u^3)*h2
+  have hcoef : P.coeff 4=u^2 := by
+    simp [P,Polynomial.coeff_C_mul,Polynomial.coeff_X_pow]
+  have hP : P≠0 := by
+    intro hz
+    rw [hz,Polynomial.coeff_zero] at hcoef
+    exact (pow_ne_zero 2 hts) hcoef.symm
+  have hdeg : P.natDegree≤4 := by
+    dsimp [P]
+    apply le_trans (Polynomial.natDegree_add_le _ _)
+    apply max_le
+    · apply le_trans (Polynomial.natDegree_add_le _ _)
+      apply max_le
+      · exact le_trans (Polynomial.natDegree_mul_le _ _) (by simp)
+      · exact le_trans (Polynomial.natDegree_mul_le _ _) (by simp)
+    · exact le_trans (Polynomial.natDegree_mul_le _ _) (by simp)
+  classical
+  have hroots : (Finset.univ : Finset K) ⊆ P.roots.toFinset := by
+    intro a ha
+    exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hP).mpr (hEval a))
+  have hc := Finset.card_le_card hroots
+  have hr := Multiset.toFinset_card_le P.roots
+  have hd := Polynomial.card_roots' P
+  simp only [Finset.card_univ,hcard] at hc
+  have hn' : 7≤n := hn
+  have hp : 2^7 ≤ (2:ℕ)^n := Nat.pow_le_pow_right (by decide) hn'
+  omega
+
+-- The manuscript's explicit coefficient expansion of H_0(B(a,t)).
+theorem artinSchreier_cubeB_expansion (k a t : K) :
+    artinSchreier k (cubeB a t)=
+      k*t^2*a+(t^4+k*t)*a^2+t^2*a^4 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold artinSchreier cubeB
+  linear_combination (a^3*t^3)*h2
+
+-- Once coefficient support has been reduced to indices 0,1,2, the trace
+-- condition alone forces the remaining coefficient and hence the translation.
+theorem reduced_coefficients_translation [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (g : K → K) (z1 z2 t : K) (ht : t^2=z2)
+    (he : ∀ a, artinSchreier k (g a)=k*z2*a+z1*a^2+z2*a^4) :
+    ∀ a, artinSchreier k (g a)=artinSchreier k (cubeB a t) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  let d := z1+(t^4+k*t)
+  have hd (a : K) :
+      artinSchreier k (g a)+artinSchreier k (cubeB a t)=d*a^2 := by
+    rw [he,artinSchreier_cubeB_expansion,ht]
+    dsimp [d]
+    linear_combination (k*z2*a+z2*a^4)*h2
+  have hz (a : K) : traceF n (d*a^2/k^2)=0 := by
+    rw [← hd,add_div,traceF_add h2,
+      artinSchreier_trace_zero n hn hcard k _ hk,
+      artinSchreier_trace_zero n hn hcard k _ hk,add_zero]
+  have hsq : Function.Surjective (fun a : K => a^2) := by
+    apply Finite.surjective_of_injective
+    intro a b hab
+    have hh : (a+b)^2=0 := by
+      rw [square_add_char_two h2,hab]
+      linear_combination b^2*h2
+    have hh' : a+b=0 := pow_eq_zero hh
+    linear_combination hh'-b*h2
+  have hd0 : d=0 := by
+    by_contra hne
+    obtain ⟨y,hy⟩ := trace_pairing_nonzero n hn hcard (d/k^2)
+      (div_ne_zero hne (pow_ne_zero _ hk))
+    obtain ⟨a,ha⟩ := hsq y
+    have hh := hz a
+    rw [ha,show d*y/k^2=y*(d/k^2) by ring,hy] at hh
+    exact one_ne_zero hh
+  intro a
+  have hh := hd a
+  rw [hd0,zero_mul] at hh
+  linear_combination hh-artinSchreier k (cubeB a t)*h2
+
 end
 end HackingMath.Paper002
 
@@ -1014,3 +1132,8 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.artinSchreier_add
 #print axioms HackingMath.Paper002.artinSchreier_trace_zero
 #print axioms HackingMath.Paper002.jointScalar_hypothesisQ
+
+#print axioms HackingMath.Paper002.artinSchreier_eq_iff
+#print axioms HackingMath.Paper002.translation_parameter_injective
+#print axioms HackingMath.Paper002.artinSchreier_cubeB_expansion
+#print axioms HackingMath.Paper002.reduced_coefficients_translation

@@ -59,3 +59,7 @@ Stage manuscript Section 3 equation (1): Artin–Schreier kernel, joint polar id
 ## Milestone 2: joint-image checkpoint and scalar Hypothesis Q
 
 Run 50084804376 at a804c7dced32005205ea8edf313041472198b62c passed all 44 Paper 002 declarations and 149 Paper 001 declarations. The new candidate adds five audited declarations: scalar Hypothesis Q via the existing quadratic polar reconstruction and low-gap classification, Artin–Schreier additivity and trace-zero image, and application of Hypothesis Q to each trace component of the joint-image constraint. The expected audit count is 49. The vector-valued coefficient recombination and coefficient support rigidity, parameter dimensions, and wedge rank remain outstanding. No production changes.
+
+## Milestone 2: scalar Hypothesis Q checkpoint and rigidity endpoints
+
+Run 50087105595 at cf9b5919ee97071a0f5cc0f21c17c727e98f1037 passed 49 Paper 002 and 149 Paper 001 audited declarations. Scalar Hypothesis Q and its application to every trace component are now checked. Stage four further lemmas: faithful quotient encoding, translation parameter injectivity via quartic root bound, explicit Artin–Schreier translation expansion, and the final trace-based coefficient rigidity step conditional on the reduced three-coefficient form. Expected audit count 53. The coefficient support reduction itself and vector-valued recombination are still missing; do not treat the conditional lemma as the full joint-image theorem. No production changes.
