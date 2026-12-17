@@ -324,7 +324,7 @@ theorem signature_translation {V : Type*} [AddCommGroup V] [Fintype V]
     _ = ∑ z : V, f (z+t) := by
       apply Finset.sum_congr rfl
       intro z hz
-      unfold f secondDifference
+      simp only [f,secondDifference]
       rw [show z+u+v+t=z+t+u+v by abel,
           show z+u+t=z+t+u by abel,show z+v+t=z+t+v by abel]
     _ = _ := Equiv.sum_comp (Equiv.addRight t) f
@@ -436,6 +436,153 @@ theorem signature_translated_family [Fintype K] (n : ℕ)
     _ = _ := signature_classified_xOffset n hn hcard k hk h hbit hc u v
 
 
+
+-- Section 2: exact reference values on mixed directions.
+def cubeB (a b : K) : K := a*b*(a+b)
+
+def mixedLinear (n : ℕ) (a b c d x : K) : K :=
+  traceF n (c*cubeB b x+d*cubeB a x)
+
+def mixedConstant (n : ℕ) (a b c d : K) : K :=
+  traceF n (c*b^3+d*a^3)
+
+theorem cubeB_add_right (a x t : K) :
+    cubeB a (x+t)=cubeB a x+cubeB a t := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold cubeB
+  linear_combination (a*x*t)*h2
+
+theorem mixedLinear_add (n : ℕ) (a b c d x t : K) :
+    mixedLinear n a b c d (x+t)=
+      mixedLinear n a b c d x+mixedLinear n a b c d t := by
+  unfold mixedLinear
+  rw [cubeB_add_right,cubeB_add_right,← traceF_add (CharP.cast_eq_zero K 2)]
+  congr 1
+  ring
+
+theorem cube_first_expansion (x b : K) :
+    (x+b)^3+x^3=b^3+cubeB b x := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold cubeB
+  linear_combination (x^3+b^2*x+b*x^2)*h2
+
+theorem reference_second_reduced (n : ℕ) (k a b x : K)
+    (y c d : traceDual n k)
+    (hab : cubeB a b=0 ∨ cubeB a b=k) :
+    secondDifference (referenceLift n k) (a,c) (b,d) (x,y) =
+      mixedConstant n a b (c:K) (d:K)+mixedLinear n a b (c:K) (d:K) x := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hz (t : traceDual n k) : traceF n ((t:K)*cubeB a b)=0 := by
+    rcases hab with he | he
+    · simp [he,traceF]
+    · rw [he]
+      exact t.property
+  have he : (x+a+b)^3+(x+a)^3=cubeB a b+((x+b)^3+x^3) := by
+    unfold cubeB
+    linear_combination cube_polar h2 x a b-((x+b)^3+x^3)*h2
+  have hf : (x+a+b)^3+(x+b)^3=cubeB a b+((x+a)^3+x^3) := by
+    unfold cubeB
+    linear_combination cube_polar h2 x a b-((x+a)^3+x^3)*h2
+  rw [reference_second_expansion,he,hf,cube_first_expansion,cube_first_expansion]
+  change traceF n ((y:K)*cubeB a b+
+      (c:K)*(cubeB a b+(b^3+cubeB b x))+
+      (d:K)*(cubeB a b+(a^3+cubeB a x))) = _
+  simp only [mul_add,traceF_add h2,hz,zero_add]
+  unfold mixedConstant mixedLinear
+  simp only [traceF_add h2]
+  ring
+
+-- The complete formula, including the sign, for every labelled pair.
+theorem reference_correlation_formula [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (a b : K) (c d : traceDual n k) :
+    signedCorrelation (referenceLift n k) (a,c) (b,d) =
+      if (cubeB a b=0 ∨ cubeB a b=k) ∧
+        (∀ x : K, mixedLinear n a b (c:K) (d:K) x=0)
+      then (Fintype.card (K × traceDual n k) : ℤ) *
+        bitSign (mixedConstant n a b (c:K) (d:K))
+      else 0 := by
+  classical
+  by_cases hab : cubeB a b=0 ∨ cubeB a b=k
+  · by_cases hm : ∀ x : K, mixedLinear n a b (c:K) (d:K) x=0
+    · rw [if_pos ⟨hab,hm⟩]
+      unfold signedCorrelation
+      calc
+        _ = ∑ _z : K × traceDual n k, bitSign (mixedConstant n a b (c:K) (d:K)) := by
+          apply Finset.sum_congr rfl
+          rintro ⟨x,y⟩ hz
+          rw [reference_second_reduced n k a b x y c d hab,hm x,add_zero]
+        _ = _ := by simp
+    · rw [if_neg (fun h => hm h.2)]
+      push_neg at hm
+      obtain ⟨t,ht⟩ := hm
+      have hp : ∀ x : K, x^(2^n)=x := by
+        intro x
+        rw [← hcard]
+        exact FiniteField.pow_card x
+      have ht1 : mixedLinear n a b (c:K) (d:K) t=1 := by
+        unfold mixedLinear at ht ⊢
+        rcases traceF_bit (CharP.cast_eq_zero K 2) n hp
+            ((c:K)*cubeB b t+(d:K)*cubeB a t) with he | he
+        · exact False.elim (ht he)
+        · exact he
+      apply signedCorrelation_zero_of_flip _ _ _ (t,0)
+      rintro ⟨x,y⟩
+      change bitSign (secondDifference (referenceLift n k) (a,c) (b,d) (x+t,y+0)) = _
+      rw [add_zero,reference_second_reduced n k a b (x+t) y c d hab,
+        mixedLinear_add,ht1,← add_assoc,
+        ← reference_second_reduced n k a b x y c d hab]
+      exact bitSign_add_one _ (secondDifference_bit _ (referenceLift_bit n hcard k) _ _ _)
+  · rw [if_neg (fun h => hab h.1)]
+    exact reference_nonsingular_zero n hn hcard k hk a b c d
+      (fun he => hab (Or.inl he)) (fun he => hab (Or.inr he))
+
+-- A trace-one witness splits K into two translates of the dual hyperplane.
+theorem traceDual_card_double [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Fintype.card K=Fintype.card (traceDual n k)*2 := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  obtain ⟨w,hw⟩ := trace_pairing_nonzero n hn hcard k hk
+  have hadd (x : K) : traceF n ((x+w)*k)=traceF n (x*k)+1 := by
+    rw [add_mul,traceF_add h2,hw]
+  have hww (x : K) : x+w+w=x := by linear_combination w*h2
+  have h11 : (1:K)+1=0 := by linear_combination h2
+  have hmem (x : K) (hx : traceF n (x*k)≠0) :
+      traceF n ((x+w)*k)=0 := by
+    rcases traceF_bit h2 n hp (x*k) with he | he
+    · exact False.elim (hx he)
+    · rw [hadd,he,h11]
+  let e : K ≃ (traceDual n k × Bool) :=
+    { toFun := fun x => if hx : traceF n (x*k)=0 then (⟨x,hx⟩,false)
+        else (⟨x+w,hmem x hx⟩,true)
+      invFun := fun p => if p.2 then (p.1:K)+w else (p.1:K)
+      left_inv := by
+        intro x
+        by_cases hx : traceF n (x*k)=0
+        · simp [hx]
+        · simp [hx,hww]
+      right_inv := by
+        rintro ⟨y,b⟩
+        have hy : traceF n ((y:K)*k)=0 := y.property
+        cases b
+        · simp [hy]
+        · have htw : traceF n (((y:K)+w)*k)=1 := by rw [hadd,hy,zero_add]
+          simp [htw,hww] }
+  simpa using Fintype.card_congr e
+
+theorem traceDual_card [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Fintype.card (traceDual n k)=2^(n-1) := by
+  have he := traceDual_card_double n hn hcard k hk
+  rw [hcard,show n=(n-1)+1 by omega,pow_succ] at he
+  omega
+
+
 end
 end HackingMath.Paper002
 
@@ -466,3 +613,11 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.xOffset_second_zero
 #print axioms HackingMath.Paper002.signature_classified_xOffset
 #print axioms HackingMath.Paper002.signature_translated_family
+
+#print axioms HackingMath.Paper002.cubeB_add_right
+#print axioms HackingMath.Paper002.mixedLinear_add
+#print axioms HackingMath.Paper002.cube_first_expansion
+#print axioms HackingMath.Paper002.reference_second_reduced
+#print axioms HackingMath.Paper002.reference_correlation_formula
+#print axioms HackingMath.Paper002.traceDual_card_double
+#print axioms HackingMath.Paper002.traceDual_card

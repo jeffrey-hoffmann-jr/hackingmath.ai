@@ -31,3 +31,7 @@ First run 49955647359: Paper 001 dependencies passed all 149 audited declaration
 ## Milestone 1 continued
 
 Run 49957214445 at 4b91dfe passed all 18 Paper 002 declarations and the 149 existing Paper 001 declarations. Earlier run 49955647359 failed two proof scripts; corrected in the green commit. The next candidate adds translation invariance, affine invariance, scalar-offset inclusion for the classified Paper 001 family, and their combination. It remains unverified until the new workflow passes. The trace-dual cardinality and explicit mixed-direction saturation criterion remain outstanding; no theorem endpoint or count is yet certified.
+
+## Milestone 1: exact mixed-direction formula and domain size
+
+Run 49959356415 failed at the translation proof because the lambda applications had not been beta-reduced before rewriting. The two dependent axiom reports included sorryAx; no successful audit claimed. This candidate explicitly reduces those applications and adds the exact mixed-direction reference correlation (including its sign and zero cases), plus the trace hyperplane cardinality via an explicit two-coset equivalence. These seven additional declarations and the prior batch remain candidates until the entire strict audit succeeds. The actual quotient-dual identification and final explicit-generator correspondence must still be checked before closing milestone 1.
