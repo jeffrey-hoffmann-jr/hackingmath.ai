@@ -746,6 +746,94 @@ theorem signature_explicit_family [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   exact hs
 
 
+-- Milestone 2, manuscript Section 3, equation (1).
+def artinSchreier (k v : K) : K := v^2+k*v
+
+theorem artinSchreier_kernel (k v : K) :
+    artinSchreier k v=0 ↔ v=0 ∨ v=k := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have he : artinSchreier k v=v*(v+k) := by unfold artinSchreier; ring
+  rw [he,mul_eq_zero]
+  constructor
+  · rintro (hv | hv)
+    · exact Or.inl hv
+    · right
+      linear_combination hv-k*h2
+  · rintro (hv | hv)
+    · exact Or.inl hv
+    · right
+      rw [hv]
+      linear_combination k*h2
+
+theorem joint_polar_identity (a b t : K) :
+    b*cubeB a t+a*cubeB b t=cubeB a b*t := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold cubeB
+  linear_combination (a*b*t^2)*h2
+
+theorem joint_discrepancy (a b k v w t : K)
+    (hab : cubeB a b=k) (ht : k*t=b*v+a*w) :
+    k^2*(cubeB a t+v)=
+      a*(b^2*artinSchreier k v+a^2*artinSchreier k w) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  calc
+    _ = a*(k*t)^2+a^2*k*(k*t)+k^2*v := by unfold cubeB; ring
+    _ = _ := by
+      rw [ht]
+      unfold artinSchreier
+      unfold cubeB at hab
+      linear_combination -k*v*hab+(a^2*b*v*w+a^2*b*k*v)*h2
+
+-- Exact simultaneous representatives, stronger than the quotient condition.
+theorem joint_representatives_iff (a b k v w : K)
+    (hk : k≠0) (hab : cubeB a b=k) :
+    (∃ t : K, cubeB a t=v ∧ cubeB b t=w) ↔
+      b^2*artinSchreier k v+a^2*artinSchreier k w=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have ha : a≠0 := by
+    intro he
+    apply hk
+    rw [← hab,he]
+    simp [cubeB]
+  constructor
+  · rintro ⟨t,hv,hw⟩
+    have ht := joint_polar_identity a b t
+    rw [hab,hv,hw] at ht
+    have he := joint_discrepancy a b k v w t hab ht.symm
+    rw [hv] at he
+    have hvv : v+v=0 := by linear_combination v*h2
+    rw [hvv,mul_zero] at he
+    exact (mul_eq_zero.mp he.symm).resolve_left ha
+  · intro he
+    let t : K := (b*v+a*w)/k
+    have ht : k*t=b*v+a*w := by
+      dsimp [t]
+      rw [mul_comm,div_mul_cancel₀ _ hk]
+    have hd := joint_discrepancy a b k v w t hab ht
+    rw [he,mul_zero] at hd
+    have hz := (mul_eq_zero.mp hd).resolve_left (pow_ne_zero _ hk)
+    have hv : cubeB a t=v := by linear_combination hz-v*h2
+    have hp := joint_polar_identity a b t
+    rw [hab,hv,ht] at hp
+    have hw : cubeB b t=w := by
+      have hmul : a*(cubeB b t-w)=0 := by linear_combination hp
+      exact sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left ha)
+    exact ⟨t,hv,hw⟩
+
+-- The quotient representatives are encoded by the Artin–Schreier map.
+theorem joint_quotient_image_iff (a b k v w : K)
+    (hk : k≠0) (hab : cubeB a b=k) :
+    (∃ t : K, artinSchreier k (cubeB a t)=artinSchreier k v ∧
+      artinSchreier k (cubeB b t)=artinSchreier k w) ↔
+      b^2*artinSchreier k v+a^2*artinSchreier k w=0 := by
+  constructor
+  · rintro ⟨t,hv,hw⟩
+    rw [← hv,← hw]
+    exact (joint_representatives_iff a b k _ _ hk hab).mp ⟨t,rfl,rfl⟩
+  · intro he
+    obtain ⟨t,hv,hw⟩ := (joint_representatives_iff a b k v w hk hab).mpr he
+    exact ⟨t,congrArg (artinSchreier k) hv,congrArg (artinSchreier k) hw⟩
+
 end
 end HackingMath.Paper002
 
@@ -792,3 +880,9 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.reference_translate_x
 #print axioms HackingMath.Paper002.classified_translate
 #print axioms HackingMath.Paper002.signature_explicit_family
+
+#print axioms HackingMath.Paper002.artinSchreier_kernel
+#print axioms HackingMath.Paper002.joint_polar_identity
+#print axioms HackingMath.Paper002.joint_discrepancy
+#print axioms HackingMath.Paper002.joint_representatives_iff
+#print axioms HackingMath.Paper002.joint_quotient_image_iff

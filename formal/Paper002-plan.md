@@ -51,3 +51,7 @@ Run 49969751927 at 5ba79050abe23c088c4e41a56903b59f095d56e3 completed successful
 ## Milestone 2: entry gate
 
 First establish the joint-image linear-map lemma in the actual trace-dual setting; then connect the resulting constraints to Paper 001 classification (Hypothesis Q). Only after those are audited, prove parameter independence, exact polar and offset dimensions, and saturated wedge rank. Keep the milestone 1 certificate intact and do not change the production site or manuscript. No milestone 2 theorem is yet claimed verified.
+
+## Milestone 2: first algebraic candidate
+
+Stage manuscript Section 3 equation (1): Artin–Schreier kernel, joint polar identity, discrepancy calculation, simultaneous representative solvability, and quotient-image criterion. These five declarations extend the strict audit to 44. This is the first algebraic step of the linear-map lemma, not the full rigidity conclusion; the coefficient-support argument and Hypothesis Q bridge remain outstanding. Await a complete green audit before accepting this candidate.
