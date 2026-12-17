@@ -492,20 +492,30 @@ theorem reference_second_reduced (n : ℕ) (k a b x : K)
   simp only [traceF_add h2]
   ring
 
+-- Put the classical decision procedure in the definition, not in a
+-- theorem statement whose instances must elaborate before its proof.
+def referenceExpected [Fintype K] (n : ℕ) (k a b : K)
+    (c d : traceDual n k) : ℤ := by
+  classical
+  exact if (cubeB a b=0 ∨ cubeB a b=k) ∧
+    (∀ x : K, mixedLinear n a b (c:K) (d:K) x=0)
+    then (Fintype.card (K × traceDual n k) : ℤ) *
+      bitSign (mixedConstant n a b (c:K) (d:K))
+    else 0
+
 -- The complete formula, including the sign, for every labelled pair.
 theorem reference_correlation_formula [Fintype K] (n : ℕ)
     (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
     (a b : K) (c d : traceDual n k) :
     signedCorrelation (referenceLift n k) (a,c) (b,d) =
-      if (cubeB a b=0 ∨ cubeB a b=k) ∧
-        (∀ x : K, mixedLinear n a b (c:K) (d:K) x=0)
-      then (Fintype.card (K × traceDual n k) : ℤ) *
-        bitSign (mixedConstant n a b (c:K) (d:K))
-      else 0 := by
+      referenceExpected n k a b c d := by
   classical
+  unfold referenceExpected
   by_cases hab : cubeB a b=0 ∨ cubeB a b=k
   · by_cases hm : ∀ x : K, mixedLinear n a b (c:K) (d:K) x=0
-    · rw [if_pos ⟨hab,hm⟩]
+    · have hs : (cubeB a b=0 ∨ cubeB a b=k) ∧
+          (∀ x : K, mixedLinear n a b (c:K) (d:K) x=0) := ⟨hab,hm⟩
+      rw [if_pos hs]
       unfold signedCorrelation
       calc
         _ = ∑ _z : K × traceDual n k, bitSign (mixedConstant n a b (c:K) (d:K)) := by
@@ -513,7 +523,9 @@ theorem reference_correlation_formula [Fintype K] (n : ℕ)
           rintro ⟨x,y⟩ hz
           rw [reference_second_reduced n k a b x y c d hab,hm x,add_zero]
         _ = _ := by simp
-    · rw [if_neg (fun h => hm h.2)]
+    · have hs : ¬ ((cubeB a b=0 ∨ cubeB a b=k) ∧
+          (∀ x : K, mixedLinear n a b (c:K) (d:K) x=0)) := fun h => hm h.2
+      rw [if_neg hs]
       push_neg at hm
       obtain ⟨t,ht⟩ := hm
       have hp : ∀ x : K, x^(2^n)=x := by
@@ -533,7 +545,9 @@ theorem reference_correlation_formula [Fintype K] (n : ℕ)
         mixedLinear_add,ht1,← add_assoc,
         ← reference_second_reduced n k a b x y c d hab]
       exact bitSign_add_one _ (secondDifference_bit _ (referenceLift_bit n hcard k) _ _ _)
-  · rw [if_neg (fun h => hab h.1)]
+  · have hs : ¬ ((cubeB a b=0 ∨ cubeB a b=k) ∧
+        (∀ x : K, mixedLinear n a b (c:K) (d:K) x=0)) := fun h => hab h.1
+    rw [if_neg hs]
     exact reference_nonsingular_zero n hn hcard k hk a b c d
       (fun he => hab (Or.inl he)) (fun he => hab (Or.inr he))
 
@@ -579,7 +593,11 @@ theorem traceDual_card [Fintype K] (n : ℕ)
     (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
     Fintype.card (traceDual n k)=2^(n-1) := by
   have he := traceDual_card_double n hn hcard k hk
-  rw [hcard,show n=(n-1)+1 by omega,pow_succ] at he
+  have hpw : (2:ℕ)^n = 2^(n-1)*2 := by
+    calc
+      2^n = 2^((n-1)+1) := congrArg (fun j : ℕ => (2:ℕ)^j) (by omega)
+      _ = _ := pow_succ _ _
+  rw [hcard,hpw] at he
   omega
 
 
