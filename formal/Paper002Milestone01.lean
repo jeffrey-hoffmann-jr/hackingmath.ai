@@ -834,6 +834,128 @@ theorem joint_quotient_image_iff (a b k v w : K)
     obtain ⟨t,hv,hw⟩ := (joint_representatives_iff a b k v w hk hab).mpr he
     exact ⟨t,congrArg (artinSchreier k) hv,congrArg (artinSchreier k) hw⟩
 
+-- Scalar Hypothesis Q follows from the audited Paper 001 coefficient
+-- classification, without assuming the conclusion as an extra axiom.
+def gapPotential (n : ℕ) (c : ℕ → K) (x : K) : K :=
+  ∑ i ∈ Finset.Icc 1 (n/2), traceF n (c i*x^(2^i+1))
+
+theorem gapPotential_polar (n : ℕ) (c : ℕ → K) (a b : K) :
+    gapPotential n c (a+b)+gapPotential n c a+gapPotential n c b =
+      ∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i))) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold gapPotential
+  rw [← Finset.sum_add_distrib,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [← traceF_add h2,← traceF_add h2]
+  congr 1
+  simp only [pow_succ,pow_two_pow_add h2]
+  linear_combination (c i*(a^(2^i)*a+b^(2^i)*b))*h2
+
+theorem hypothesisQ_scalar [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (B : K → K → K) (hbit : ∀ a b, bit (B a b))
+    (hL : ∀ a t b, B (a+t) b=B a b+B t b)
+    (hR : ∀ a b t, B a (b+t)=B a b+B a t)
+    (hsym : ∀ a b, B a b=B b a)
+    (halt : ∀ a, B a a=0)
+    (hvan : ∀ a b, cubeB a b=k → B a b=0) :
+    ∃ c e : K, traceF n (c*k)=0 ∧ bit e ∧
+      ∀ a b, B a b=traceF n (c*cubeB a b)+
+        e*traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  obtain ⟨c,hc⟩ := CoefficientBridge.quadratic_polar_reconstruction
+    n hn hcard B hbit hL hR hsym halt
+  have hv (a b : K) (hab : a*b*(a+b)=k) :
+      (∑ i ∈ Finset.Icc 1 (n/2),
+        traceF n (c i*(a^(2^i)*b+a*b^(2^i))))=0 := by
+    rw [← hc]
+    exact hvan a b hab
+  obtain ⟨e,he,hck,hform⟩ :=
+    CoefficientBridge.low_gap_classification_from_polar n hn hcard c k hk hv
+  refine ⟨c 1,e,hck,he,fun a b => ?_⟩
+  rw [hc,← gapPotential_polar]
+  have hf (x : K) : gapPotential n c x =
+      traceF n (c 1*x^3)+e*traceF n ((k⁻¹)^3*x^9) := hform x
+  rw [hf,hf,hf]
+  have h3 : traceF n (c 1*(a+b)^3)+traceF n (c 1*a^3)+
+      traceF n (c 1*b^3)=traceF n (c 1*cubeB a b) := by
+    rw [← traceF_add h2,← traceF_add h2]
+    apply congrArg (traceF n)
+    unfold cubeB
+    have hh := cube_polar h2 0 a b
+    simp at hh
+    linear_combination c 1*hh
+  have h9 : traceF n ((k⁻¹)^3*(a+b)^9)+traceF n ((k⁻¹)^3*a^9)+
+      traceF n ((k⁻¹)^3*b^9)=traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) := by
+    rw [← traceF_add h2,← traceF_add h2]
+    apply congrArg (traceF n)
+    have hh := ninth_polar h2 0 a b
+    simp at hh
+    linear_combination (k⁻¹)^3*hh
+  linear_combination h3+e*h9
+
+theorem artinSchreier_add (k v w : K) :
+    artinSchreier k (v+w)=artinSchreier k v+artinSchreier k w := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold artinSchreier
+  linear_combination v*w*h2
+
+theorem artinSchreier_trace_zero [Fintype K] (n : ℕ) (hn : 0<n)
+    (hcard : Fintype.card K=2^n) (k v : K) (hk : k≠0) :
+    traceF n (artinSchreier k v/k^2)=0 := by
+  apply (artin_schreier_trace_iff n hn hcard _).mpr
+  refine ⟨v/k,?_⟩
+  unfold artinSchreier
+  field_simp
+  <;> ring
+
+-- The actual joint-image equation produces an alternating scalar polar
+-- for each trace character. This is the input to Hypothesis Q.
+def jointScalarPolar (n : ℕ) (k u : K) (g : K →+ K) (a b : K) : K :=
+  traceF n (u*(b^2*artinSchreier k (g a)+a^2*artinSchreier k (g b)))
+
+theorem jointScalar_hypothesisQ [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k u : K) (hk : k≠0)
+    (g : K →+ K)
+    (hj : ∀ a b, cubeB a b=k →
+      ∃ t, artinSchreier k (cubeB a t)=artinSchreier k (g a) ∧
+        artinSchreier k (cubeB b t)=artinSchreier k (g b)) :
+    ∃ c e : K, traceF n (c*k)=0 ∧ bit e ∧
+      ∀ a b, jointScalarPolar n k u g a b=
+        traceF n (c*cubeB a b)+
+        e*traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  apply hypothesisQ_scalar n hn hcard k hk (jointScalarPolar n k u g)
+  · intro a b
+    exact traceF_bit h2 n hp _
+  · intro a t b
+    unfold jointScalarPolar
+    rw [map_add,artinSchreier_add,square_add_char_two h2,← traceF_add h2]
+    apply congrArg (traceF n)
+    ring
+  · intro a b t
+    unfold jointScalarPolar
+    rw [map_add,artinSchreier_add,square_add_char_two h2,← traceF_add h2]
+    apply congrArg (traceF n)
+    ring
+  · intro a b
+    unfold jointScalarPolar
+    apply congrArg (traceF n)
+    ring
+  · intro a
+    unfold jointScalarPolar
+    have hz : a^2*artinSchreier k (g a)+a^2*artinSchreier k (g a)=0 := by
+      linear_combination (a^2*artinSchreier k (g a))*h2
+    simp [hz,traceF]
+  · intro a b hab
+    have hz := (joint_quotient_image_iff a b k (g a) (g b) hk hab).mp (hj a b hab)
+    simp [jointScalarPolar,hz,traceF]
+
 end
 end HackingMath.Paper002
 
@@ -886,3 +1008,9 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.joint_discrepancy
 #print axioms HackingMath.Paper002.joint_representatives_iff
 #print axioms HackingMath.Paper002.joint_quotient_image_iff
+
+#print axioms HackingMath.Paper002.gapPotential_polar
+#print axioms HackingMath.Paper002.hypothesisQ_scalar
+#print axioms HackingMath.Paper002.artinSchreier_add
+#print axioms HackingMath.Paper002.artinSchreier_trace_zero
+#print axioms HackingMath.Paper002.jointScalar_hypothesisQ

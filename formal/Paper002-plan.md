@@ -55,3 +55,7 @@ First establish the joint-image linear-map lemma in the actual trace-dual settin
 ## Milestone 2: first algebraic candidate
 
 Stage manuscript Section 3 equation (1): Artin–Schreier kernel, joint polar identity, discrepancy calculation, simultaneous representative solvability, and quotient-image criterion. These five declarations extend the strict audit to 44. This is the first algebraic step of the linear-map lemma, not the full rigidity conclusion; the coefficient-support argument and Hypothesis Q bridge remain outstanding. Await a complete green audit before accepting this candidate.
+
+## Milestone 2: joint-image checkpoint and scalar Hypothesis Q
+
+Run 50084804376 at a804c7dced32005205ea8edf313041472198b62c passed all 44 Paper 002 declarations and 149 Paper 001 declarations. The new candidate adds five audited declarations: scalar Hypothesis Q via the existing quadratic polar reconstruction and low-gap classification, Artin–Schreier additivity and trace-zero image, and application of Hypothesis Q to each trace component of the joint-image constraint. The expected audit count is 49. The vector-valued coefficient recombination and coefficient support rigidity, parameter dimensions, and wedge rank remain outstanding. No production changes.
