@@ -1,0 +1,50 @@
+name: Paper 002 formal verification
+on:
+  push:
+    branches: ['formal/paper002-*']
+    paths: ['formal/Paper002*.lean', 'formal/check_paper002_axioms.py', '.github/workflows/paper002-formal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: formal
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Elan
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve pinned dependencies
+        run: |
+          lean --version
+          lake update
+          lake exe cache get
+      - name: Compile and audit unchanged Paper 001 dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean
+          lake env lean -o .lake/build/lib/lean/Paper001Draft.olean Paper001Draft.lean 2>&1 | tee lean-check.log
+          lake env lean -o .lake/build/lib/lean/Paper001CoefficientBridge.olean Paper001CoefficientBridge.lean 2>&1 | tee bridge-check.log
+          python3 check_axioms.py lean-check.log bridge-check.log
+      - name: Compile and audit Paper 002
+        run: |
+          set -euo pipefail
+          lake env lean Paper002Milestone01.lean 2>&1 | tee paper002-check.log
+          python3 check_paper002_axioms.py paper002-check.log
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper002-verification-evidence
+          path: |
+            formal/lean-check.log
+            formal/bridge-check.log
+            formal/paper002-check.log
+            formal/lake-manifest.json
+          if-no-files-found: warn

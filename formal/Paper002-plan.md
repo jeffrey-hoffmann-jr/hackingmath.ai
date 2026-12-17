@@ -1,0 +1,25 @@
+# Paper 002: frozen formal verification scope
+
+Base: Paper 002 v0.17, commit 4c74443620ad5913a3e65df492b1f30cf8524faf; Paper 001 v0.19 proof files unchanged.
+No new mathematics, no Paper 003, no claims of novelty or external review.
+Primary endpoints: the exact full-signature fiber and quotient count (Theorem 1),
+and exact fixed/adaptive aggregate probe minimum (Theorem 2). The finite
+certificates (Theorem 3) remain separately identified computational evidence;
+do not claim they are Lean-certified without formal checking. Appendix A
+and the ancillary pointwise/truth-table query bounds are outside this initial
+primary-endpoint scope and will remain explicitly outside the certificate.
+
+| Milestone | Acceptance criterion |
+|---|---|
+| 1. Reference and observation semantics | Define the actual projected lift and signed correlation, prove saturation/cancellation and explicit compatible family inclusion; derive needed trace-dual identification. |
+| 2. Saturated polar annihilator and dimension | Prove the joint-image linear-map lemma, derive Hypothesis Q using the existing audited Paper 001 classification, establish the exact 2n polar / 4n offset dimensions and saturated wedge rank. |
+| 3. Cubic rigidity and full fiber | Prove mixed and pure tensor constraints, exclude higher degrees, establish both directions of the full fiber theorem and its two translation/affine classes. |
+| 4. Exact aggregate certificate | Prove a basis plus a zero probe suffices, the fixed and deterministic adaptive lower bounds, and the stated closed form. Audit all final endpoints against actual definitions. |
+
+Milestone 1 candidate: Paper002Milestone01.lean defines the actual trace-dual
+lift, signed integer correlation, second difference, and gives proposed
+saturation, constant-offset and expansion lemmas and a direct bridge to the
+verified Paper 001 classification. Trace-dual identification/cardinality,
+balanced cancellation and the compatible-family inclusion are still outstanding.
+The candidate is NOT certified until CI compilation and the strict axiom audit
+succeed. The new branch is not production and no website status is changed.

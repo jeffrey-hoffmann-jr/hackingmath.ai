@@ -1,0 +1,15 @@
+"""Fail closed on missing, duplicate or unapproved Paper 002 axiom reports."""
+import re,sys
+from pathlib import Path
+expected=set("""bit_add secondDifference_bit secondDifference_add secondDifference_swap bitSign_add_one signedCorrelation_pos_iff signedCorrelation_neg_iff signedCorrelation_const_shift traceDual referenceLift_bit reference_second_expansion pure_x_singular_offset""".split())
+allowed={"propext","Classical.choice","Quot.sound"}
+log=Path(sys.argv[1]).read_text()
+found={}
+for name,raw in re.findall(r"'HackingMath\.Paper002\.([A-Za-z0-9_]+)' (?:does not depend on any axioms|depends on axioms:\s*\[([^\]]*)\])",log):
+    if name in found: raise SystemExit(f"Duplicate {name}")
+    found[name]={s.strip() for s in raw.split(",") if s.strip()}
+if set(found)!=expected: raise SystemExit(f"Missing {expected-set(found)}, unexpected {set(found)-expected}")
+for name,axioms in sorted(found.items()):
+    if axioms-allowed: raise SystemExit(f"{name}: unapproved {axioms-allowed}")
+    print(name, sorted(axioms))
+print(f"PASS: {len(expected)} Paper 002 declarations audited.")
