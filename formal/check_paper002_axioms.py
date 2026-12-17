@@ -1,7 +1,7 @@
 """Fail closed on missing, duplicate or unapproved Paper 002 axiom reports."""
 import re,sys
 from pathlib import Path
-expected=set("""bit_add secondDifference_bit secondDifference_add secondDifference_swap bitSign_add_one signedCorrelation_pos_iff signedCorrelation_neg_iff signedCorrelation_const_shift traceDual referenceLift_bit reference_second_expansion pure_x_singular_offset""".split())
+expected=set("""bit_add secondDifference_bit secondDifference_add secondDifference_swap bitSign_add_one signedCorrelation_pos_iff signedCorrelation_neg_iff signedCorrelation_const_shift traceDual referenceLift_bit reference_second_expansion pure_x_singular_offset signedCorrelation_zero_of_flip trace_pairing_nonzero traceDual_annihilator traceDual_separates reference_second_y_shift reference_nonsingular_zero""".split())
 allowed={"propext","Classical.choice","Quot.sound"}
 log=Path(sys.argv[1]).read_text()
 found={}

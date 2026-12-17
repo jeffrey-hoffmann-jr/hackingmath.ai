@@ -75,7 +75,10 @@ theorem signedCorrelation_pos_iff {V : Type*} [AddCommGroup V] [Fintype V]
       · intro x hx
         by_cases h : secondDifference P u v x=0 <;> simp [bitSign,h]
       · exact ⟨z,Finset.mem_univ z,by simp [bitSign,hz]⟩
-    simpa [signedCorrelation,he] using hlt
+    change (∑ x : V, bitSign (secondDifference P u v x)) = (Fintype.card V : ℤ) at he
+    have hsum : (∑ _x : V, (1:ℤ)) = (Fintype.card V : ℤ) := by simp
+    rw [he,hsum] at hlt
+    exact (lt_irrefl _ hlt)
   · intro h
     simp [signedCorrelation,bitSign,h]
 
@@ -116,7 +119,7 @@ theorem signedCorrelation_const_shift {V : Type*} [AddCommGroup V] [Fintype V]
   rcases hc with hc | hc
   · simp [hc,bitSign]
   · rw [hc,bitSign_add_one _ (secondDifference_bit P hP u v z)]
-    simp [bitSign]
+    simp only [bitSign,one_ne_zero,if_false,neg_one_mul]
 
 -- Trace pairing represents the dual of the one-dimensional quotient.
 def traceDual (n : ℕ) (k : K) : AddSubgroup K where
@@ -172,6 +175,138 @@ theorem pure_x_singular_offset [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   change singularKernel k h ↔ classified n k h
   exact CoefficientBridge.paper001_classification n hn hcard k hk h hbit
 
+-- A sign-reversing translation pairs the entire finite observation domain.
+theorem signedCorrelation_zero_of_flip {V : Type*} [AddCommGroup V] [Fintype V]
+    (P : V → K) (u v t : V)
+    (hflip : ∀ z, bitSign (secondDifference P u v (z+t)) =
+      -bitSign (secondDifference P u v z)) :
+    signedCorrelation P u v=0 := by
+  classical
+  let f : V → ℤ := fun z => bitSign (secondDifference P u v z)
+  have hperm : (∑ z : V, f (z+t)) = ∑ z : V, f z :=
+    Equiv.sum_comp (Equiv.addRight t) f
+  have hneg : (∑ z : V, f (z+t)) = -(∑ z : V, f z) := by
+    rw [← Finset.sum_neg_distrib]
+    apply Finset.sum_congr rfl
+    intro z hz
+    exact hflip z
+  change (∑ z : V, f z)=0
+  omega
+
+-- Nondegeneracy of the absolute trace pairing follows from Paper 001's
+-- audited trace-one witness and field multiplication by a nonzero element.
+theorem trace_pairing_nonzero [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n)
+    (a : K) (ha : a≠0) : ∃ y : K, traceF n (y*a)=1 := by
+  have hperiod : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  obtain ⟨b,hb⟩ := traceF_has_one (CharP.cast_eq_zero K 2) n hn hcard hperiod
+  refine ⟨b/a,?_⟩
+  rw [div_mul_cancel₀ _ ha,hb]
+
+-- The dual hyperplane annihilates precisely the binary line 0,k.
+theorem traceDual_annihilator [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n)
+    (k s : K) (hk : k≠0) :
+    (∀ y : traceDual n k, traceF n ((y:K)*s)=0) ↔ s=0 ∨ s=k := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  constructor
+  · intro h
+    obtain ⟨w,hw⟩ := trace_pairing_nonzero n hn hcard k hk
+    have hrel (y : K) :
+        traceF n (y*s)=traceF n (y*k)*traceF n (w*s) := by
+      rcases traceF_bit h2 n hp (y*k) with hy | hy
+      · have hz := h ⟨y,hy⟩
+        rw [hy,zero_mul]
+        exact hz
+      · have hmem : traceF n ((y+w)*k)=0 := by
+          rw [add_mul,traceF_add h2,hy,hw]
+          linear_combination h2
+        have hz : traceF n ((y+w)*s)=0 := h ⟨y+w,hmem⟩
+        rw [add_mul,traceF_add h2] at hz
+        rw [hy,one_mul]
+        linear_combination hz-traceF n (w*s)*h2
+    rcases traceF_bit h2 n hp (w*s) with hs | hs
+    · left
+      by_contra hne
+      obtain ⟨y,hy⟩ := trace_pairing_nonzero n hn hcard s hne
+      have he := hrel y
+      rw [hs,mul_zero,hy] at he
+      exact one_ne_zero he
+    · right
+      by_contra hne
+      have hsk : s+k≠0 := by
+        intro he
+        apply hne
+        linear_combination he-k*h2
+      obtain ⟨y,hy⟩ := trace_pairing_nonzero n hn hcard (s+k) hsk
+      have he := hrel y
+      rw [hs,mul_one] at he
+      rw [mul_add,traceF_add h2,he] at hy
+      have hz : traceF n (y*k)+traceF n (y*k)=0 := by
+        linear_combination traceF n (y*k)*h2
+      rw [hz] at hy
+      exact zero_ne_one hy
+  · rintro (rfl | rfl) y
+    · simp [traceF]
+    · exact y.property
+
+theorem traceDual_separates [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n)
+    (k s : K) (hk : k≠0) (hs0 : s≠0) (hsk : s≠k) :
+    ∃ y : traceDual n k, traceF n ((y:K)*s)=1 := by
+  classical
+  have hp : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  by_contra hnone
+  have hz : ∀ y : traceDual n k, traceF n ((y:K)*s)=0 := by
+    intro y
+    rcases traceF_bit (CharP.cast_eq_zero K 2) n hp ((y:K)*s) with he | he
+    · exact he
+    · exact False.elim (hnone ⟨y,he⟩)
+  rcases (traceDual_annihilator n hn hcard k s hk).mp hz with he | he
+  · exact hs0 he
+  · exact hsk he
+
+-- Translation in the dual coordinate changes the reference second difference
+-- by exactly the trace of the cube polar, independently of the basepoint.
+theorem reference_second_y_shift (n : ℕ) (k : K)
+    (a b x : K) (c d y t : traceDual n k) :
+    secondDifference (referenceLift n k) (a,c) (b,d) (x,y+t) =
+      secondDifference (referenceLift n k) (a,c) (b,d) (x,y) +
+        traceF n ((t:K)*(a*b*(a+b))) := by
+  rw [reference_second_expansion,reference_second_expansion,← traceF_add (CharP.cast_eq_zero K 2)]
+  apply congrArg (traceF n)
+  change ((y:K)+(t:K))*(a*b*(a+b)) +
+    (c:K)*((x+a+b)^3+(x+a)^3) +
+    (d:K)*((x+a+b)^3+(x+b)^3) = _
+  ring
+
+-- Use the finite subtype without making a decidability assumption in the
+-- mathematical statement. The instance is local to this staged file.
+local instance traceDualFintype [Fintype K] (n : ℕ) (k : K) :
+    Fintype (traceDual n k) := Fintype.ofFinite _
+
+theorem reference_nonsingular_zero [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (a b : K) (c d : traceDual n k)
+    (hs0 : a*b*(a+b)≠0) (hsk : a*b*(a+b)≠k) :
+    signedCorrelation (referenceLift n k) (a,c) (b,d)=0 := by
+  obtain ⟨t,ht⟩ := traceDual_separates n hn hcard k (a*b*(a+b)) hk hs0 hsk
+  apply signedCorrelation_zero_of_flip _ _ _ (0,t)
+  rintro ⟨x,y⟩
+  change bitSign (secondDifference (referenceLift n k) (a,c) (b,d) (x+0,y+t)) = _
+  rw [add_zero,reference_second_y_shift,ht]
+  exact bitSign_add_one _ (secondDifference_bit _ (referenceLift_bit n hcard k) _ _ _)
+
 end
 end HackingMath.Paper002
 
@@ -187,3 +322,10 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.referenceLift_bit
 #print axioms HackingMath.Paper002.reference_second_expansion
 #print axioms HackingMath.Paper002.pure_x_singular_offset
+
+#print axioms HackingMath.Paper002.signedCorrelation_zero_of_flip
+#print axioms HackingMath.Paper002.trace_pairing_nonzero
+#print axioms HackingMath.Paper002.traceDual_annihilator
+#print axioms HackingMath.Paper002.traceDual_separates
+#print axioms HackingMath.Paper002.reference_second_y_shift
+#print axioms HackingMath.Paper002.reference_nonsingular_zero

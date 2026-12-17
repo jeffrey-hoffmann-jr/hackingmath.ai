@@ -23,3 +23,7 @@ verified Paper 001 classification. Trace-dual identification/cardinality,
 balanced cancellation and the compatible-family inclusion are still outstanding.
 The candidate is NOT certified until CI compilation and the strict axiom audit
 succeed. The new branch is not production and no website status is changed.
+
+## Milestone 1 — second candidate
+
+First run 49955647359: Paper 001 dependencies passed all 149 audited declarations. Paper 002 compilation reported two tactic errors (positive saturation and constant sign shift); ten reports contained only allowed axioms, but the complete audit did not run. The revised candidate repairs both errors and adds six declarations for sign-reversing cancellation, trace pairing, exact dual annihilator, and zero correlation for nonsingular x-direction pairs. All 18 reports must compile and pass the strict audit. Remaining reference saturation and compatible-family inclusion are not yet established in Lean. No scope changes.
