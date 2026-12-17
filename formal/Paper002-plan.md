@@ -27,3 +27,7 @@ succeed. The new branch is not production and no website status is changed.
 ## Milestone 1 — second candidate
 
 First run 49955647359: Paper 001 dependencies passed all 149 audited declarations. Paper 002 compilation reported two tactic errors (positive saturation and constant sign shift); ten reports contained only allowed axioms, but the complete audit did not run. The revised candidate repairs both errors and adds six declarations for sign-reversing cancellation, trace pairing, exact dual annihilator, and zero correlation for nonsingular x-direction pairs. All 18 reports must compile and pass the strict audit. Remaining reference saturation and compatible-family inclusion are not yet established in Lean. No scope changes.
+
+## Milestone 1 continued
+
+Run 49957214445 at 4b91dfe passed all 18 Paper 002 declarations and the 149 existing Paper 001 declarations. Earlier run 49955647359 failed two proof scripts; corrected in the green commit. The next candidate adds translation invariance, affine invariance, scalar-offset inclusion for the classified Paper 001 family, and their combination. It remains unverified until the new workflow passes. The trace-dual cardinality and explicit mixed-direction saturation criterion remain outstanding; no theorem endpoint or count is yet certified.

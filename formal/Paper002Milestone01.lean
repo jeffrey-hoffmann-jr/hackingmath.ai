@@ -307,6 +307,135 @@ theorem reference_nonsingular_zero [Fintype K] (n : ℕ)
   rw [add_zero,reference_second_y_shift,ht]
   exact bitSign_add_one _ (secondDifference_bit _ (referenceLift_bit n hcard k) _ _ _)
 
+
+-- Exact signature equality, with the same labelled directions as Paper 002.
+def sameSignature {V : Type*} [AddCommGroup V] [Fintype V]
+    (P Q : V → K) : Prop :=
+  ∀ u v, signedCorrelation P u v=signedCorrelation Q u v
+
+theorem signature_translation {V : Type*} [AddCommGroup V] [Fintype V]
+    (P : V → K) (t : V) :
+    sameSignature (fun z => P (z+t)) P := by
+  classical
+  intro u v
+  unfold signedCorrelation
+  let f : V → ℤ := fun z => bitSign (secondDifference P u v z)
+  calc
+    _ = ∑ z : V, f (z+t) := by
+      apply Finset.sum_congr rfl
+      intro z hz
+      unfold f secondDifference
+      rw [show z+u+v+t=z+t+u+v by abel,
+          show z+u+t=z+t+u by abel,show z+v+t=z+t+v by abel]
+    _ = _ := Equiv.sum_comp (Equiv.addRight t) f
+
+theorem affine_second_zero {V : Type*} [AddCommGroup V]
+    (l : V →+ K) (d : K) (u v z : V) :
+    secondDifference (fun x => d+l x) u v z=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  simp only [secondDifference,map_add]
+  linear_combination (2*d+2*l z+l u+l v)*h2
+
+theorem signature_affine_add {V : Type*} [AddCommGroup V] [Fintype V]
+    (P : V → K) (l : V →+ K) (d : K) :
+    sameSignature (fun x => P x+(d+l x)) P := by
+  classical
+  intro u v
+  unfold signedCorrelation
+  apply Finset.sum_congr rfl
+  intro z hz
+  rw [secondDifference_add,affine_second_zero,add_zero]
+
+theorem xOffset_dependent_second_zero (h : K → K) (x a b : K)
+    (hab : a*b*(a+b)=0) :
+    secondDifference h a b x=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rcases mul_eq_zero.mp hab with hab | hab
+  · rcases mul_eq_zero.mp hab with ha | hb
+    · subst a
+      simp only [secondDifference,add_zero]
+      linear_combination (h (x+b)+h x)*h2
+    · subst b
+      simp only [secondDifference,add_zero]
+      linear_combination (h (x+a)+h x)*h2
+  · have hb : b=a := by linear_combination hab-a*h2
+    subst b
+    have hx : x+a+a=x := by linear_combination a*h2
+    unfold secondDifference
+    rw [hx]
+    linear_combination (h x+h (x+a))*h2
+
+theorem xOffset_second_zero [Fintype K] (n : ℕ) (hcard : Fintype.card K=2^n)
+    (k : K) (hk : k≠0)
+    (h : K → K) (hc : classified n k h)
+    (x a b : K) (hab : a*b*(a+b)=0 ∨ a*b*(a+b)=k) :
+    secondDifference h a b x=0 := by
+  rcases hab with he | he
+  · exact xOffset_dependent_second_zero h x a b he
+  · exact classified_implies_kernel n hcard k hk h hc x a b he
+
+-- For every scalar offset classified by Paper 001, adding it to the x
+-- coordinate of the actual projected lift preserves every signed correlation.
+theorem signature_classified_xOffset [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (h : K → K) (hbit : ∀ x, bit (h x)) (hc : classified n k h) :
+    sameSignature (fun z : K × traceDual n k => referenceLift n k z+h z.1)
+      (referenceLift n k) := by
+  classical
+  rintro ⟨a,c⟩ ⟨b,d⟩
+  by_cases hab : a*b*(a+b)=0 ∨ a*b*(a+b)=k
+  · unfold signedCorrelation
+    apply Finset.sum_congr rfl
+    rintro ⟨x,y⟩ hz
+    rw [secondDifference_add]
+    have he :
+        secondDifference (fun z : K × traceDual n k => h z.1)
+          (a,c) (b,d) (x,y)=0 :=
+      xOffset_second_zero n hcard k hk h hc x a b hab
+    rw [he,add_zero]
+  · have hs0 : a*b*(a+b)≠0 := fun he => hab (Or.inl he)
+    have hsk : a*b*(a+b)≠k := fun he => hab (Or.inr he)
+    rw [reference_nonsingular_zero n hn hcard k hk a b c d hs0 hsk]
+    obtain ⟨t,ht⟩ := traceDual_separates n hn hcard k (a*b*(a+b)) hk hs0 hsk
+    let P : K × traceDual n k → K := fun z => referenceLift n k z+h z.1
+    change signedCorrelation P (a,c) (b,d)=0
+    apply signedCorrelation_zero_of_flip _ _ _ (0,t)
+    rintro ⟨x,y⟩
+    change bitSign (secondDifference P (a,c) (b,d) (x+0,y+t)) = _
+    rw [add_zero]
+    have he : secondDifference P (a,c) (b,d) (x,y+t) =
+        secondDifference P (a,c) (b,d) (x,y)+1 := by
+      dsimp only [P]
+      rw [secondDifference_add,secondDifference_add,reference_second_y_shift,ht]
+      change secondDifference (referenceLift n k) (a,c) (b,d) (x,y)+1+
+          secondDifference h a b x =
+        secondDifference (referenceLift n k) (a,c) (b,d) (x,y)+
+          secondDifference h a b x+1
+      ring
+    rw [he]
+    apply bitSign_add_one
+    apply secondDifference_bit
+    intro z
+    exact bit_add _ _ (referenceLift_bit n hcard k z) (hbit z.1)
+
+-- Combine the preceding exact invariances. This is a family inclusion,
+-- not the converse, parameter independence, or the cardinality theorem.
+theorem signature_translated_family [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (h : K → K) (hbit : ∀ x, bit (h x)) (hc : classified n k h)
+    (t : K × traceDual n k) (l : K × traceDual n k →+ K) (d : K) :
+    sameSignature
+      (fun z => (referenceLift n k (z+t)+h (z+t).1)+(d+l z))
+      (referenceLift n k) := by
+  intro u v
+  calc
+    _ = signedCorrelation (fun z => referenceLift n k (z+t)+h (z+t).1) u v :=
+      signature_affine_add _ l d u v
+    _ = signedCorrelation (fun z : K × traceDual n k => referenceLift n k z+h z.1) u v :=
+      signature_translation (fun z : K × traceDual n k => referenceLift n k z+h z.1) t u v
+    _ = _ := signature_classified_xOffset n hn hcard k hk h hbit hc u v
+
+
 end
 end HackingMath.Paper002
 
@@ -329,3 +458,11 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.traceDual_separates
 #print axioms HackingMath.Paper002.reference_second_y_shift
 #print axioms HackingMath.Paper002.reference_nonsingular_zero
+
+#print axioms HackingMath.Paper002.signature_translation
+#print axioms HackingMath.Paper002.affine_second_zero
+#print axioms HackingMath.Paper002.signature_affine_add
+#print axioms HackingMath.Paper002.xOffset_dependent_second_zero
+#print axioms HackingMath.Paper002.xOffset_second_zero
+#print axioms HackingMath.Paper002.signature_classified_xOffset
+#print axioms HackingMath.Paper002.signature_translated_family
