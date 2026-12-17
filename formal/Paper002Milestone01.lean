@@ -601,6 +601,137 @@ theorem traceDual_card [Fintype K] (n : ℕ)
   omega
 
 
+
+-- Section 3, equation (1). The scalar model of quotienting by 0,k
+-- is the additive Artin-Schreier map z |-> z^2+k*z.
+def quotientAS (k z : K) : K := z^2+k*z
+
+theorem quotientAS_add (k x y : K) :
+    quotientAS k (x+y)=quotientAS k x+quotientAS k y := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold quotientAS
+  linear_combination (x*y)*h2
+
+theorem quotientAS_kernel (k z : K) :
+    quotientAS k z=0 ↔ z=0 ∨ z=k := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have he : quotientAS k z=z*(z+k) := by unfold quotientAS; ring
+  rw [he,mul_eq_zero]
+  constructor
+  · rintro (h | h)
+    · exact Or.inl h
+    · right
+      linear_combination h-k*h2
+  · rintro (h | h)
+    · exact Or.inl h
+    · right
+      rw [h]
+      linear_combination k*h2
+
+theorem quotientAS_same_iff (k v w : K) :
+    quotientAS k v=quotientAS k w ↔ v+w=0 ∨ v+w=k := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rw [← quotientAS_kernel k (v+w),quotientAS_add]
+  constructor
+  · intro h
+    rw [h]
+    linear_combination quotientAS k w*h2
+  · intro h
+    linear_combination h-quotientAS k w*h2
+
+theorem quotientAS_trace_zero [Fintype K] (n : ℕ)
+    (hcard : Fintype.card K=2^n) (k z : K) (hk : k≠0) :
+    traceF n (quotientAS k z/k^2)=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp : ∀ x : K, x^(2^n)=x := by
+    intro x
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have he : quotientAS k z/k^2=(z/k)^2+z/k := by
+    unfold quotientAS
+    field_simp [hk] <;> ring
+  rw [he]
+  exact coboundary_trace_zero h2 (traceF n) (traceF_add h2 n)
+    (traceF_square n hp) (z/k)
+
+theorem cubeB_symm (a b : K) : cubeB a b=cubeB b a := by
+  unfold cubeB
+  ring
+
+theorem cubeB_joint_identity (a b t : K) :
+    b*cubeB a t+a*cubeB b t=cubeB a b*t := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold cubeB
+  linear_combination (a*b*t^2)*h2
+
+theorem quotientAS_cube_expansion (k a t : K) :
+    quotientAS k (cubeB a t)=
+      k*t^2*a+(t^4+k*t)*a^2+t^2*a^4 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold quotientAS cubeB
+  linear_combination (a^3*t^3)*h2
+
+theorem joint_image_scalar_identity (k a b t : K)
+    (hab : cubeB a b=k) :
+    b^2*quotientAS k (cubeB a t)+a^2*quotientAS k (cubeB b t)=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rw [quotientAS_cube_expansion,quotientAS_cube_expansion]
+  unfold cubeB at hab
+  have hsum : b^2*(k*t^2*a+(t^4+k*t)*a^2+t^2*a^4)+
+      a^2*(k*t^2*b+(t^4+k*t)*b^2+t^2*b^4)=
+      (a*b*(a+b))*t^2*(k+a*b*(a+b))+
+        2*a^2*b^2*((t^4+k*t)-a*b*t^2) := by ring
+  rw [hsum,hab]
+  linear_combination (k^2*t^2+a^2*b^2*((t^4+k*t)-a*b*t^2))*h2
+
+-- Converse: a representative pair satisfying equation (1) is in the
+-- actual joint image, not merely the quotient image.
+theorem joint_image_scalar_converse (k a b v w : K) (hk : k≠0)
+    (hab : cubeB a b=k)
+    (he : b^2*quotientAS k v+a^2*quotientAS k w=0) :
+    ∃ t : K, cubeB a t=v ∧ cubeB b t=w := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have ha : a≠0 := by
+    intro h
+    rw [h] at hab
+    simp [cubeB] at hab
+    exact hk hab.symm
+  let t := (b*v+a*w)/k
+  have ht : k*t=b*v+a*w := by
+    dsimp [t]
+    field_simp [hk]
+  have hfirst : cubeB a t=v := by
+    have heq : k^2*cubeB a t=k^2*v := by
+      have hkt : k*t=b*v+a*w := ht
+      have hkt2 : k^2*t^2=(b*v+a*w)^2 := by
+        rw [← mul_pow,hkt]
+      have hcleared : k^2*cubeB a t =
+          a^2*k*(b*v+a*w)+a*(b*v+a*w)^2 := by
+        unfold cubeB
+        linear_combination a^2*k*hkt+a*hkt2
+      rw [hcleared]
+      unfold cubeB quotientAS at hab he
+      linear_combination a*he+v*k*hab+
+        (a^2*b*v*w-a*b^2*k*v)*h2
+    exact mul_left_cancel₀ (pow_ne_zero 2 hk) heq
+  have hj := cubeB_joint_identity a b t
+  rw [hfirst,hab,ht] at hj
+  exact ⟨t,hfirst,mul_left_cancel₀ ha (add_left_cancel hj)⟩
+
+theorem joint_image_equation_iff (k a b v w : K) (hk : k≠0)
+    (hab : cubeB a b=k) :
+    (∃ t : K, quotientAS k (cubeB a t)=quotientAS k v ∧
+      quotientAS k (cubeB b t)=quotientAS k w) ↔
+      b^2*quotientAS k v+a^2*quotientAS k w=0 := by
+  constructor
+  · rintro ⟨t,hv,hw⟩
+    rw [← hv,← hw]
+    exact joint_image_scalar_identity k a b t hab
+  · intro he
+    obtain ⟨t,hv,hw⟩ := joint_image_scalar_converse k a b v w hk hab he
+    exact ⟨t,congrArg (quotientAS k) hv,congrArg (quotientAS k) hw⟩
+
+
 end
 end HackingMath.Paper002
 
@@ -639,3 +770,14 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.reference_correlation_formula
 #print axioms HackingMath.Paper002.traceDual_card_double
 #print axioms HackingMath.Paper002.traceDual_card
+
+#print axioms HackingMath.Paper002.quotientAS_add
+#print axioms HackingMath.Paper002.quotientAS_kernel
+#print axioms HackingMath.Paper002.quotientAS_same_iff
+#print axioms HackingMath.Paper002.quotientAS_trace_zero
+#print axioms HackingMath.Paper002.cubeB_symm
+#print axioms HackingMath.Paper002.cubeB_joint_identity
+#print axioms HackingMath.Paper002.quotientAS_cube_expansion
+#print axioms HackingMath.Paper002.joint_image_scalar_identity
+#print axioms HackingMath.Paper002.joint_image_scalar_converse
+#print axioms HackingMath.Paper002.joint_image_equation_iff
