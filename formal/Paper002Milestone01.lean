@@ -1967,7 +1967,6 @@ theorem saturated_polar_classification_forward [Fintype K] (n : ℕ)
   have hx := hB a b
   change A (a,0) (b,0)=_ at hx
   rw [hx]
-  ring
 
 end
 end HackingMath.Paper002

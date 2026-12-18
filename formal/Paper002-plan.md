@@ -164,3 +164,7 @@ Paper 001 passed all 149 audited declarations. Paper 002 reported one compilatio
 ## Milestone 2: separation accepted and forward polar classification candidate
 
 Run 50339688246 at ce5fc2c274d2732aa444ba9d7eb7fd701a19e520 passed 79 Paper 002 and 149 Paper 001 reports. Stable branch advanced to this green checkpoint. Stage two theorem candidates assembling the certified mixed separation and joint translation theorem into unique mixed-block translation, and deriving the necessity direction of the full saturated polar classification by splitting into pure-x, mixed, and pure-y blocks. Target 81. The converse, parameter independence and dimensions/rank still require separate proofs. No publication changes.
+
+## Milestone 2 follow-up to run 50346814523
+
+Use product zero and additive cancellation in the two map-zero proofs. The final rewrite already closes the block decomposition, so drop the trailing tactic. The audit still requires all 81 declarations.
