@@ -1785,6 +1785,96 @@ theorem saturated_cross_constraint [Fintype K] (n : ℕ)
   rw [hL,hR,hR,hx,hy,zero_add,add_zero,hsym (0,c) (b,0)] at he
   exact he
 
+-- The trace adjoint of H_0(z)=z^2+kz. Express the inverse Frobenius
+-- by its (n-1)-fold iterate, valid on the actual finite field.
+def artinAdj (n : ℕ) (k u : K) : K := u^(2^(n-1))+k*u
+
+theorem trace_frobenius_invariant [Fintype K] (n : ℕ)
+    (hcard : Fintype.card K=2^n) (j : ℕ) (x : K) :
+    traceF n (x^(2^j))=traceF n x := by
+  have hp (z : K) : z^(2^n)=z := by
+    rw [← hcard]
+    exact FiniteField.pow_card z
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [pow_succ,pow_mul,traceF_square n hp,ih]
+
+theorem trace_artinAdj [Fintype K] (n : ℕ)
+    (hn : 0<n) (hcard : Fintype.card K=2^n) (k u x : K) :
+    traceF n (u*artinSchreier k x)=traceF n (artinAdj n k u*x) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp (z : K) : z^(2^n)=z := by
+    rw [← hcard]
+    exact FiniteField.pow_card z
+  have he : (u*x^2)^(2^(n-1))=u^(2^(n-1))*x := by
+    rw [mul_pow,← pow_mul]
+    have hh : 2*(2:ℕ)^(n-1)=2^n := by
+      calc
+        2*(2:ℕ)^(n-1)=2^(n-1)*2 := Nat.mul_comm _ _
+        _ = 2^((n-1)+1) := (pow_succ _ _).symm
+        _ = 2^n := by congr 1; omega
+    rw [hh,hp]
+  have ht : traceF n (u*x^2)=traceF n (u^(2^(n-1))*x) := by
+    rw [← he,trace_frobenius_invariant n hcard]
+  unfold artinSchreier artinAdj
+  rw [mul_add,add_mul,traceF_add h2,traceF_add h2,ht]
+  congr 1
+  ring_nf
+
+-- Pairing a hypothetical failed joint-image equation with u supplies
+-- an explicit dual witness that annihilates every joint translation.
+def jointWitnessD [Fintype K] (n : ℕ) (hn : 0<n)
+    (hcard : Fintype.card K=2^n) (k b u : K) : traceDual n k :=
+  ⟨artinAdj n k (u*b^2),by
+    rw [← trace_artinAdj n hn hcard]
+    have hz := (artinSchreier_kernel k k).mpr (Or.inr rfl)
+    rw [hz,mul_zero]
+    simp [traceF]⟩
+
+theorem jointWitness_pairing [Fintype K] (n : ℕ) (hn : 0<n)
+    (hcard : Fintype.card K=2^n) (k a b u v w : K) :
+    traceF n ((jointWitnessD n hn hcard k b u:K)*v)+
+      traceF n ((jointWitnessD n hn hcard k a u:K)*w)=
+      traceF n (u*(b^2*artinSchreier k v+a^2*artinSchreier k w)) := by
+  change traceF n (artinAdj n k (u*b^2)*v)+
+    traceF n (artinAdj n k (u*a^2)*w)=_
+  rw [← trace_artinAdj n hn hcard,← trace_artinAdj n hn hcard,
+    ← traceF_add (CharP.cast_eq_zero K 2)]
+  apply congrArg (traceF n)
+  ring
+
+-- Converse separation for the actual mixed directions. No abstract
+-- double-annihilator theorem is needed.
+theorem joint_image_from_cross_constraint [Fintype K] (n : ℕ) (hn : 0<n)
+    (hcard : Fintype.card K=2^n) (k a b v w : K) (hk : k≠0)
+    (hab : cubeB a b=k)
+    (hc : ∀ c d : traceDual n k,
+      (∀ x, mixedLinear n a b (c:K) (d:K) x=0) →
+      traceF n ((d:K)*v)+traceF n ((c:K)*w)=0) :
+    ∃ t : K, artinSchreier k (cubeB a t)=artinSchreier k v ∧
+      artinSchreier k (cubeB b t)=artinSchreier k w := by
+  apply (joint_quotient_image_iff a b k v w hk hab).mpr
+  by_contra hne
+  obtain ⟨u,hu⟩ := trace_pairing_nonzero n hn hcard
+    (b^2*artinSchreier k v+a^2*artinSchreier k w) hne
+  let d := jointWitnessD n hn hcard k b u
+  let c := jointWitnessD n hn hcard k a u
+  have hm (x : K) : mixedLinear n a b (c:K) (d:K) x=0 := by
+    rw [mixedLinear_pairing]
+    change traceF n ((jointWitnessD n hn hcard k b u:K)*cubeB a x)+
+      traceF n ((jointWitnessD n hn hcard k a u:K)*cubeB b x)=0
+    rw [jointWitness_pairing]
+    have hz := (joint_representatives_iff a b k (cubeB a x) (cubeB b x)
+      hk hab).mp ⟨x,rfl,rfl⟩
+    rw [hz,mul_zero]
+    simp [traceF]
+  have he := hc c d hm
+  change traceF n ((jointWitnessD n hn hcard k b u:K)*v)+
+    traceF n ((jointWitnessD n hn hcard k a u:K)*w)=0 at he
+  rw [jointWitness_pairing,hu] at he
+  exact one_ne_zero he
+
 end
 end HackingMath.Paper002
 
@@ -1875,3 +1965,8 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.saturated_pure_y
 #print axioms HackingMath.Paper002.mixedLinear_pairing
 #print axioms HackingMath.Paper002.saturated_cross_constraint
+
+#print axioms HackingMath.Paper002.trace_frobenius_invariant
+#print axioms HackingMath.Paper002.trace_artinAdj
+#print axioms HackingMath.Paper002.jointWitness_pairing
+#print axioms HackingMath.Paper002.joint_image_from_cross_constraint

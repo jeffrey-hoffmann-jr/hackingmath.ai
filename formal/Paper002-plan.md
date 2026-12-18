@@ -152,3 +152,7 @@ Leave formal/paper002-milestone01 at this green checkpoint. Continue on formal/p
 ## Milestone 2: quotient theorem accepted; saturated polar bridge candidate
 
 Run 50225218837 at 184346482191fae4cf8b75af621989bfe399d3a0 passed 70 Paper 002 and 149 Paper 001 audited declarations. Promote the stable verification branch to that commit. The unique joint translation theorem on the actual trace-dual observation space is certified. Stage five new candidates on the quotient candidate branch: sufficient mixed saturation criterion, pure-x and pure-y saturation, explicit mixed pairing identity, and extraction of the cross-polar constraint from a saturated annihilator. Expected audit count 75. The converse joint-image separation step, full polar classification and dimension/wedge rank remain outstanding. No publication changes.
+
+## Milestone 2: accepted saturation bridge and converse separation candidate
+
+Run 50335881440 at 24cb8a2102c1d1dce8cef0b43ef3a18e14e41f5d passed all 75 Paper 002 and 149 Paper 001 reports; stable branch advanced to that commit. Stage four new audited declarations for trace Frobenius invariance, the trace adjoint of the Artin–Schreier map, explicit joint dual witness pairing, and converse separation from the mixed cross constraint to joint-image membership. This direct witness avoids a general double-annihilator library development. Expected audit count 79; not yet verified. The full polar classification and exact dimension/rank statements remain outstanding. No production changes.
