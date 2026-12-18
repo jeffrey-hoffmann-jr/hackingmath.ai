@@ -1178,8 +1178,100 @@ theorem jointLeftCoeff_expansion (n : ℕ) (hn : 7 ≤ n)
   rw [← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro j hj
-  simp only [F,G,jointLeftCoeff]
-  rfl
+  change (if j=o then z i else 0)*a^(2^i.val)*b^(2^j.val)+
+    (if i=o then z j else 0)*a^(2^i.val)*b^(2^j.val)=
+    ((if j=o then z i else 0)+(if i=o then z j else 0))*a^(2^i.val)*b^(2^j.val)
+  ring
+
+-- A common coefficient array for both gap-one and gap-three terms.
+def jointShift (n : ℕ) (hn : 0<n) (s : ℕ) (i : Fin n) : Fin n :=
+  ⟨(i.val+s)%n,Nat.mod_lt _ hn⟩
+
+def jointCyclicCoeff (n : ℕ) (hn : 0<n) (s : ℕ)
+    (w : Fin n → K) (i j : Fin n) : K :=
+  (if j=jointShift n hn s i then w i else 0)+
+    (if i=jointShift n hn s j then w j else 0)
+
+theorem jointCyclicCoeff_expansion [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (s : ℕ) (hs : s<n)
+    (w : Fin n → K) (a b : K) :
+    (∑ i : Fin n,w i*(a*b^(2^s)+a^(2^s)*b)^(2^i.val)) =
+    ∑ i : Fin n,∑ j : Fin n,
+      jointCyclicCoeff n (by omega) s w i j*a^(2^i.val)*b^(2^j.val) := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hperiod (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  let J := jointShift n (by omega) s
+  have hJ (i : Fin n) :
+      (i.val+s<n ∧ (J i).val=i.val+s) ∨
+      (n ≤ i.val+s ∧ (J i).val=i.val+s-n) :=
+    CoefficientBridge.sum_index_mod_cases n i.val s i.isLt hs
+  have hpow (i : Fin n) (x : K) :
+      x^(2^(i.val+s))=x^(2^(J i).val) := by
+    rcases hJ i with ⟨_,he⟩ | ⟨hle,he⟩
+    · rw [he]
+    · rw [he]
+      conv_lhs => rw [show i.val+s=n+(i.val+s-n) by omega,pow_add,pow_mul,hperiod]
+  let W (i j : Fin n) : K := if j=J i then w i else 0
+  have hf (x y : K) :
+      (∑ i : Fin n,w i*(x*y^(2^s))^(2^i.val)) =
+        ∑ i : Fin n,∑ j : Fin n,W i j*x^(2^i.val)*y^(2^j.val) := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [Finset.sum_eq_single (J i)]
+    · simp only [W,if_pos rfl,mul_pow,← pow_mul,← pow_add]
+      rw [show s+i.val=i.val+s by omega,hpow i y]
+      ring
+    · intro j hj hne
+      simp [W,hne]
+    · simp
+  simp only [pow_two_pow_add h2,mul_add,Finset.sum_add_distrib]
+  have ht : (∑ i : Fin n,w i*(a^(2^s)*b)^(2^i.val)) =
+      ∑ i : Fin n,w i*(b*a^(2^s))^(2^i.val) := by
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [mul_comm (a^(2^s)) b]
+  rw [ht,hf a b,hf b a]
+  conv_lhs => rhs; rw [Finset.sum_comm]
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro j hj
+  change W i j*a^(2^i.val)*b^(2^j.val)+W j i*b^(2^j.val)*a^(2^i.val)=
+    (W i j+W j i)*a^(2^i.val)*b^(2^j.val)
+  ring
+
+-- Connecting the generic cyclic expansion to the additive map M.
+theorem jointCubeCoeff_expansion [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (m : Fin n → K) (a b : K) :
+    (∑ i : Fin n,m i*(cubeB a b)^(2^i.val)) =
+      ∑ i : Fin n,∑ j : Fin n,
+        jointCyclicCoeff n (by omega) 1 m i j*a^(2^i.val)*b^(2^j.val) := by
+  have he : cubeB a b=a*b^(2^1)+a^(2^1)*b := by
+    unfold cubeB
+    norm_num <;> ring
+  rw [he]
+  exact jointCyclicCoeff_expansion n hn hcard 1 (by omega) m a b
+
+-- Connecting the same array to the gap-three trace term.
+theorem jointGapCoeff_expansion [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (u a b : K) :
+    traceF n (u*(a^8*b+a*b^8))=
+      ∑ i : Fin n,∑ j : Fin n,
+        jointCyclicCoeff n (by omega) 3 (fun i => u^(2^i.val)) i j*
+          a^(2^i.val)*b^(2^j.val) := by
+  have he : a^8*b+a*b^8=a*b^(2^3)+a^(2^3)*b := by
+    norm_num <;> ring
+  rw [he]
+  unfold traceF
+  rw [← Fin.sum_univ_eq_sum_range]
+  simp only [mul_pow]
+  exact jointCyclicCoeff_expansion n hn hcard 3 (by omega)
+    (fun i => u^(2^i.val)) a b
 
 end
 end HackingMath.Paper002
@@ -1248,3 +1340,7 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.bivariate_frobenius_unique
 #print axioms HackingMath.Paper002.joint_vector_recombine
 #print axioms HackingMath.Paper002.jointLeftCoeff_expansion
+
+#print axioms HackingMath.Paper002.jointCyclicCoeff_expansion
+#print axioms HackingMath.Paper002.jointCubeCoeff_expansion
+#print axioms HackingMath.Paper002.jointGapCoeff_expansion

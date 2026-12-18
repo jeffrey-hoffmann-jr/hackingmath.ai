@@ -121,3 +121,8 @@ the complete repair audit succeeds.
 ## Milestone 2: green repair and coefficient infrastructure
 
 Run 50203718734 at d999b37a24f4d6d9422d42cc6053a27c29ecfa61 passed all 53 Paper 002 and 149 Paper 001 reports. Stage three new declarations: bivariate Frobenius coefficient uniqueness via the audited cubic theorem, vector recombination conditional on trace-coordinate reconstruction, and the left-hand coefficient expansion. Expected audit count 56. Basis reconstruction, right-hand cyclic expansions and coefficient isolation are still outstanding. These are candidates, not yet certified.
+
+
+## Milestone 2: repair and cyclic right-hand expansions
+
+Run 50208157770 at 971cb5a598f0feaf2b21d75499a8021082345e6c passed all 149 Paper 001 reports but failed the Paper 002 compilation at jointLeftCoeff_expansion: coefficient distribution requires ring normalization rather than rfl. No other compilation error was reported. Repair that final step and add the common cyclic array expansion and its cubeB and gap-three trace specializations, modeled on Paper 001's audited cubic trace tensor proof. Expected strict audit count: 59. Last accepted Paper 002 audit remains 53 until the full workflow passes. Next: unconditional trace reconstruction, coefficient equality and support isolation.
