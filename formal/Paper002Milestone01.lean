@@ -1273,6 +1273,278 @@ theorem jointGapCoeff_expansion [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   exact jointCyclicCoeff_expansion n hn hcard 3 (by omega)
     (fun i => u^(2^i.val)) a b
 
+-- Trace coordinates exist unconditionally; use the actual F_2 basis,
+-- without needing to compute its dual basis explicitly.
+theorem trace_coordinate_reconstruction [Fintype K] (n : ℕ)
+    (hn : 7 ≤ n) (hcard : Fintype.card K=2^n) :
+    ∃ (d : ℕ) (r u : Fin d → K),
+      ∀ x : K, x=∑ i,r i*traceF n (u i*x) := by
+  classical
+  letI : Algebra (ZMod 2) K := ZMod.algebra K 2
+  let b := Module.finBasis (ZMod 2) K
+  let L (i : Fin (Module.finrank (ZMod 2) K)) : K →+ K :=
+    (algebraMap (ZMod 2) K).toAddMonoidHom.comp (b.coord i).toAddMonoidHom
+  have hl (i : Fin (Module.finrank (ZMod 2) K)) (x : K) : bit (L i x) := by
+    change bit (algebraMap (ZMod 2) K (b.coord i x))
+    generalize b.coord i x = c
+    fin_cases c <;> simp [bit]
+  have hex (i : Fin (Module.finrank (ZMod 2) K)) :=
+    trace_character_exists n hn hcard (L i) (hl i)
+  choose u hu using hex
+  refine ⟨Module.finrank (ZMod 2) K,fun i => b i,u,fun x => ?_⟩
+  calc
+    x = ∑ i,b.repr x i • b i := (b.sum_repr x).symm
+    _ = ∑ i,b i*traceF n (u i*x) := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      rw [mul_comm (u i) x,← hu i x]
+      change b.repr x i • b i=b i*algebraMap (ZMod 2) K (b.coord i x)
+      rw [Algebra.smul_def]
+      rw [show b.coord i x=b.repr x i from rfl]
+      ring
+
+theorem joint_vector_recombine_full [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (g : K →+ K)
+    (hj : ∀ a b, cubeB a b=k →
+      ∃ t, artinSchreier k (cubeB a t)=artinSchreier k (g a) ∧
+        artinSchreier k (cubeB b t)=artinSchreier k (g b)) :
+    ∃ (M : K →+ K) (v : K), M k=0 ∧
+      ∀ a b, b^2*artinSchreier k (g a)+a^2*artinSchreier k (g b)=
+        M (cubeB a b)+v*traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) := by
+  obtain ⟨d,r,u,hr⟩ := trace_coordinate_reconstruction (K:=K) n hn hcard
+  exact joint_vector_recombine n hn hcard k hk g hj _ r u hr
+
+-- Bivariate coefficient equality of the two expanded expressions.
+theorem joint_coefficient_equality [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (z m : Fin n → K) (v u : K)
+    (he : ∀ a b : K,
+      b^2*(∑ i : Fin n,z i*a^(2^i.val))+
+        a^2*(∑ i : Fin n,z i*b^(2^i.val))=
+        (∑ i : Fin n,m i*(cubeB a b)^(2^i.val))+
+          v*traceF n (u*(a^8*b+a*b^8))) :
+    ∀ i j, jointLeftCoeff ⟨1,by omega⟩ z i j=
+      jointCyclicCoeff n (by omega) 1 m i j+
+        v*jointCyclicCoeff n (by omega) 3 (fun i => u^(2^i.val)) i j := by
+  classical
+  let L (i j : Fin n) := jointLeftCoeff ⟨1,by omega⟩ z i j
+  let R (i j : Fin n) := jointCyclicCoeff n (by omega) 1 m i j+
+    v*jointCyclicCoeff n (by omega) 3 (fun i => u^(2^i.val)) i j
+  have hR (a b : K) :
+      (∑ i : Fin n,∑ j : Fin n,R i j*a^(2^i.val)*b^(2^j.val)) =
+        (∑ i : Fin n,m i*(cubeB a b)^(2^i.val))+
+          v*traceF n (u*(a^8*b+a*b^8)) := by
+    rw [jointCubeCoeff_expansion n hn hcard,
+      jointGapCoeff_expansion n hn hcard,Finset.mul_sum,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [Finset.mul_sum,← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro j hj
+    dsimp [R]
+    ring
+  have hz (a b : K) : (∑ i : Fin n,∑ j : Fin n,
+      (L i j-R i j)*a^(2^i.val)*b^(2^j.val))=0 := by
+    simp only [sub_mul,Finset.sum_sub_distrib,hR]
+    change (∑ i : Fin n,∑ j : Fin n,jointLeftCoeff ⟨1,by omega⟩ z i j*
+      a^(2^i.val)*b^(2^j.val))-_ = 0
+    rw [← jointLeftCoeff_expansion n hn z a b]
+    rw [he,sub_self]
+  intro i j
+  exact sub_eq_zero.mp (bivariate_frobenius_unique n hn hcard
+    (fun i j => L i j-R i j) hz i j)
+
+-- Pure cyclic-index rigidity: isolate the gap-three coefficient, then
+-- force the support of both linearized maps onto the surviving indices.
+theorem joint_coefficient_support (n : ℕ) (hn : 7 ≤ n)
+    (z m : Fin n → K) (u v : K) (hu : u≠0)
+    (he : ∀ i j, jointLeftCoeff ⟨1,by omega⟩ z i j=
+      jointCyclicCoeff n (by omega) 1 m i j+
+        v*jointCyclicCoeff n (by omega) 3 (fun i => u^(2^i.val)) i j) :
+    let o : Fin n := ⟨0,by omega⟩
+    let p : Fin n := ⟨1,by omega⟩
+    let q : Fin n := ⟨2,by omega⟩
+    v=0 ∧ (∀ i, i≠o → i≠p → i≠q → z i=0) ∧
+      (∀ i, i≠o → i≠p → m i=0) ∧ m o=z o ∧ m p=z q := by
+  classical
+  let o : Fin n := ⟨0,by omega⟩
+  let p : Fin n := ⟨1,by omega⟩
+  let q : Fin n := ⟨2,by omega⟩
+  let r : Fin n := ⟨5,by omega⟩
+  let J := jointShift n (by omega)
+  have hJ (s : ℕ) (i : Fin n) (hs : s<n) :
+      (i.val+s<n ∧ (J s i).val=i.val+s) ∨
+      (n ≤ i.val+s ∧ (J s i).val=i.val+s-n) :=
+    CoefficientBridge.sum_index_mod_cases n i.val s i.isLt hs
+  have ho : o.val=0 := rfl
+  have hp : p.val=1 := rfl
+  have hq : q.val=2 := rfl
+  have hr : r.val=5 := rfl
+  have hneQP : q≠p := by intro h; have := congrArg Fin.val h; omega
+  have hneRP : r≠p := by intro h; have := congrArg Fin.val h; omega
+  have h1 : r≠J 1 q := by
+    intro h
+    have := congrArg Fin.val h
+    have := hJ 1 q (by omega)
+    omega
+  have h2 : q≠J 1 r := by
+    intro h
+    have := congrArg Fin.val h
+    have := hJ 1 r (by omega)
+    omega
+  have h3 : r=J 3 q := by
+    apply Fin.ext
+    have := hJ 3 q (by omega)
+    omega
+  have h4 : q≠J 3 r := by
+    intro h
+    have := congrArg Fin.val h
+    have := hJ 3 r (by omega)
+    omega
+  have hv0 : v=0 := by
+    have hh := he q r
+    change jointLeftCoeff p z q r=
+      (if r=J 1 q then m q else 0)+(if q=J 1 r then m r else 0)+
+        v*((if r=J 3 q then u^(2^q.val) else 0)+
+          (if q=J 3 r then u^(2^r.val) else 0)) at hh
+    simp only [jointLeftCoeff,if_neg hneQP,if_neg hneRP,if_neg h1,if_neg h2,
+      if_pos h3,if_neg h4,zero_add,add_zero] at hh
+    exact (mul_eq_zero.mp hh.symm).resolve_right (pow_ne_zero _ hu)
+  have hE (i j : Fin n) :
+      jointLeftCoeff p z i j=
+        (if j=J 1 i then m i else 0)+(if i=J 1 j then m j else 0) := by
+    simpa only [hv0,zero_mul,add_zero,jointCyclicCoeff] using he i j
+  have hOp : J 1 o=p := by
+    apply Fin.ext
+    have := hJ 1 o (by omega)
+    omega
+  have hPq : J 1 p=q := by
+    apply Fin.ext
+    have := hJ 1 p (by omega)
+    omega
+  have hback (i : Fin n) (hi : i≠o) : p≠J 1 i := by
+    intro heq
+    have hval := congrArg Fin.val heq
+    have hc := hJ 1 i (by omega)
+    have hi' := i.isLt
+    apply hi
+    apply Fin.ext
+    omega
+  have hcycle (i : Fin n) : i≠J 1 (J 1 i) := by
+    intro heq
+    have hval := congrArg Fin.val heq
+    have hc := hJ 1 i (by omega)
+    have hd := hJ 1 (J 1 i) (by omega)
+    omega
+  refine ⟨hv0,?_,?_,?_,?_⟩
+  · intro i hi0 hi1 hi2
+    have hh := hE i p
+    simpa [jointLeftCoeff,hi1,hback i hi0,hPq,hi2] using hh
+  · intro i hi0 hi1
+    have hh := hE i (J 1 i)
+    have hjo : J 1 i≠p := Ne.symm (hback i hi0)
+    have hz : (0:K)=m i := by
+      simpa [jointLeftCoeff,hi1,hjo,hcycle i] using hh
+    exact hz.symm
+  · have hh := hE o p
+    have hop : o≠p := by intro h; have := congrArg Fin.val h; omega
+    have hoq : o≠q := by intro h; have := congrArg Fin.val h; omega
+    simpa [jointLeftCoeff,hop,hOp,hPq,hoq] using hh.symm
+  · have hh := hE p q
+    have hback' : p≠J 1 q := hback q (by intro h; have := congrArg Fin.val h; omega)
+    simpa [jointLeftCoeff,hneQP,hPq,hback'] using hh.symm
+
+-- Finish the additive lift theorem from the coefficient-support calculation.
+theorem joint_translation_of_recombined [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (g M : K →+ K)
+    (v : K) (hM : M k=0)
+    (he : ∀ a b, b^2*artinSchreier k (g a)+a^2*artinSchreier k (g b)=
+      M (cubeB a b)+v*traceF n ((k⁻¹)^3*(a^8*b+a*b^8))) :
+    ∃! t : K, ∀ a, artinSchreier k (g a)=artinSchreier k (cubeB a t) := by
+  classical
+  let Z : K →+ K :=
+    { toFun := fun a => artinSchreier k (g a)
+      map_zero' := by simp [artinSchreier]
+      map_add' := by intro a b; rw [map_add,artinSchreier_add] }
+  obtain ⟨z,hz⟩ := CoefficientBridge.quadratic_linearized_representation n hn hcard Z
+  obtain ⟨m,hm⟩ := CoefficientBridge.quadratic_linearized_representation n hn hcard M
+  have hz' (a : K) : artinSchreier k (g a)=∑ i : Fin n,z i*a^(2^i.val) := hz a
+  have hE (a b : K) :
+      b^2*(∑ i : Fin n,z i*a^(2^i.val))+
+        a^2*(∑ i : Fin n,z i*b^(2^i.val))=
+        (∑ i : Fin n,m i*(cubeB a b)^(2^i.val))+
+        v*traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) := by
+    rw [← hz' a,← hz' b,← hm]
+    exact he a b
+  have hc := joint_coefficient_equality n hn hcard z m v ((k⁻¹)^3) hE
+  obtain ⟨hv,hzs,hms,hm0,hm1⟩ := joint_coefficient_support n hn z m
+    ((k⁻¹)^3) v (pow_ne_zero _ (inv_ne_zero hk)) hc
+  let o : Fin n := ⟨0,by omega⟩
+  let p : Fin n := ⟨1,by omega⟩
+  let q : Fin n := ⟨2,by omega⟩
+  have hop : o≠p := by intro h; have hh := congrArg Fin.val h; change 0=1 at hh; omega
+  have hoq : o≠q := by intro h; have hh := congrArg Fin.val h; change 0=2 at hh; omega
+  have hpq : p≠q := by intro h; have hh := congrArg Fin.val h; change 1=2 at hh; omega
+  have hmf (x : K) : M x=m o*x+m p*x^2 := by
+    rw [hm x]
+    calc
+      _ = ∑ i ∈ ({o,p}:Finset (Fin n)),m i*x^(2^i.val) := by
+        symm
+        apply Finset.sum_subset (Finset.subset_univ _)
+        intro i hi hni
+        have hni' : i≠o ∧ i≠p := by simpa using hni
+        rw [hms i hni'.1 hni'.2,zero_mul]
+      _ = _ := by simp [Finset.sum_insert,hop,o,p] <;> ring
+  have hzf (x : K) : artinSchreier k (g x)=z o*x+z p*x^2+z q*x^4 := by
+    rw [hz' x]
+    calc
+      _ = ∑ i ∈ ({o,p,q}:Finset (Fin n)),z i*x^(2^i.val) := by
+        symm
+        apply Finset.sum_subset (Finset.subset_univ _)
+        intro i hi hni
+        have hni' : i≠o ∧ i≠p ∧ i≠q := by simpa [not_or] using hni
+        rw [hzs i hni'.1 hni'.2.1 hni'.2.2,zero_mul]
+      _ = _ := by
+        simp [Finset.sum_insert,hop,hoq,hpq,o,p,q] <;> ring
+  have hr : z o=k*z q := by
+    have h := hmf k
+    rw [hM,hm0,hm1] at h
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    apply (mul_right_cancel₀ hk)
+    linear_combination -h-(z q*k^2)*h2
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hsq : Function.Surjective (fun a : K => a^2) := by
+    apply Finite.surjective_of_injective
+    intro a b hab
+    change a^2=b^2 at hab
+    have hh : (a+b)^2=0 := by
+      rw [square_add_char_two h2,hab]
+      linear_combination b^2*h2
+    have hh' : a+b=0 := by
+      by_contra hne
+      exact (pow_ne_zero 2 hne) hh
+    linear_combination hh'-b*h2
+  obtain ⟨t,ht⟩ := hsq (z q)
+  have ht' (a : K) : artinSchreier k (g a)=artinSchreier k (cubeB a t) :=
+    reduced_coefficients_translation n (by omega) hcard k hk g (z p) (z q) t ht
+      (fun a => by rw [hzf a,hr])
+      a
+  refine ⟨t,ht',?_⟩
+  intro s hs
+  apply translation_parameter_injective n hn hcard k s t
+  intro a
+  exact (hs a).symm.trans (ht' a)
+
+theorem joint_translation_additive_lift [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (g : K →+ K)
+    (hj : ∀ a b, cubeB a b=k →
+      ∃ t, artinSchreier k (cubeB a t)=artinSchreier k (g a) ∧
+        artinSchreier k (cubeB b t)=artinSchreier k (g b)) :
+    ∃! t : K, ∀ a, artinSchreier k (g a)=artinSchreier k (cubeB a t) := by
+  obtain ⟨M,v,hM,he⟩ := joint_vector_recombine_full n hn hcard k hk g hj
+  exact joint_translation_of_recombined n hn hcard k hk g M v hM he
+
 end
 end HackingMath.Paper002
 
@@ -1344,3 +1616,10 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.jointCyclicCoeff_expansion
 #print axioms HackingMath.Paper002.jointCubeCoeff_expansion
 #print axioms HackingMath.Paper002.jointGapCoeff_expansion
+
+#print axioms HackingMath.Paper002.trace_coordinate_reconstruction
+#print axioms HackingMath.Paper002.joint_vector_recombine_full
+#print axioms HackingMath.Paper002.joint_coefficient_equality
+#print axioms HackingMath.Paper002.joint_coefficient_support
+#print axioms HackingMath.Paper002.joint_translation_of_recombined
+#print axioms HackingMath.Paper002.joint_translation_additive_lift

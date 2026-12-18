@@ -126,3 +126,8 @@ Run 50203718734 at d999b37a24f4d6d9422d42cc6053a27c29ecfa61 passed all 53 Paper 
 ## Milestone 2: repair and cyclic right-hand expansions
 
 Run 50208157770 at 971cb5a598f0feaf2b21d75499a8021082345e6c passed all 149 Paper 001 reports but failed the Paper 002 compilation at jointLeftCoeff_expansion: coefficient distribution requires ring normalization rather than rfl. No other compilation error was reported. Repair that final step and add the common cyclic array expansion and its cubeB and gap-three trace specializations, modeled on Paper 001's audited cubic trace tensor proof. Expected strict audit count: 59. Last accepted Paper 002 audit remains 53 until the full workflow passes. Next: unconditional trace reconstruction, coefficient equality and support isolation.
+
+
+## Milestone 2: green expansions and candidate additive-lift theorem
+
+Run 50222892619 at ba91bf1c906a9afcca54594393de00664c6d9344 passed 59 Paper 002 declarations and all 149 Paper 001 declarations; all strict axiom reports were accepted. Stage the next six candidates: trace-coordinate reconstruction via a binary basis, unconditional vector recombination, equality of the two bivariate coefficient arrays, cyclic support isolation, translation existence and uniqueness conditional on recombination, and the additive-lift joint translation theorem. Expected strict audit count: 65. No new mathematical hypothesis is intended beyond the manuscript's additive-lift premises; these six candidates have not yet been checked by Lean. The last accepted count is 59. Even if the next audit passes, the quotient-lift construction and dimension/wedge statements are still outstanding, so do not mark Milestone 2 or the whole paper as complete.
