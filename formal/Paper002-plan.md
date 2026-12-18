@@ -188,3 +188,12 @@ visible. Define the saturated polar space by its intrinsic conditions and
 prove equality with the explicit family. Check its cardinality, closure
 and binary dimension. The offset dimension and saturated wedge rank are
 separate obligations. No manuscript or release changes.
+
+## Milestone 2 — explicit offset family
+
+Run 50384851930 certified the binary polar dimension 2n and 95 Paper 002
+declarations alongside 149 Paper 001 checks. The next step assigns a
+quadratic primitive to each polar and a normalized affine part to each
+offset. Test binary values, signature preservation, injectivity and the
+range cardinality. Counting this construction alone does not exclude other
+members of the full signature fiber.

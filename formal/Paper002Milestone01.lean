@@ -2258,6 +2258,203 @@ theorem saturatedPolar_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     exact ht.symm
   exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective hp
 
+-- A concrete primitive of each allowed polar.
+def quadraticPart (n : ℕ) (k : K) (p : traceDual n k × Bool × K)
+    (z : K × traceDual n k) : K :=
+  traceF n ((p.1:K)*z.1^3)+
+    (if p.2.1 then (1:K) else 0)*traceF n ((k⁻¹)^3*z.1^9)+
+    crossOffset n k p.2.2 z
+
+theorem quadraticPart_bit [Fintype K] (n : ℕ) (hcard : Fintype.card K=2^n)
+    (k : K) (p : traceDual n k × Bool × K) (z : K × traceDual n k) :
+    bit (quadraticPart n k p z) := by
+  have hb (x : K) : bit (traceF n x) := by
+    apply traceF_bit (CharP.cast_eq_zero K 2)
+    intro v
+    rw [← hcard]
+    exact FiniteField.pow_card v
+  unfold quadraticPart crossOffset
+  refine bit_add _ _ (bit_add _ _ (hb _) ?_) (hb _)
+  split
+  · rw [one_mul]
+    exact hb _
+  · rw [zero_mul]
+    exact Or.inl rfl
+
+theorem quadraticPart_polar (n : ℕ) (k : K) (p : traceDual n k × Bool × K)
+    (u v : K × traceDual n k) :
+    secondDifference (quadraticPart n k p) u v 0=explicitPolar n k p u v := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rcases p with ⟨s,e,t⟩
+  rcases u with ⟨a,c⟩
+  rcases v with ⟨b,d⟩
+  have hz : quadraticPart n k (s,e,t) 0=0 := by
+    simp [quadraticPart,crossOffset,cubeB,traceF]
+  simp only [secondDifference,zero_add,hz,add_zero]
+  have h3 : traceF n ((s:K)*(a+b)^3)+traceF n ((s:K)*a^3)+
+      traceF n ((s:K)*b^3)=traceF n ((s:K)*cubeB a b) := by
+    rw [← traceF_add h2,← traceF_add h2]
+    apply congrArg (traceF n)
+    unfold cubeB
+    have hh := cube_polar h2 0 a b
+    simp at hh
+    linear_combination (s:K)*hh
+  have h9 : traceF n ((k⁻¹)^3*(a+b)^9)+traceF n ((k⁻¹)^3*a^9)+
+      traceF n ((k⁻¹)^3*b^9)=traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) := by
+    rw [← traceF_add h2,← traceF_add h2]
+    apply congrArg (traceF n)
+    have hh := ninth_polar h2 0 a b
+    simp at hh
+    linear_combination (k⁻¹)^3*hh
+  have hc : crossOffset n k t (a+b,c+d)+crossOffset n k t (a,c)+
+      crossOffset n k t (b,d)=traceF n ((d:K)*cubeB a t)+traceF n ((c:K)*cubeB b t) := by
+    have hl : cubeB (a+b) t=cubeB a t+cubeB b t := by
+      unfold cubeB
+      linear_combination a*b*t*h2
+    change traceF n (((c:K)+(d:K))*cubeB (a+b) t)+
+      traceF n ((c:K)*cubeB a t)+traceF n ((d:K)*cubeB b t)=_
+    rw [hl,← traceF_add h2,← traceF_add h2,← traceF_add h2]
+    apply congrArg (traceF n)
+    linear_combination ((c:K)*cubeB a t+(d:K)*cubeB b t)*h2
+  change quadraticPart n k (s,e,t) (a+b,c+d)+quadraticPart n k (s,e,t) (a,c)+
+    quadraticPart n k (s,e,t) (b,d)=_
+  simp only [explicitPolar,quadraticPart]
+  linear_combination h3+(if e then (1:K) else 0)*h9+hc
+
+-- A choice of w with Tr(wk)=1 gives unique normalized representatives.
+def offsetLinear (n : ℕ) (k w : K) (q : traceDual n w × Bool × K) :
+    (K × traceDual n k) →+ K where
+  toFun z := traceF n (z.1*q.2.2)+traceF n ((z.2:K)*(q.1:K))
+  map_zero' := by simp [traceF]
+  map_add' := by
+    rintro ⟨a,c⟩ ⟨b,d⟩
+    change traceF n ((a+b)*q.2.2)+traceF n (((c:K)+(d:K))*(q.1:K))=
+      (traceF n (a*q.2.2)+traceF n ((c:K)*(q.1:K)))+
+      (traceF n (b*q.2.2)+traceF n ((d:K)*(q.1:K)))
+    simp only [add_mul,traceF_add (CharP.cast_eq_zero K 2)]
+    ring
+
+def explicitOffset (n : ℕ) (k w : K)
+    (p : (traceDual n k × Bool × K) × (traceDual n w × Bool × K))
+    (z : K × traceDual n k) : K :=
+  quadraticPart n k p.1 z+
+    ((if p.2.2.1 then (1:K) else 0)+offsetLinear n k w p.2 z)
+
+theorem explicitOffset_polar (n : ℕ) (k w : K)
+    (p : (traceDual n k × Bool × K) × (traceDual n w × Bool × K))
+    (u v : K × traceDual n k) :
+    secondDifference (explicitOffset n k w p) u v 0=explicitPolar n k p.1 u v := by
+  unfold explicitOffset
+  rw [secondDifference_add,affine_second_zero,add_zero,quadraticPart_polar]
+
+theorem explicitOffset_injective [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hw : traceF n (w*k)=1) :
+    Function.Injective (explicitOffset n k w) := by
+  rintro ⟨p,q⟩ ⟨r,s⟩ h
+  have hpr : p=r := by
+    apply explicitPolar_injective n hn hcard k hk
+    funext u v
+    have he := congrArg (fun f => secondDifference f u v 0) h
+    simpa only [explicitOffset_polar] using he
+  subst r
+  have he (z : K × traceDual n k) :
+      (if q.2.1 then (1:K) else 0)+offsetLinear n k w q z=
+      (if s.2.1 then (1:K) else 0)+offsetLinear n k w s z := by
+    have hx := congrFun h z
+    simp only [explicitOffset] at hx
+    exact add_left_cancel hx
+  have hd := he 0
+  simp only [map_zero,add_zero] at hd
+  have hl (z : K × traceDual n k) : offsetLinear n k w q z=offsetLinear n k w s z := by
+    have hx := he z
+    rw [hd] at hx
+    exact add_left_cancel hx
+  have hbit : q.2.1=s.2.1 := by
+    cases hq : q.2.1 <;> cases hs : s.2.1 <;> first | rfl | simp [hq,hs] at hd
+  have hz : traceF n (0:K)=0 := by simp [traceF]
+  have hx : q.2.2=s.2.2 := by
+    apply trace_character_unique n (by omega) hcard
+    intro x
+    simpa [offsetLinear,hz] using hl (x,0)
+  have hy : q.1=s.1 := by
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have hem (y : traceDual n k) : traceF n ((y:K)*(q.1:K))=traceF n ((y:K)*(s.1:K)) := by
+      simpa [offsetLinear,hz] using hl (0,y)
+    have hh : (q.1:K)+(s.1:K)=0 ∨ (q.1:K)+(s.1:K)=k := by
+      apply (traceDual_annihilator n (by omega) hcard k _ hk).mp
+      intro y
+      rw [mul_add,traceF_add h2,hem]
+      linear_combination traceF n ((y:K)*(s.1:K))*h2
+    rcases hh with h0 | h1
+    · apply Subtype.ext
+      change (q.1:K)=(s.1:K)
+      linear_combination h0-(s.1:K)*h2
+    · have hq : traceF n ((q.1:K)*w)=0 := q.1.property
+      have hs : traceF n ((s.1:K)*w)=0 := s.1.property
+      rw [mul_comm,← h1,add_mul,traceF_add h2,hq,hs,zero_add] at hw
+      exact (zero_ne_one hw).elim
+  exact Prod.ext rfl (Prod.ext hy (Prod.ext hbit hx))
+
+theorem explicitOffset_range_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hw : traceF n (w*k)=1) :
+    Nat.card (Set.range (explicitOffset n k w))=2^(4*n) := by
+  have hw0 : w≠0 := by
+    intro hz
+    rw [hz] at hw
+    simp [traceF] at hw
+  have hc (z : K) (h : z≠0) : Fintype.card (traceDual n z × Bool × K)=2^(2*n) := by
+    rw [Fintype.card_prod,Fintype.card_prod,traceDual_card n (by omega) hcard z h,
+      Fintype.card_bool,hcard,← mul_assoc,← pow_succ,← pow_add]
+    congr 1
+    omega
+  rw [← Nat.card_congr (Equiv.ofInjective _ (explicitOffset_injective n hn hcard k w hk hw)),
+    Nat.card_eq_fintype_card,Fintype.card_prod,hc k hk,hc w hw0,← pow_add]
+  congr 1
+  omega
+
+theorem explicitOffset_compatible [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (p : (traceDual n k × Bool × K) × (traceDual n w × Bool × K)) :
+    sameSignature (fun z => referenceLift n k z+explicitOffset n k w p z)
+      (referenceLift n k) := by
+  let e := if p.1.2.1 then (1:K) else 0
+  let d := if p.2.2.1 then (1:K) else 0
+  let h (x : K) := traceF n ((p.1.1:K)*x^3)+e*traceF n ((k⁻¹)^3*x^9)
+  have hb (x : K) : bit (h x) := by
+    have hz : traceF n (0:K)=0 := by simp [traceF]
+    simpa [h,e,quadraticPart,crossOffset,hz] using
+      quadraticPart_bit n hcard k p.1 (x,0)
+  have he : bit e := by
+    unfold e
+    split
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+  have hc : classified n k h := by
+    refine ⟨0,(p.1.1:K),e,0,Or.inl rfl,he,fun _ => Or.inl rfl,p.1.1.property,?_⟩
+    intro x
+    simp [h]
+  have hs := signature_explicit_family n hn hcard k hk h hb hc p.1.2.2
+    (offsetLinear n k w p.2) d
+  simpa only [explicitOffset,quadraticPart,h,e,d,add_assoc] using hs
+
+theorem explicitOffset_bit [Fintype K] (n : ℕ) (hcard : Fintype.card K=2^n)
+    (k w : K) (p : (traceDual n k × Bool × K) × (traceDual n w × Bool × K))
+    (z : K × traceDual n k) :
+    bit (explicitOffset n k w p z) := by
+  have hb (x : K) : bit (traceF n x) := by
+    apply traceF_bit (CharP.cast_eq_zero K 2)
+    intro v
+    rw [← hcard]
+    exact FiniteField.pow_card v
+  unfold explicitOffset
+  refine bit_add _ _ (quadraticPart_bit n hcard k p.1 z) (bit_add _ _ ?_ ?_)
+  · split
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+  · exact bit_add _ _ (hb (z.1*p.2.2.2)) (hb ((z.2:K)*(p.2.1:K)))
+
 end
 end HackingMath.Paper002
 
@@ -2370,3 +2567,13 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.saturatedPolarGroup
 #print axioms HackingMath.Paper002.saturatedPolarModule
 #print axioms HackingMath.Paper002.saturatedPolar_finrank
+#print axioms HackingMath.Paper002.quadraticPart
+#print axioms HackingMath.Paper002.quadraticPart_bit
+#print axioms HackingMath.Paper002.quadraticPart_polar
+#print axioms HackingMath.Paper002.offsetLinear
+#print axioms HackingMath.Paper002.explicitOffset
+#print axioms HackingMath.Paper002.explicitOffset_polar
+#print axioms HackingMath.Paper002.explicitOffset_injective
+#print axioms HackingMath.Paper002.explicitOffset_range_card
+#print axioms HackingMath.Paper002.explicitOffset_compatible
+#print axioms HackingMath.Paper002.explicitOffset_bit
