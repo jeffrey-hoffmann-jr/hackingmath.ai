@@ -1893,9 +1893,9 @@ theorem saturated_cross_translation [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     { toFun := fun a =>
         { toFun := fun y => A (a,0) (0,y)
           map_zero' := by
-            have he := hR (a,0) (0,0) (0,0)
-            simp only [add_zero] at he
-            linear_combination -he
+            have he := hR (a,0) 0 0
+            rw [add_zero] at he
+            exact add_left_cancel (he.symm.trans (add_zero _).symm)
           map_add' := by
             intro y z
             have he := hR (a,0) (0,y) (0,z)
@@ -1903,9 +1903,9 @@ theorem saturated_cross_translation [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       map_zero' := by
         ext y
         change A (0,0) (0,y)=0
-        have he := hL (0,0) (0,0) (0,y)
-        simp only [add_zero] at he
-        linear_combination -he
+        have he := hL 0 0 (0,y)
+        rw [add_zero] at he
+        exact add_left_cancel (he.symm.trans (add_zero _).symm)
       map_add' := by
         intro a b
         ext y
