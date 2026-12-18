@@ -197,3 +197,12 @@ quadratic primitive to each polar and a normalized affine part to each
 offset. Test binary values, signature preservation, injectivity and the
 range cardinality. Counting this construction alone does not exclude other
 members of the full signature fiber.
+
+## Milestone 2 — intrinsic offset dimension
+
+Define offsets as bit-valued functions whose polar at zero is in the
+saturated polar group. Prove two primitives of the same polar differ by
+an affine function, represent that affine part in normalized coordinates,
+and compare the intrinsic group to the explicit range. The intended
+endpoints are binary dimension 4n and compatibility of every such offset.
+The wedge rank and the unrestricted fiber converse remain separate.

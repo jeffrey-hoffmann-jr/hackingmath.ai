@@ -2455,6 +2455,172 @@ theorem explicitOffset_bit [Fintype K] (n : ℕ) (hcard : Fintype.card K=2^n)
     · exact Or.inl rfl
   · exact bit_add _ _ (hb (z.1*p.2.2.2)) (hb ((z.2:K)*(p.2.1:K)))
 
+-- An intrinsic description independent of the choice of representative w.
+def saturatedOffsetGroup [Fintype K] (n : ℕ) (k : K) :
+    AddSubgroup ((K × traceDual n k) → K) where
+  carrier := {f | (∀ z, bit (f z)) ∧
+    (fun u v => secondDifference f u v 0) ∈ saturatedPolarGroup n k}
+  zero_mem' := by
+    refine ⟨fun _ => Or.inl rfl,?_⟩
+    have he : (fun u v : K × traceDual n k =>
+        secondDifference (0 : (K × traceDual n k) → K) u v 0)=0 := by
+      funext u v
+      simp [secondDifference]
+    rw [he]
+    exact (saturatedPolarGroup n k).zero_mem
+  add_mem' := by
+    intro f g hf hg
+    rcases hf with ⟨bf,pf⟩
+    rcases hg with ⟨bg,pg⟩
+    refine ⟨fun z => bit_add _ _ (bf z) (bg z),?_⟩
+    have he : (fun u v => secondDifference (f+g) u v 0)=
+        (fun u v => secondDifference f u v 0)+(fun u v => secondDifference g u v 0) := by
+      funext u v
+      exact secondDifference_add f g u v 0
+    rw [he]
+    exact (saturatedPolarGroup n k).add_mem pf pg
+  neg_mem' := by
+    intro f hf
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have hneg : -f=f := by
+      funext z
+      change -(f z)=f z
+      linear_combination -(f z)*h2
+    rw [hneg]
+    exact hf
+
+theorem same_polar_affine {V : Type*} [AddCommGroup V] (f g : V → K)
+    (hf : ∀ z, bit (f z)) (hg : ∀ z, bit (g z))
+    (hp : ∀ u v, secondDifference f u v 0=secondDifference g u v 0) :
+    ∃ (d : K) (l : V →+ K), bit d ∧ (∀ z, bit (l z)) ∧
+      ∀ z, f z=g z+(d+l z) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let R (z : V) := f z+g z
+  have hb (z : V) : bit (R z) := bit_add _ _ (hf z) (hg z)
+  have hz (u v : V) : R (u+v)+R u+R v+R 0=0 := by
+    have he : secondDifference R u v 0=0 := by
+      unfold R
+      rw [secondDifference_add,hp]
+      linear_combination secondDifference g u v 0*h2
+    simpa only [secondDifference,zero_add] using he
+  let L : V →+ K :=
+    { toFun := fun z => R z+R 0
+      map_zero' := by linear_combination R 0*h2
+      map_add' := by
+        intro u v
+        linear_combination hz u v-(R u+R v+R 0)*h2 }
+  refine ⟨R 0,L,hb 0,fun z => bit_add _ _ (hb z) (hb 0),?_⟩
+  intro z
+  change f z=g z+(R 0+((f z+g z)+R 0))
+  linear_combination -(g z+R 0)*h2
+
+theorem offsetLinear_exists [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hw : traceF n (w*k)=1) (L : (K × traceDual n k) →+ K)
+    (hL : ∀ z, bit (L z)) (d : K) (hd : bit d) :
+    ∃ q : traceDual n w × Bool × K,
+      (if q.2.1 then (1:K) else 0)=d ∧ offsetLinear n k w q=L := by
+  let X : K →+ K :=
+    { toFun := fun a => L (a,0)
+      map_zero' := map_zero L
+      map_add' := by
+        intro a b
+        simpa using map_add L (a,0) (b,0) }
+  let Y : traceDual n k →+ K :=
+    { toFun := fun y => L (0,y)
+      map_zero' := map_zero L
+      map_add' := by
+        intro y z
+        simpa using map_add L (0,y) (0,z) }
+  obtain ⟨x,hx⟩ := trace_character_exists n hn hcard X (fun a => hL (a,0))
+  obtain ⟨v,⟨hv,hy⟩,_⟩ := traceDual_character_normalized n hn hcard k w hk hw Y
+    (fun y => hL (0,y))
+  obtain ⟨e,he⟩ : ∃ e : Bool, (if e then (1:K) else 0)=d := by
+    rcases hd with h | h
+    · exact ⟨false,h.symm⟩
+    · exact ⟨true,h.symm⟩
+  refine ⟨(⟨v,hv⟩,e,x),he,?_⟩
+  apply AddMonoidHom.ext
+  rintro ⟨a,y⟩
+  change traceF n (a*x)+traceF n ((y:K)*v)=L (a,y)
+  rw [← hx,← hy]
+  change L (a,0)+L (0,y)=L (a,y)
+  rw [← map_add] <;> simp
+
+theorem saturatedOffset_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hw : traceF n (w*k)=1) :
+    (saturatedOffsetGroup n k : Set ((K × traceDual n k) → K))=
+      Set.range (explicitOffset n k w) := by
+  apply Set.ext
+  intro f
+  constructor
+  · rintro ⟨hf,hp⟩
+    change (fun u v => secondDifference f u v 0) ∈ saturatedPolars n k at hp
+    rw [saturatedPolars_eq_range n hn hcard k hk] at hp
+    obtain ⟨p,hp⟩ := hp
+    have he (u v : K × traceDual n k) :
+        secondDifference f u v 0=secondDifference (quadraticPart n k p) u v 0 := by
+      rw [quadraticPart_polar]
+      exact (congrFun (congrFun hp u) v).symm
+    obtain ⟨d,L,hd,hL,heq⟩ := same_polar_affine f (quadraticPart n k p)
+      hf (quadraticPart_bit n hcard k p) he
+    obtain ⟨q,hq,hql⟩ := offsetLinear_exists n hn hcard k w hk hw L hL d hd
+    refine ⟨(p,q),?_⟩
+    funext z
+    change quadraticPart n k p z+((if q.2.1 then (1:K) else 0)+offsetLinear n k w q z)=f z
+    rw [hq,hql,heq z]
+  · rintro ⟨p,rfl⟩
+    refine ⟨explicitOffset_bit n hcard k w p,?_⟩
+    change (fun u v => secondDifference (explicitOffset n k w p) u v 0) ∈ saturatedPolars n k
+    simp only [explicitOffset_polar]
+    exact explicitPolar_mem n hn hcard k hk p.1
+
+theorem saturatedOffset_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Nat.card (saturatedOffsetGroup n k)=2^(4*n) := by
+  obtain ⟨w,hw⟩ := trace_pairing_nonzero n (by omega) hcard k hk
+  change Nat.card (↥(saturatedOffsetGroup n k : Set ((K × traceDual n k) → K)))=_
+  rw [saturatedOffset_eq_range n hn hcard k w hk hw]
+  exact explicitOffset_range_card n hn hcard k w hk hw
+
+def saturatedOffsetModule [Fintype K] (n : ℕ) (k : K) :
+    Module (ZMod 2) (saturatedOffsetGroup n k) :=
+  AddCommGroup.zmodModule (by
+    intro A
+    rw [two_smul]
+    apply Subtype.ext
+    funext u
+    change (A.val u)+(A.val u)=0
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    linear_combination (A.val u)*h2)
+
+theorem saturatedOffset_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    letI := saturatedOffsetModule n k
+    Module.finrank (ZMod 2) (saturatedOffsetGroup n k)=4*n := by
+  letI := saturatedOffsetModule n k
+  have hc : Nat.card (saturatedOffsetGroup n k)=2^(4*n) :=
+    saturatedOffset_card n hn hcard k hk
+  have hp : 2 ^ Module.finrank (ZMod 2) (saturatedOffsetGroup n k) =
+      (2:ℕ)^(4*n) := by
+    have ht : Nat.card (saturatedOffsetGroup n k) =
+        Nat.card (ZMod 2) ^ Module.finrank (ZMod 2) (saturatedOffsetGroup n k) :=
+      Module.natCard_eq_pow_finrank
+    rw [hc,Nat.card_eq_fintype_card,ZMod.card] at ht
+    exact ht.symm
+  exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective hp
+
+theorem saturatedOffset_compatible [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (f : (K × traceDual n k) → K) (hf : f ∈ saturatedOffsetGroup n k) :
+    sameSignature (fun z => referenceLift n k z+f z) (referenceLift n k) := by
+  obtain ⟨w,hw⟩ := trace_pairing_nonzero n (by omega) hcard k hk
+  change f ∈ (saturatedOffsetGroup n k : Set ((K × traceDual n k) → K)) at hf
+  rw [saturatedOffset_eq_range n hn hcard k w hk hw] at hf
+  obtain ⟨p,rfl⟩ := hf
+  exact explicitOffset_compatible n hn hcard k w hk p
+
 end
 end HackingMath.Paper002
 
@@ -2577,3 +2743,11 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.explicitOffset_range_card
 #print axioms HackingMath.Paper002.explicitOffset_compatible
 #print axioms HackingMath.Paper002.explicitOffset_bit
+#print axioms HackingMath.Paper002.saturatedOffsetGroup
+#print axioms HackingMath.Paper002.same_polar_affine
+#print axioms HackingMath.Paper002.offsetLinear_exists
+#print axioms HackingMath.Paper002.saturatedOffset_eq_range
+#print axioms HackingMath.Paper002.saturatedOffset_card
+#print axioms HackingMath.Paper002.saturatedOffsetModule
+#print axioms HackingMath.Paper002.saturatedOffset_finrank
+#print axioms HackingMath.Paper002.saturatedOffset_compatible
