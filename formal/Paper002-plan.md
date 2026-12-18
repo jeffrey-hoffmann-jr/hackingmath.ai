@@ -117,3 +117,7 @@ This is a mathematical implementation plan only, not a Lean certificate.
 The repair workflow 50203718734 was still running when this plan was
 prepared. Keep the last green checkpoint at 49 declarations until
 the complete repair audit succeeds.
+
+## Milestone 2: green repair and coefficient infrastructure
+
+Run 50203718734 at d999b37a24f4d6d9422d42cc6053a27c29ecfa61 passed all 53 Paper 002 and 149 Paper 001 reports. Stage three new declarations: bivariate Frobenius coefficient uniqueness via the audited cubic theorem, vector recombination conditional on trace-coordinate reconstruction, and the left-hand coefficient expansion. Expected audit count 56. Basis reconstruction, right-hand cyclic expansions and coefficient isolation are still outstanding. These are candidates, not yet certified.

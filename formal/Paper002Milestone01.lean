@@ -1068,6 +1068,119 @@ theorem reduced_coefficients_translation [Fintype K] (n : ℕ)
   rw [hd0,zero_mul] at hh
   linear_combination hh-artinSchreier k (cubeB a t)*h2
 
+-- Bivariate coefficient uniqueness is a specialization of the audited
+-- three-variable extraction theorem, with the third index supported at 0.
+theorem bivariate_frobenius_unique [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (A : Fin n → Fin n → K)
+    (hA : ∀ x y : K, (∑ i : Fin n, ∑ j : Fin n,
+      A i j*x^(2^i.val)*y^(2^j.val))=0) :
+    ∀ i j, A i j=0 := by
+  classical
+  let o : Fin n := ⟨0,by omega⟩
+  let T (i j l : Fin n) : K := if l=o then A i j else 0
+  have hz (x y z : K) :
+      (∑ i : Fin n,∑ j : Fin n,∑ l : Fin n,
+        T i j l*x^(2^i.val)*y^(2^j.val)*z^(2^l.val))=0 := by
+    calc
+      _ = (∑ i : Fin n,∑ j : Fin n,A i j*x^(2^i.val)*y^(2^j.val))*z := by
+        simp only [Finset.sum_mul]
+        apply Finset.sum_congr rfl
+        intro i hi
+        apply Finset.sum_congr rfl
+        intro j hj
+        rw [Finset.sum_eq_single o]
+        · simp [T,o]
+        · intro l hl hne
+          simp [T,hne]
+        · simp
+      _ = 0 := by rw [hA,zero_mul]
+  intro i j
+  have hh := CoefficientBridge.cubic_frobenius_coefficients_zero n hn hcard T hz i j o
+  simpa [T] using hh
+
+-- A trace-coordinate reconstruction works with any finite family of
+-- trace characters that reconstructs the identity; basis construction
+-- is kept separate from the algebraic recombination.
+theorem joint_vector_recombine [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (g : K →+ K)
+    (hj : ∀ a b, cubeB a b=k →
+      ∃ t, artinSchreier k (cubeB a t)=artinSchreier k (g a) ∧
+        artinSchreier k (cubeB b t)=artinSchreier k (g b))
+    (I : Type*) [Fintype I] (r u : I → K)
+    (hr : ∀ x : K, x=∑ i : I,r i*traceF n (u i*x)) :
+    ∃ (M : K →+ K) (v : K), M k=0 ∧
+      ∀ a b, b^2*artinSchreier k (g a)+a^2*artinSchreier k (g b)=
+        M (cubeB a b)+v*traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hex (i : I) := jointScalar_hypothesisQ n hn hcard k (u i) hk g hj
+  choose c e hc he hform using hex
+  let M : K →+ K :=
+    { toFun := fun s => ∑ i : I,r i*traceF n (c i*s)
+      map_zero' := by simp [traceF]
+      map_add' := by
+        intro x y
+        simp only [mul_add,traceF_add h2,Finset.sum_add_distrib] }
+  refine ⟨M,∑ i : I,r i*e i,?_,?_⟩
+  · change (∑ i : I,r i*traceF n (c i*k))=0
+    simp [hc]
+  · intro a b
+    calc
+      _ = ∑ i : I,r i*jointScalarPolar n k (u i) g a b := hr _
+      _ = _ := by
+        simp only [hform,mul_add,Finset.sum_add_distrib,Finset.sum_mul]
+        congr 1
+        apply Finset.sum_congr rfl
+        intro i hi
+        ring
+
+-- Coefficient comparison on the two independent Frobenius variables.
+def jointLeftCoeff {n : ℕ} (o : Fin n) (z : Fin n → K)
+    (i j : Fin n) : K :=
+  (if j=o then z i else 0)+(if i=o then z j else 0)
+
+theorem jointLeftCoeff_expansion (n : ℕ) (hn : 7 ≤ n)
+    (z : Fin n → K) (a b : K) :
+    b^2*(∑ i : Fin n,z i*a^(2^i.val))+
+      a^2*(∑ i : Fin n,z i*b^(2^i.val))=
+      ∑ i : Fin n,∑ j : Fin n,
+        jointLeftCoeff ⟨1,by omega⟩ z i j*a^(2^i.val)*b^(2^j.val) := by
+  classical
+  let o : Fin n := ⟨1,by omega⟩
+  let F (i j : Fin n) : K := (if j=o then z i else 0)*a^(2^i.val)*b^(2^j.val)
+  let G (i j : Fin n) : K := (if i=o then z j else 0)*a^(2^i.val)*b^(2^j.val)
+  have hf : (∑ i : Fin n,∑ j : Fin n,F i j)=
+      b^2*(∑ i : Fin n,z i*a^(2^i.val)) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    rw [Finset.sum_eq_single o]
+    · simp [F,o]
+      ring
+    · intro j hj hne
+      simp [F,hne]
+    · simp
+  have hg : (∑ i : Fin n,∑ j : Fin n,G i j)=
+      a^2*(∑ i : Fin n,z i*b^(2^i.val)) := by
+    rw [Finset.sum_comm,Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [Finset.sum_eq_single o]
+    · simp [G,o]
+      ring
+    · intro i hi hne
+      simp [G,hne]
+    · simp
+  rw [← hf,← hg,← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro j hj
+  simp only [F,G,jointLeftCoeff]
+  rfl
+
 end
 end HackingMath.Paper002
 
@@ -1131,3 +1244,7 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.translation_parameter_injective
 #print axioms HackingMath.Paper002.artinSchreier_cubeB_expansion
 #print axioms HackingMath.Paper002.reduced_coefficients_translation
+
+#print axioms HackingMath.Paper002.bivariate_frobenius_unique
+#print axioms HackingMath.Paper002.joint_vector_recombine
+#print axioms HackingMath.Paper002.jointLeftCoeff_expansion
