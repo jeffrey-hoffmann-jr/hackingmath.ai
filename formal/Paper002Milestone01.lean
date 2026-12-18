@@ -2071,7 +2071,8 @@ theorem explicitPolar_injective [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       traceF n (((s:K)+(r:K))*cubeB a b)+
         (E+F)*traceF n ((k⁻¹)^3*(a^8*b+a*b^8))=0 := by
     have hx := congrFun (congrFun h (a,0)) (b,0)
-    simp [explicitPolar,hzero] at hx
+    have hcoe : ((0 : traceDual n k):K)=0 := rfl
+    simp only [explicitPolar,hcoe,zero_mul,hzero,add_zero] at hx
     rw [add_mul,traceF_add h2]
     dsimp only [E,F]
     linear_combination hx + (traceF n ((r:K)*cubeB a b)+
