@@ -1709,6 +1709,82 @@ theorem joint_translation_traceDual [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     intro y
     exact (hg a y).symm.trans (hs a y)
 
+-- Saturation is equivalent to the reference second difference being constant.
+def saturatedPair [Fintype K] (n : ℕ) (k : K)
+    (u v : K × traceDual n k) : Prop :=
+  signedCorrelation (referenceLift n k) u v =
+    (Fintype.card (K × traceDual n k) : ℤ) ∨
+  signedCorrelation (referenceLift n k) u v =
+    -(Fintype.card (K × traceDual n k) : ℤ)
+
+theorem saturated_of_mixed_zero [Fintype K] (n : ℕ)
+    (hcard : Fintype.card K=2^n) (k a b : K)
+    (c d : traceDual n k)
+    (hab : cubeB a b=0 ∨ cubeB a b=k)
+    (hm : ∀ x, mixedLinear n a b (c:K) (d:K) x=0) :
+    saturatedPair n k (a,c) (b,d) := by
+  have he (z : K × traceDual n k) :
+      secondDifference (referenceLift n k) (a,c) (b,d) z=
+        mixedConstant n a b (c:K) (d:K) := by
+    rcases z with ⟨x,y⟩
+    rw [reference_second_reduced n k a b x y c d hab,hm x,add_zero]
+  have hb := secondDifference_bit (referenceLift n k)
+    (referenceLift_bit n hcard k) (a,c) (b,d) (0,0)
+  rw [he] at hb
+  rcases hb with h | h
+  · exact Or.inl ((signedCorrelation_pos_iff (referenceLift n k) (a,c) (b,d)).mpr
+      (fun z => (he z).trans h))
+  · exact Or.inr ((signedCorrelation_neg_iff (referenceLift n k)
+      (referenceLift_bit n hcard k) (a,c) (b,d)).mpr
+      (fun z => (he z).trans h))
+
+theorem saturated_pure_x [Fintype K] (n : ℕ)
+    (hcard : Fintype.card K=2^n) (k a b : K)
+    (hab : cubeB a b=k) :
+    saturatedPair n k (a,0) (b,0) := by
+  apply saturated_of_mixed_zero n hcard k a b 0 0 (Or.inr hab)
+  intro x
+  simp [mixedLinear,traceF]
+
+theorem saturated_pure_y [Fintype K] (n : ℕ)
+    (hcard : Fintype.card K=2^n) (k : K) (c d : traceDual n k) :
+    saturatedPair n k (0,c) (0,d) := by
+  apply saturated_of_mixed_zero n hcard k 0 0 c d
+  · left
+    simp [cubeB]
+  · intro x
+    simp [mixedLinear,cubeB,traceF]
+
+-- The mixed-linear expression is the pairing with the joint image,
+-- with the two dual coordinates reversed as in manuscript Section 3.
+theorem mixedLinear_pairing (n : ℕ) (k a b x : K)
+    (c d : traceDual n k) :
+    mixedLinear n a b (c:K) (d:K) x=
+      traceF n ((d:K)*cubeB a x)+traceF n ((c:K)*cubeB b x) := by
+  unfold mixedLinear
+  rw [traceF_add (CharP.cast_eq_zero K 2),add_comm]
+
+-- Extract the cross-block annihilation constraint using saturation
+-- of the mixed probe and the corresponding pure singular-x probe.
+theorem saturated_cross_constraint [Fintype K] (n : ℕ)
+    (hcard : Fintype.card K=2^n) (k : K)
+    (A : (K × traceDual n k) → (K × traceDual n k) → K)
+    (hL : ∀ u v w, A (u+v) w=A u w+A v w)
+    (hR : ∀ u v w, A u (v+w)=A u v+A u w)
+    (hsym : ∀ u v, A u v=A v u)
+    (hvan : ∀ u v, saturatedPair n k u v → A u v=0)
+    (a b : K) (c d : traceDual n k) (hab : cubeB a b=k)
+    (hm : ∀ x, mixedLinear n a b (c:K) (d:K) x=0) :
+    A (a,0) (0,d)+A (b,0) (0,c)=0 := by
+  have hx := hvan (a,0) (b,0) (saturated_pure_x n hcard k a b hab)
+  have hy := hvan (0,c) (0,d) (saturated_pure_y n hcard k c d)
+  have hz := hvan (a,c) (b,d)
+    (saturated_of_mixed_zero n hcard k a b c d (Or.inr hab) hm)
+  have he : A ((a,0)+(0,c)) ((b,0)+(0,d))=0 := by
+    simpa using hz
+  rw [hL,hR,hR,hx,hy,zero_add,add_zero,hsym (0,c) (b,0)] at he
+  exact he
+
 end
 end HackingMath.Paper002
 
@@ -1793,3 +1869,9 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.traceDual_rep_eq_iff
 #print axioms HackingMath.Paper002.traceDual_additive_lift
 #print axioms HackingMath.Paper002.joint_translation_traceDual
+
+#print axioms HackingMath.Paper002.saturated_of_mixed_zero
+#print axioms HackingMath.Paper002.saturated_pure_x
+#print axioms HackingMath.Paper002.saturated_pure_y
+#print axioms HackingMath.Paper002.mixedLinear_pairing
+#print axioms HackingMath.Paper002.saturated_cross_constraint
