@@ -156,3 +156,7 @@ Run 50225218837 at 184346482191fae4cf8b75af621989bfe399d3a0 passed 70 Paper 002 
 ## Milestone 2: accepted saturation bridge and converse separation candidate
 
 Run 50335881440 at 24cb8a2102c1d1dce8cef0b43ef3a18e14e41f5d passed all 75 Paper 002 and 149 Paper 001 reports; stable branch advanced to that commit. Stage four new audited declarations for trace Frobenius invariance, the trace adjoint of the Artin–Schreier map, explicit joint dual witness pairing, and converse separation from the mixed cross constraint to joint-image membership. This direct witness avoids a general double-annihilator library development. Expected audit count 79; not yet verified. The full polar classification and exact dimension/rank statements remain outstanding. No production changes.
+
+## Milestone 2: repair run 50336925304
+
+Paper 001 passed all 149 audited declarations. Paper 002 reported one compilation error in the membership proof of jointWitnessD: the trace-adjoint rewrite was applied before unfolding the traceDual membership predicate. Explicitly change the goal to its defining trace equality before rewriting. The dependent witness pairing and separation reports inherited sorryAx from this failed definition. The Frobenius invariance and trace adjoint themselves reported approved axioms only. Expected audit remains 79; the stable branch stays at 75 until the repaired workflow passes. No theorem statements, assumptions, or audit rules are changed.

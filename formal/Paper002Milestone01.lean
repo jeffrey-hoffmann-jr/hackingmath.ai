@@ -1827,6 +1827,7 @@ theorem trace_artinAdj [Fintype K] (n : ℕ)
 def jointWitnessD [Fintype K] (n : ℕ) (hn : 0<n)
     (hcard : Fintype.card K=2^n) (k b u : K) : traceDual n k :=
   ⟨artinAdj n k (u*b^2),by
+    change traceF n (artinAdj n k (u*b^2)*k)=0
     rw [← trace_artinAdj n hn hcard]
     have hz := (artinSchreier_kernel k k).mpr (Or.inr rfl)
     rw [hz,mul_zero]
