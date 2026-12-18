@@ -1968,6 +1968,140 @@ theorem saturated_polar_classification_forward [Fintype K] (n : ℕ)
   change A (a,0) (b,0)=_ at hx
   rw [hx]
 
+-- Both tests are necessary since a zero correlation cannot have full magnitude.
+theorem saturatedPair_iff [Fintype K] (n : ℕ) (hn : 0<n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (a b : K) (c d : traceDual n k) :
+    saturatedPair n k (a,c) (b,d) ↔
+      (cubeB a b=0 ∨ cubeB a b=k) ∧
+      (∀ x : K, mixedLinear n a b (c:K) (d:K) x=0) := by
+  classical
+  constructor
+  · intro hs
+    by_contra h
+    have hz := reference_correlation_formula n hn hcard k hk a b c d
+    unfold referenceExpected at hz
+    rw [if_neg h] at hz
+    have hp : 0 < Fintype.card (K × traceDual n k) := Fintype.card_pos
+    unfold saturatedPair at hs
+    rw [hz] at hs
+    omega
+  · exact fun h => saturated_of_mixed_zero n hcard k a b c d h.1 h.2
+
+theorem saturated_scalar_vanish [Fintype K] (n : ℕ)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (a b s e : K) (hs : traceF n (s*k)=0)
+    (hab : cubeB a b=0 ∨ cubeB a b=k) :
+    traceF n (s*cubeB a b)+e*traceF n ((k⁻¹)^3*(a^8*b+a*b^8))=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rcases hab with h | h
+  · have hz : a^8*b+a*b^8=0 :=
+      (ninth_polar h2 0 a b).symm.trans
+        (xOffset_dependent_second_zero (fun x : K => x^9) 0 a b h)
+    rw [h,hz]
+    simp [traceF]
+  · have hp (x : K) : x^(2^n)=x := by
+      rw [← hcard]
+      exact FiniteField.pow_card x
+    rw [h,hs,ninth_singular_trace h2 n hp k a b hk h,mul_zero,add_zero]
+
+theorem saturated_polar_classification_iff [Fintype K] (n : ℕ)
+    (hn : 7 ≤ n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (A : (K × traceDual n k) → (K × traceDual n k) → K)
+    (hbit : ∀ u v, bit (A u v))
+    (hL : ∀ u v w, A (u+v) w=A u w+A v w)
+    (hR : ∀ u v w, A u (v+w)=A u v+A u w)
+    (hsym : ∀ u v, A u v=A v u)
+    (halt : ∀ u, A u u=0) :
+    (∀ u v, saturatedPair n k u v → A u v=0) ↔
+    ∃ s e t : K, traceF n (s*k)=0 ∧ bit e ∧
+      ∀ (a b : K) (c d : traceDual n k),
+        A (a,c) (b,d)=traceF n (s*cubeB a b)+
+          e*traceF n ((k⁻¹)^3*(a^8*b+a*b^8))+
+          traceF n ((d:K)*cubeB a t)+traceF n ((c:K)*cubeB b t) := by
+  constructor
+  · exact saturated_polar_classification_forward n hn hcard k hk A hbit hL hR hsym halt
+  · rintro ⟨s,e,t,hs,_,hA⟩ ⟨a,c⟩ ⟨b,d⟩ hsat
+    obtain ⟨hab,hm⟩ := (saturatedPair_iff n (by omega) hcard k hk a b c d).mp hsat
+    rw [hA,saturated_scalar_vanish n hcard k hk a b s e hs hab,zero_add,
+      ← mixedLinear_pairing n k a b t c d,hm t]
+
+-- Isolate the two scalar parameters by specializing the joint coefficient
+-- comparison to the zero left-hand map.
+theorem scalar_polar_zero_parameters [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k c e : K) (hk : k≠0)
+    (he : ∀ a b : K, traceF n (c*cubeB a b)+
+      e*traceF n ((k⁻¹)^3*(a^8*b+a*b^8))=0) :
+    c=0 ∧ e=0 := by
+  let z : Fin n → K := fun _ => 0
+  let m : Fin n → K := fun i => c^(2^i.val)
+  have htrace (a b : K) : traceF n (c*cubeB a b)=
+      ∑ i : Fin n,m i*(cubeB a b)^(2^i.val) := by
+    unfold traceF
+    rw [← Fin.sum_univ_eq_sum_range]
+    simp only [mul_pow,m]
+  have hE (a b : K) :
+      b^2*(∑ i : Fin n,z i*a^(2^i.val))+
+        a^2*(∑ i : Fin n,z i*b^(2^i.val))=
+        (∑ i : Fin n,m i*(cubeB a b)^(2^i.val))+
+        e*traceF n ((k⁻¹)^3*(a^8*b+a*b^8)) := by
+    rw [← htrace]
+    simpa [z] using (he a b).symm
+  have hc := joint_coefficient_equality n hn hcard z m e ((k⁻¹)^3) hE
+  obtain ⟨hv,_,_,hm0,_⟩ := joint_coefficient_support n hn z m
+    ((k⁻¹)^3) e (pow_ne_zero _ (inv_ne_zero hk)) hc
+  exact ⟨by simpa [m,z] using hm0,hv⟩
+
+-- The restricted trace coefficient, one binary choice, and a translation.
+def explicitPolar (n : ℕ) (k : K) (p : traceDual n k × Bool × K)
+    (u v : K × traceDual n k) : K :=
+  traceF n ((p.1:K)*cubeB u.1 v.1)+
+    (if p.2.1 then (1:K) else 0)*traceF n ((k⁻¹)^3*(u.1^8*v.1+u.1*v.1^8))+
+    traceF n ((v.2:K)*cubeB u.1 p.2.2)+traceF n ((u.2:K)*cubeB v.1 p.2.2)
+
+theorem explicitPolar_injective [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Function.Injective (explicitPolar n k) := by
+  rintro ⟨s,e,t⟩ ⟨r,f,w⟩ h
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let E := if e then (1:K) else 0
+  let F := if f then (1:K) else 0
+  have hzero : traceF n (0:K)=0 := by simp [traceF]
+  have hscalar (a b : K) :
+      traceF n (((s:K)+(r:K))*cubeB a b)+
+        (E+F)*traceF n ((k⁻¹)^3*(a^8*b+a*b^8))=0 := by
+    have hx := congrFun (congrFun h (a,0)) (b,0)
+    simp [explicitPolar,hzero] at hx
+    rw [add_mul,traceF_add h2]
+    dsimp only [E,F]
+    linear_combination hx + (traceF n ((r:K)*cubeB a b)+
+      (if f then (1:K) else 0)*traceF n ((k⁻¹)^3*(a^8*b+a*b^8)))*h2
+  obtain ⟨hs,he⟩ := scalar_polar_zero_parameters n hn hcard k
+    ((s:K)+(r:K)) (E+F) hk hscalar
+  have hsr : s=r := Subtype.ext (show (s:K)=(r:K) by linear_combination hs-(r:K)*h2)
+  have hEF : E=F := by linear_combination he-F*h2
+  have hef : e=f := by
+    change (if e then (1:K) else 0)=(if f then 1 else 0) at hEF
+    cases e <;> cases f <;> first | rfl | simp at hEF
+  have htw : t=w := by
+    apply translation_parameter_injective n hn hcard k t w
+    intro a
+    apply (traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mp
+    intro y
+    have hx := congrFun (congrFun h (a,0)) (0,y)
+    simpa [explicitPolar,hzero,cubeB] using hx
+  exact Prod.ext hsr (Prod.ext hef htw)
+
+theorem explicitPolar_range_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Nat.card (Set.range (explicitPolar n k))=2^(2*n) := by
+  rw [← Nat.card_congr (Equiv.ofInjective _ (explicitPolar_injective n hn hcard k hk)),
+    Nat.card_eq_fintype_card,Fintype.card_prod,Fintype.card_prod,
+    traceDual_card n (by omega) hcard k hk,Fintype.card_bool,hcard]
+  rw [← mul_assoc,← pow_succ,← pow_add]
+  congr 1
+  omega
+
 end
 end HackingMath.Paper002
 
@@ -2066,3 +2200,10 @@ end HackingMath.Paper002
 
 #print axioms HackingMath.Paper002.saturated_cross_translation
 #print axioms HackingMath.Paper002.saturated_polar_classification_forward
+#print axioms HackingMath.Paper002.saturatedPair_iff
+#print axioms HackingMath.Paper002.saturated_scalar_vanish
+#print axioms HackingMath.Paper002.saturated_polar_classification_iff
+#print axioms HackingMath.Paper002.scalar_polar_zero_parameters
+#print axioms HackingMath.Paper002.explicitPolar
+#print axioms HackingMath.Paper002.explicitPolar_injective
+#print axioms HackingMath.Paper002.explicitPolar_range_card

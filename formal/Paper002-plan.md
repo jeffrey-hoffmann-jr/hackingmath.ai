@@ -168,3 +168,13 @@ Run 50339688246 at ce5fc2c274d2732aa444ba9d7eb7fd701a19e520 passed 79 Paper 002 
 ## Milestone 2 follow-up to run 50346814523
 
 Use product zero and additive cancellation in the two map-zero proofs. The final rewrite already closes the block decomposition, so drop the trailing tactic. The audit still requires all 81 declarations.
+
+## Milestone 2 — converse and parameter independence
+
+Test saturation in both directions using the reference correlation formula.
+The converse uses the ninth-power singular trace identity and the mixed
+pairing. Recover the scalar coefficients by specializing the joint comparison
+to the zero map, then separate translations on mixed inputs. Count the range
+of the explicit parameter family. This candidate targets 88 audited declarations.
+The range count alone does not certify the annihilator dimension, offset
+dimension, wedge rank or full signature fiber.
