@@ -2103,6 +2103,161 @@ theorem explicitPolar_range_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   congr 1
   omega
 
+-- Intrinsic conditions on the actual observation domain.
+def saturatedPolars [Fintype K] (n : ℕ) (k : K) :
+    Set ((K × traceDual n k) → (K × traceDual n k) → K) :=
+  {A | (∀ u v, bit (A u v)) ∧
+       (∀ u v w, A (u+v) w=A u w+A v w) ∧
+       (∀ u v w, A u (v+w)=A u v+A u w) ∧
+       (∀ u v, A u v=A v u) ∧
+       (∀ u, A u u=0) ∧
+       (∀ u v, saturatedPair n k u v → A u v=0)}
+
+theorem explicitPolar_mem [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (p : traceDual n k × Bool × K) :
+    explicitPolar n k p ∈ saturatedPolars n k := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hb (x : K) : bit (traceF n x) := by
+    apply traceF_bit h2
+    intro z
+    rw [← hcard]
+    exact FiniteField.pow_card z
+  have he : bit (if p.2.1 then (1:K) else 0) := by
+    split
+    · exact Or.inr rfl
+    · exact Or.inl rfl
+  have hbit (u v : K × traceDual n k) : bit (explicitPolar n k p u v) := by
+    unfold explicitPolar
+    refine bit_add _ _ ?_ (hb _)
+    refine bit_add _ _ ?_ (hb _)
+    refine bit_add _ _ (hb _) ?_
+    rcases he with hz | ho
+    · rw [hz,zero_mul]
+      exact Or.inl rfl
+    · rw [ho,one_mul]
+      exact hb _
+  have hc (a b : K) : cubeB a b=cubeB b a := by unfold cubeB; ring
+  have hsym (u v : K × traceDual n k) :
+      explicitPolar n k p u v=explicitPolar n k p v u := by
+    have h9 : u.1^8*v.1+u.1*v.1^8=v.1^8*u.1+v.1*u.1^8 := by ring
+    unfold explicitPolar
+    rw [hc u.1 v.1,h9] <;> ring
+  have hL (u v w : K × traceDual n k) :
+      explicitPolar n k p (u+v) w=explicitPolar n k p u w+explicitPolar n k p v w := by
+    have hl (a b t : K) : cubeB (a+b) t=cubeB a t+cubeB b t := by
+      rw [hc (a+b) t,cubeB_add_right,hc t a,hc t b]
+    have h9 (a b x : K) :
+        (a+b)^8*x+(a+b)*x^8=(a^8*x+a*x^8)+(b^8*x+b*x^8) := by
+      rw [show (a+b)^8=a^8+b^8 from pow_two_pow_add h2 3 a b]
+      ring
+    rcases u with ⟨a,c⟩
+    rcases v with ⟨b,d⟩
+    rcases w with ⟨x,y⟩
+    change explicitPolar n k p (a+b,c+d) (x,y)=_
+    have hcd : ((c+d : traceDual n k):K)=(c:K)+(d:K) := rfl
+    simp only [explicitPolar,hcd,hl,h9]
+    simp only [mul_add,add_mul,traceF_add h2] <;> ring
+  have hR (u v w : K × traceDual n k) :
+      explicitPolar n k p u (v+w)=explicitPolar n k p u v+explicitPolar n k p u w := by
+    rw [hsym u (v+w),hL,hsym v u,hsym w u]
+  have halt (u : K × traceDual n k) : explicitPolar n k p u u=0 := by
+    have hc0 : cubeB u.1 u.1=0 := by
+      unfold cubeB
+      linear_combination u.1^3*h2
+    have h9 : u.1^8*u.1+u.1*u.1^8=0 := by linear_combination u.1^9*h2
+    have hz : traceF n (0:K)=0 := by simp [traceF]
+    simp only [explicitPolar,hc0,h9,mul_zero,hz,zero_add]
+    linear_combination traceF n ((u.2:K)*cubeB u.1 p.2.2)*h2
+  refine ⟨hbit,hL,hR,hsym,halt,?_⟩
+  apply (saturated_polar_classification_iff n hn hcard k hk _ hbit hL hR hsym halt).mpr
+  exact ⟨(p.1:K),(if p.2.1 then (1:K) else 0),p.2.2,p.1.property,he,fun _ _ _ _ => rfl⟩
+
+theorem saturatedPolars_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    saturatedPolars n k=Set.range (explicitPolar n k) := by
+  apply Set.ext
+  intro A
+  constructor
+  · rintro ⟨hb,hL,hR,hsym,halt,hvan⟩
+    obtain ⟨s,e,t,hs,he,hA⟩ := saturated_polar_classification_forward
+      n hn hcard k hk A hb hL hR hsym halt hvan
+    rcases he with h | h
+    · refine ⟨(⟨s,hs⟩,false,t),?_⟩
+      subst e
+      funext u v
+      exact (hA u.1 v.1 u.2 v.2).symm
+    · refine ⟨(⟨s,hs⟩,true,t),?_⟩
+      subst e
+      funext u v
+      exact (hA u.1 v.1 u.2 v.2).symm
+  · rintro ⟨p,rfl⟩
+    exact explicitPolar_mem n hn hcard k hk p
+
+theorem saturatedPolars_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Nat.card (saturatedPolars n k)=2^(2*n) := by
+  rw [saturatedPolars_eq_range n hn hcard k hk]
+  exact explicitPolar_range_card n hn hcard k hk
+
+def saturatedPolarGroup [Fintype K] (n : ℕ) (k : K) :
+    AddSubgroup ((K × traceDual n k) → (K × traceDual n k) → K) where
+  carrier := saturatedPolars n k
+  zero_mem' := by
+    simp [saturatedPolars,bit]
+  add_mem' := by
+    intro A B ha hb
+    rcases ha with ⟨ab,al,ar,asym,aa,av⟩
+    rcases hb with ⟨bb,bl,br,bsym,ba,bv⟩
+    refine ⟨fun u v => bit_add _ _ (ab u v) (bb u v),?_,?_,?_,?_,?_⟩
+    · intro u v w
+      simp only [Pi.add_apply,al,bl] <;> abel
+    · intro u v w
+      simp only [Pi.add_apply,ar,br] <;> abel
+    · intro u v
+      exact congrArg₂ (· + ·) (asym u v) (bsym u v)
+    · intro u
+      simp only [Pi.add_apply,aa,ba,zero_add]
+    · intro u v h
+      simp only [Pi.add_apply,av u v h,bv u v h,zero_add]
+  neg_mem' := by
+    intro A ha
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have hneg : -A=A := by
+      funext u v
+      change -(A u v)=A u v
+      linear_combination -(A u v)*h2
+    rw [hneg]
+    exact ha
+
+-- Scalar multiplication on this subgroup is the canonical binary action.
+def saturatedPolarModule [Fintype K] (n : ℕ) (k : K) :
+    Module (ZMod 2) (saturatedPolarGroup n k) :=
+  AddCommGroup.zmodModule (by
+    intro A
+    rw [two_smul]
+    apply Subtype.ext
+    funext u v
+    change (A.val u v)+(A.val u v)=0
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    linear_combination (A.val u v)*h2)
+
+theorem saturatedPolar_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    letI := saturatedPolarModule n k
+    Module.finrank (ZMod 2) (saturatedPolarGroup n k)=2*n := by
+  letI := saturatedPolarModule n k
+  have hc : Nat.card (saturatedPolarGroup n k)=2^(2*n) :=
+    saturatedPolars_card n hn hcard k hk
+  have hp : 2 ^ Module.finrank (ZMod 2) (saturatedPolarGroup n k) =
+      (2:ℕ)^(2*n) := by
+    have ht : Nat.card (saturatedPolarGroup n k) =
+        Nat.card (ZMod 2) ^ Module.finrank (ZMod 2) (saturatedPolarGroup n k) :=
+      Module.natCard_eq_pow_finrank
+    rw [hc,Nat.card_eq_fintype_card,ZMod.card] at ht
+    exact ht.symm
+  exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective hp
+
 end
 end HackingMath.Paper002
 
@@ -2208,3 +2363,10 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.explicitPolar
 #print axioms HackingMath.Paper002.explicitPolar_injective
 #print axioms HackingMath.Paper002.explicitPolar_range_card
+#print axioms HackingMath.Paper002.saturatedPolars
+#print axioms HackingMath.Paper002.explicitPolar_mem
+#print axioms HackingMath.Paper002.saturatedPolars_eq_range
+#print axioms HackingMath.Paper002.saturatedPolars_card
+#print axioms HackingMath.Paper002.saturatedPolarGroup
+#print axioms HackingMath.Paper002.saturatedPolarModule
+#print axioms HackingMath.Paper002.saturatedPolar_finrank

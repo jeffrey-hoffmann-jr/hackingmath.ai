@@ -178,3 +178,13 @@ to the zero map, then separate translations on mixed inputs. Count the range
 of the explicit parameter family. This candidate targets 88 audited declarations.
 The range count alone does not certify the annihilator dimension, offset
 dimension, wedge rank or full signature fiber.
+
+## Milestone 2 — intrinsic polar space and binary dimension
+
+Run 50382716780 passed 81 Paper 002 and 149 dependency audits. Run
+50383026110 exposed a simplification mismatch in parameter injectivity.
+Restrict simplification on pure inputs so both scalar coefficients remain
+visible. Define the saturated polar space by its intrinsic conditions and
+prove equality with the explicit family. Check its cardinality, closure
+and binary dimension. The offset dimension and saturated wedge rank are
+separate obligations. No manuscript or release changes.
