@@ -1287,7 +1287,9 @@ theorem trace_coordinate_reconstruction [Fintype K] (n : ℕ)
   have hl (i : Fin (Module.finrank (ZMod 2) K)) (x : K) : bit (L i x) := by
     change bit (algebraMap (ZMod 2) K (b.coord i x))
     generalize b.coord i x = c
-    fin_cases c <;> simp [bit]
+    fin_cases c
+    · exact Or.inl (map_zero (algebraMap (ZMod 2) K))
+    · exact Or.inr (map_one (algebraMap (ZMod 2) K))
   have hex (i : Fin (Module.finrank (ZMod 2) K)) :=
     trace_character_exists n hn hcard (L i) (hl i)
   choose u hu using hex
@@ -1438,13 +1440,20 @@ theorem joint_coefficient_support (n : ℕ) (hn : 7 ≤ n)
     omega
   refine ⟨hv0,?_,?_,?_,?_⟩
   · intro i hi0 hi1 hi2
+    change i≠o at hi0
+    change i≠p at hi1
+    change i≠q at hi2
     have hh := hE i p
-    simpa [jointLeftCoeff,hi1,hback i hi0,hPq,hi2] using hh
+    simpa only [jointLeftCoeff,if_pos rfl,if_neg hi1,if_neg (hback i hi0),
+      hPq,if_neg hi2,zero_add,add_zero] using hh
   · intro i hi0 hi1
+    change i≠o at hi0
+    change i≠p at hi1
     have hh := hE i (J 1 i)
     have hjo : J 1 i≠p := Ne.symm (hback i hi0)
     have hz : (0:K)=m i := by
-      simpa [jointLeftCoeff,hi1,hjo,hcycle i] using hh
+      simpa only [jointLeftCoeff,if_neg hi1,if_neg hjo,if_pos rfl,
+        if_neg (hcycle i),zero_add,add_zero] using hh
     exact hz.symm
   · have hh := hE o p
     have hop : o≠p := by intro h; have := congrArg Fin.val h; omega

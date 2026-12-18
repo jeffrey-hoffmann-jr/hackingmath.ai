@@ -131,3 +131,8 @@ Run 50208157770 at 971cb5a598f0feaf2b21d75499a8021082345e6c passed all 149 Paper
 ## Milestone 2: green expansions and candidate additive-lift theorem
 
 Run 50222892619 at ba91bf1c906a9afcca54594393de00664c6d9344 passed 59 Paper 002 declarations and all 149 Paper 001 declarations; all strict axiom reports were accepted. Stage the next six candidates: trace-coordinate reconstruction via a binary basis, unconditional vector recombination, equality of the two bivariate coefficient arrays, cyclic support isolation, translation existence and uniqueness conditional on recombination, and the additive-lift joint translation theorem. Expected strict audit count: 65. No new mathematical hypothesis is intended beyond the manuscript's additive-lift premises; these six candidates have not yet been checked by Lean. The last accepted count is 59. Even if the next audit passes, the quotient-lift construction and dimension/wedge statements are still outstanding, so do not mark Milestone 2 or the whole paper as complete.
+
+
+## Milestone 2: repair run 50223457857
+
+Paper 001 passed all 149 audited declarations; Paper 002 failed at exactly three proof obligations: the two finite ZMod 2 coordinate cases need explicit algebraMap zero/one preservation (local instance simp did not discharge the goals), and two support simplifications need explicit normalization of the introduced Fin index hypotheses to the local names o,p,q. Repair these without changing any theorem statement, premises, or strict audit allowlist. Expected audit remains 65; last accepted count 59 until the new workflow passes. No additional candidates until this repair succeeds.
