@@ -1876,6 +1876,99 @@ theorem joint_image_from_cross_constraint [Fintype K] (n : ℕ) (hn : 0<n)
   rw [jointWitness_pairing,hu] at he
   exact one_ne_zero he
 
+-- Classify the mixed block of any binary alternating polar annihilating
+-- saturated probes, using the certified joint-image theorem.
+theorem saturated_cross_translation [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (A : (K × traceDual n k) → (K × traceDual n k) → K)
+    (hbit : ∀ u v, bit (A u v))
+    (hL : ∀ u v w, A (u+v) w=A u w+A v w)
+    (hR : ∀ u v w, A u (v+w)=A u v+A u w)
+    (hsym : ∀ u v, A u v=A v u)
+    (hvan : ∀ u v, saturatedPair n k u v → A u v=0) :
+    ∃! t : K, ∀ a (y : traceDual n k),
+      A (a,0) (0,y)=traceF n ((y:K)*cubeB a t) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let L : K →+ (traceDual n k →+ K) :=
+    { toFun := fun a =>
+        { toFun := fun y => A (a,0) (0,y)
+          map_zero' := by
+            have he := hR (a,0) (0,0) (0,0)
+            simp only [add_zero] at he
+            linear_combination -he
+          map_add' := by
+            intro y z
+            have he := hR (a,0) (0,y) (0,z)
+            simpa using he }
+      map_zero' := by
+        ext y
+        change A (0,0) (0,y)=0
+        have he := hL (0,0) (0,0) (0,y)
+        simp only [add_zero] at he
+        linear_combination -he
+      map_add' := by
+        intro a b
+        ext y
+        change A (a+b,0) (0,y)=A (a,0) (0,y)+A (b,0) (0,y)
+        have he := hL (a,0) (b,0) (0,y)
+        simpa using he }
+  have hb : ∀ a y, bit (L a y) := fun a y => hbit (a,0) (0,y)
+  obtain ⟨g,hg⟩ := traceDual_additive_lift n hn hcard k hk L hb
+  have hj (a b : K) (hab : cubeB a b=k) :
+      ∃ t : K, (∀ y : traceDual n k, L a y=traceF n ((y:K)*cubeB a t)) ∧
+        (∀ y : traceDual n k, L b y=traceF n ((y:K)*cubeB b t)) := by
+    have hc (c d : traceDual n k)
+        (hm : ∀ x, mixedLinear n a b (c:K) (d:K) x=0) :
+        traceF n ((d:K)*g a)+traceF n ((c:K)*g b)=0 := by
+      rw [← hg a d,← hg b c]
+      exact saturated_cross_constraint n hcard k A hL hR hsym hvan a b c d hab hm
+    obtain ⟨t,ha,hb'⟩ := joint_image_from_cross_constraint n (by omega) hcard k
+      a b (g a) (g b) hk hab hc
+    refine ⟨t,?_,?_⟩
+    · intro y
+      exact (hg a y).trans ((traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mpr ha.symm y)
+    · intro y
+      exact (hg b y).trans ((traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mpr hb'.symm y)
+  exact joint_translation_traceDual n hn hcard k hk L hb hj
+
+-- Necessity direction of the saturated polar classification, on the
+-- actual observation domain rather than an abstract block matrix.
+theorem saturated_polar_classification_forward [Fintype K] (n : ℕ)
+    (hn : 7 ≤ n) (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (A : (K × traceDual n k) → (K × traceDual n k) → K)
+    (hbit : ∀ u v, bit (A u v))
+    (hL : ∀ u v w, A (u+v) w=A u w+A v w)
+    (hR : ∀ u v w, A u (v+w)=A u v+A u w)
+    (hsym : ∀ u v, A u v=A v u)
+    (halt : ∀ u, A u u=0)
+    (hvan : ∀ u v, saturatedPair n k u v → A u v=0) :
+    ∃ s e t : K, traceF n (s*k)=0 ∧ bit e ∧
+      ∀ (a b : K) (c d : traceDual n k),
+        A (a,c) (b,d)=traceF n (s*cubeB a b)+
+          e*traceF n ((k⁻¹)^3*(a^8*b+a*b^8))+
+          traceF n ((d:K)*cubeB a t)+traceF n ((c:K)*cubeB b t) := by
+  let B (a b : K) := A (a,0) (b,0)
+  have hBL (a x b : K) : B (a+x) b=B a b+B x b := by
+    have he := hL (a,0) (x,0) (b,0)
+    simpa [B] using he
+  have hBR (a b x : K) : B a (b+x)=B a b+B a x := by
+    have he := hR (a,0) (b,0) (x,0)
+    simpa [B] using he
+  obtain ⟨s,e,hs,he,hB⟩ := hypothesisQ_scalar n hn hcard k hk B
+    (fun a b => hbit (a,0) (b,0)) hBL hBR
+    (fun a b => hsym (a,0) (b,0)) (fun a => halt (a,0))
+    (fun a b hab => hvan (a,0) (b,0) (saturated_pure_x n hcard k a b hab))
+  obtain ⟨t,ht,_⟩ := saturated_cross_translation n hn hcard k hk A hbit hL hR hsym hvan
+  refine ⟨s,e,t,hs,he,?_⟩
+  intro a b c d
+  have hy := hvan (0,c) (0,d) (saturated_pure_y n hcard k c d)
+  have hsplit : A (a,c) (b,d)=A ((a,0)+(0,c)) ((b,0)+(0,d)) := by simp
+  rw [hsplit,hL,hR,hR,hy,add_zero,hsym (0,c) (b,0),ht a d,ht b c]
+  have hx := hB a b
+  change A (a,0) (b,0)=_ at hx
+  rw [hx]
+  ring
+
 end
 end HackingMath.Paper002
 
@@ -1971,3 +2064,6 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.trace_artinAdj
 #print axioms HackingMath.Paper002.jointWitness_pairing
 #print axioms HackingMath.Paper002.joint_image_from_cross_constraint
+
+#print axioms HackingMath.Paper002.saturated_cross_translation
+#print axioms HackingMath.Paper002.saturated_polar_classification_forward

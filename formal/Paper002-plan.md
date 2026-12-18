@@ -160,3 +160,7 @@ Run 50335881440 at 24cb8a2102c1d1dce8cef0b43ef3a18e14e41f5d passed all 75 Paper 
 ## Milestone 2: repair run 50336925304
 
 Paper 001 passed all 149 audited declarations. Paper 002 reported one compilation error in the membership proof of jointWitnessD: the trace-adjoint rewrite was applied before unfolding the traceDual membership predicate. Explicitly change the goal to its defining trace equality before rewriting. The dependent witness pairing and separation reports inherited sorryAx from this failed definition. The Frobenius invariance and trace adjoint themselves reported approved axioms only. Expected audit remains 79; the stable branch stays at 75 until the repaired workflow passes. No theorem statements, assumptions, or audit rules are changed.
+
+## Milestone 2: separation accepted and forward polar classification candidate
+
+Run 50339688246 at ce5fc2c274d2732aa444ba9d7eb7fd701a19e520 passed 79 Paper 002 and 149 Paper 001 reports. Stable branch advanced to this green checkpoint. Stage two theorem candidates assembling the certified mixed separation and joint translation theorem into unique mixed-block translation, and deriving the necessity direction of the full saturated polar classification by splitting into pure-x, mixed, and pure-y blocks. Target 81. The converse, parameter independence and dimensions/rank still require separate proofs. No publication changes.
