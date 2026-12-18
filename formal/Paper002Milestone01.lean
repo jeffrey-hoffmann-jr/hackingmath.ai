@@ -1556,6 +1556,159 @@ theorem joint_translation_additive_lift [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   obtain ⟨M,v,hM,he⟩ := joint_vector_recombine_full n hn hcard k hk g hj
   exact joint_translation_of_recombined n hn hcard k hk g M v hM he
 
+-- A complementary projection onto the trace hyperplane. The pairing
+-- condition is the only requirement on the chosen complement.
+def traceProjection [Fintype K] (n : ℕ) (hcard : Fintype.card K=2^n)
+    (k w : K) (hw : traceF n (w*k)=1) : K →+ traceDual n k := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  have hmem (x : K) : traceF n ((x+traceF n (x*k)*w)*k)=0 := by
+    rcases traceF_bit h2 n hp (x*k) with h | h
+    · rw [h,zero_mul,add_zero,h]
+    · rw [h,one_mul,add_mul,traceF_add h2,h,hw]
+      linear_combination h2
+  exact
+    { toFun := fun x => ⟨x+traceF n (x*k)*w,hmem x⟩
+      map_zero' := by
+        apply Subtype.ext
+        change (0:K)+traceF n (0*k)*w=0
+        simp [traceF]
+      map_add' := by
+        intro x y
+        apply Subtype.ext
+        change x+y+traceF n ((x+y)*k)*w=
+          (x+traceF n (x*k)*w)+(y+traceF n (y*k)*w)
+        rw [add_mul,traceF_add h2]
+        ring }
+
+theorem traceProjection_fix [Fintype K] (n : ℕ) (hcard : Fintype.card K=2^n)
+    (k w : K) (hw : traceF n (w*k)=1) (y : traceDual n k) :
+    traceProjection n hcard k w hw (y:K)=y := by
+  apply Subtype.ext
+  change (y:K)+traceF n ((y:K)*k)*w=y
+  rw [y.property,zero_mul,add_zero]
+
+-- Every binary character of the actual trace-dual space has exactly
+-- one representative in the complementary hyperplane.
+theorem traceDual_character_normalized [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hw : traceF n (w*k)=1) (l : traceDual n k →+ K)
+    (hl : ∀ y, bit (l y)) :
+    ∃! v : K, traceF n (v*w)=0 ∧
+      ∀ y : traceDual n k, l y=traceF n ((y:K)*v) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hp (x : K) : x^(2^n)=x := by
+    rw [← hcard]
+    exact FiniteField.pow_card x
+  let P := traceProjection n hcard k w hw
+  let L : K →+ K := l.comp P
+  obtain ⟨t,ht⟩ := trace_character_exists n hn hcard L (fun x => hl (P x))
+  have hw' : traceF n (k*w)=1 := by rwa [mul_comm]
+  let v := t+traceF n (t*w)*k
+  have hv0 : traceF n (v*w)=0 :=
+    (traceProjection n hcard w k hw' t).property
+  have hv (y : traceDual n k) : l y=traceF n ((y:K)*v) := by
+    have he := ht (y:K)
+    change l (P (y:K))=traceF n ((y:K)*t) at he
+    rw [show P (y:K)=y from traceProjection_fix n hcard k w hw y] at he
+    rw [he]
+    dsimp [v]
+    rcases traceF_bit h2 n hp (t*w) with h | h
+    · rw [h,zero_mul,add_zero]
+    · rw [h,one_mul,mul_add,traceF_add h2,y.property,add_zero]
+  refine ⟨v,⟨hv0,hv⟩,?_⟩
+  intro s hs
+  have hz (y : traceDual n k) : traceF n ((y:K)*(s+v))=0 := by
+    rw [mul_add,traceF_add h2,← hs.2 y,← hv y]
+    linear_combination l y*h2
+  rcases (traceDual_annihilator n (by omega) hcard k (s+v) hk).mp hz with h | h
+  · linear_combination h-v*h2
+  · have hh := congrArg (fun x : K => traceF n (x*w)) h
+    change traceF n ((s+v)*w)=traceF n (k*w) at hh
+    rw [add_mul,traceF_add h2,hs.1,hv0,hw',add_zero] at hh
+    exact (zero_ne_one hh).elim
+
+-- Faithful quotient comparison using actual trace-dual evaluations.
+theorem traceDual_rep_eq_iff [Fintype K] (n : ℕ) (hn : 0<n)
+    (hcard : Fintype.card K=2^n) (k v w : K) (hk : k≠0) :
+    (∀ y : traceDual n k, traceF n ((y:K)*v)=traceF n ((y:K)*w)) ↔
+      artinSchreier k v=artinSchreier k w := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rw [artinSchreier_eq_iff,← traceDual_annihilator n hn hcard k (v+w) hk]
+  constructor
+  · intro he y
+    rw [mul_add,traceF_add h2,he y]
+    linear_combination traceF n ((y:K)*w)*h2
+  · intro he y
+    have hh := he y
+    rw [mul_add,traceF_add h2] at hh
+    linear_combination hh-traceF n ((y:K)*w)*h2
+
+-- The normalized representatives form an additive lift of any
+-- binary-valued additive family of characters on traceDual.
+theorem traceDual_additive_lift [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (L : K →+ (traceDual n k →+ K)) (hbit : ∀ a y, bit (L a y)) :
+    ∃ g : K →+ K, ∀ a y, L a y=traceF n ((y:K)*g a) := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  obtain ⟨w,hw⟩ := trace_pairing_nonzero n (by omega) hcard k hk
+  have hex (a : K) : ∃ v : K,
+      (traceF n (v*w)=0 ∧ ∀ y : traceDual n k, L a y=traceF n ((y:K)*v)) ∧
+      ∀ s : K, (traceF n (s*w)=0 ∧
+        ∀ y : traceDual n k, L a y=traceF n ((y:K)*s)) → s=v :=
+    traceDual_character_normalized n hn hcard k w hk hw (L a) (hbit a)
+  choose g hg huniq using hex
+  have hg0 : g 0=0 := by
+    symm
+    apply huniq 0 0
+    constructor
+    · simp [traceF]
+    · intro y
+      simp [traceF]
+  have hga (a b : K) : g (a+b)=g a+g b := by
+    symm
+    apply huniq (a+b) (g a+g b)
+    constructor
+    · rw [add_mul,traceF_add h2,(hg a).1,(hg b).1,add_zero]
+    · intro y
+      rw [map_add,AddMonoidHom.add_apply,(hg a).2 y,(hg b).2 y,mul_add,traceF_add h2]
+  exact ⟨{ toFun := g, map_zero' := hg0, map_add' := hga },fun a y => (hg a).2 y⟩
+
+-- Joint-image theorem in the actual observation-space dual.
+theorem joint_translation_traceDual [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (L : K →+ (traceDual n k →+ K)) (hbit : ∀ a y, bit (L a y))
+    (hj : ∀ a b, cubeB a b=k → ∃ t : K,
+      (∀ y : traceDual n k, L a y=traceF n ((y:K)*cubeB a t)) ∧
+      (∀ y : traceDual n k, L b y=traceF n ((y:K)*cubeB b t))) :
+    ∃! t : K, ∀ a (y : traceDual n k),
+      L a y=traceF n ((y:K)*cubeB a t) := by
+  obtain ⟨g,hg⟩ := traceDual_additive_lift n hn hcard k hk L hbit
+  have he (a b : K) (hab : cubeB a b=k) :
+      ∃ t : K, artinSchreier k (cubeB a t)=artinSchreier k (g a) ∧
+        artinSchreier k (cubeB b t)=artinSchreier k (g b) := by
+    obtain ⟨t,ha,hb⟩ := hj a b hab
+    refine ⟨t,?_,?_⟩
+    · apply (traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mp
+      intro y
+      exact (ha y).symm.trans (hg a y)
+    · apply (traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mp
+      intro y
+      exact (hb y).symm.trans (hg b y)
+  obtain ⟨t,ht,hu⟩ := joint_translation_additive_lift n hn hcard k hk g he
+  refine ⟨t,?_,?_⟩
+  · intro a y
+    exact (hg a y).trans ((traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mpr (ht a) y)
+  · intro s hs
+    apply hu s
+    intro a
+    apply (traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mp
+    intro y
+    exact (hg a y).symm.trans (hs a y)
+
 end
 end HackingMath.Paper002
 
@@ -1634,3 +1787,9 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.joint_coefficient_support
 #print axioms HackingMath.Paper002.joint_translation_of_recombined
 #print axioms HackingMath.Paper002.joint_translation_additive_lift
+
+#print axioms HackingMath.Paper002.traceProjection_fix
+#print axioms HackingMath.Paper002.traceDual_character_normalized
+#print axioms HackingMath.Paper002.traceDual_rep_eq_iff
+#print axioms HackingMath.Paper002.traceDual_additive_lift
+#print axioms HackingMath.Paper002.joint_translation_traceDual

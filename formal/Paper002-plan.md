@@ -141,3 +141,10 @@ Paper 001 passed all 149 audited declarations; Paper 002 failed at exactly three
 ## Milestone 2: final support-normalization repair
 
 Run 50224175836 passed both Paper 001 audits and the binary trace-coordinate proof; the remaining two support goals were reduced to a literal if True expression by simp only. Finish those two simplifications with the ordinary simplifier. No statements, premises, expected declarations, or allowed axioms change. Last accepted Paper 002 count remains 59 pending the complete 65-declaration audit.
+
+
+## Milestone 2: accepted additive-lift theorem and isolated quotient candidate
+
+Run 50224722251 at 81b34ff0b47710267cdab90a483d4517651ebe2d passed 65 Paper 002 declarations and all 149 Paper 001 declarations. Separate component run 50224722250 also passed. In particular joint_translation_additive_lift has passed strict compilation and the axiom audit; the K-valued additive-lift version of the joint-image result is now verified.
+
+Leave formal/paper002-milestone01 at this green checkpoint. Continue on formal/paper002-quotient-candidate with five additional audited theorem candidates: complementary trace projection, unique normalized trace-dual character representatives, equality of trace-dual evaluations iff Artin–Schreier encodings agree, existence of additive representatives, and the unique translation theorem directly on the trace-dual observation space. Target 70 audited Paper 002 declarations; all five remain candidates until a complete green run. Do not advance the verified branch until the candidate passes. Next: use trace-character separation of the Artin–Schreier discrepancy to derive the joint-image premise from the saturated cross-polar constraint; then scalar polar independence, full polar parameter independence and dimension/annihilator rank. No production or manuscript changes.
