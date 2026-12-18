@@ -67,3 +67,53 @@ Run 50087105595 at cf9b5919ee97071a0f5cc0f21c17c727e98f1037 passed 49 Paper 002 
 ## Milestone 2: repair run 50128223091
 
 Paper 001 passed all 149 declarations. Paper 002 compilation failed in translation_parameter_injective (polynomial coefficient simplification and implicit degree-bound arguments) and reduced_coefficients_translation (unreduced square-map applications and unavailable pow_eq_zero). The other two new declarations reported allowed axioms only, but the strict full audit did not run. Replace the quartic polynomial API proof with Paper 001's audited isolated_fiber_single_zero lemma on exponents {1,2,4}; explicitly beta-reduce the square-map equalities and use pow_ne_zero. No mathematical premise changes. Expected audit remains 53; last fully verified count remains 49 until green. Do not add more candidates before this repair passes.
+
+
+## Milestone 2: coefficient comparison strategy (unverified proof plan)
+
+The next step can avoid proving a new uniqueness theorem for the scalar
+Hypothesis Q parameters. Choose a binary basis (e_i) of K, with coordinate
+characters lambda_i : K -> F_2. Regard lambda_i as K-valued additive maps,
+using the canonical inclusion of F_2. The audited trace_character_exists
+provides u_i with lambda_i(x)=Tr(u_i x). For C(a,b)=b^2 Z(a)+a^2 Z(b),
+apply jointScalar_hypothesisQ to u_i and choose c_i,e'_i with Tr(c_i k)=0.
+Reconstruct using x=sum_i e_i lambda_i(x), obtaining
+C(a,b)=M(B(a,b))+v Tr(k^{-3}(a^8 b+a b^8)),
+where M(s)=sum_i e_i Tr(c_i s) and v=sum_i e_i e'_i.
+In particular M is additive and M(k)=0. No uniqueness of c_i,e'_i
+is needed for this recombination.
+
+For the coefficient comparison, interpolate Z and M using the already
+audited quadratic_linearized_representation. Use the audited
+cubic_frobenius_coefficients_zero to prove bivariate coefficient uniqueness
+by padding a two-variable array with a third index supported only at zero
+and specializing the third variable to 1 (or multiplying the identity by
+that variable). This avoids a new polynomial degree argument.
+
+Define J_s(i)=(i+s) mod n and use the cyclic edge arrays from the existing
+cubic_trace_tensor_representation proof as a model. In the resulting
+bivariate arrays, writing Z(a)=sum z_i a^(2^i) and M(s)=sum m_i s^(2^i):
+* LHS at ordered pair (i,j) is z_i [j=1]+z_j [i=1].
+* M array at (i,j) is m_i [j=J_1(i)]+m_j [i=J_1(j)].
+* gap-three array at (i,j) is
+  v*(k^{-3})^(2^i) [j=J_3(i)] +
+  v*(k^{-3})^(2^j) [i=J_3(j)].
+
+At (2,5), neither LHS term nor M term survives; the reverse gap-three
+edge does not occur for n>=7. Nonzero k forces v=0. At (i,1) for
+i outside {0,1,2}, the RHS vanishes, forcing z_i=0. At (0,1) and
+(1,2), obtain m_0=z_0 and m_1=z_2. At (i,J_1(i)) for i outside {0,1},
+the LHS vanishes, forcing m_i=0. The diagonal (1,1) cancels in
+characteristic two and imposes no restriction on z_1.
+M(k)=0 implies z_0*k+z_2*k^2=0, so z_0=k*z_2.
+The square map is a bijection of K, so choose t with t^2=z_2.
+Invoke reduced_coefficients_translation and
+translation_parameter_injective once their repaired proofs are audited.
+This gives existence and uniqueness for the K-valued additive lift
+version of the joint-image theorem. The quotient-lift construction and
+dimension/wedge statements still need separate formal proofs.
+
+This is a mathematical implementation plan only, not a Lean certificate.
+The repair workflow 50203718734 was still running when this plan was
+prepared. Keep the last green checkpoint at 49 declarations until
+the complete repair audit succeeds.
