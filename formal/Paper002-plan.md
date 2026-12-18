@@ -136,3 +136,8 @@ Run 50222892619 at ba91bf1c906a9afcca54594393de00664c6d9344 passed 59 Paper 002 
 ## Milestone 2: repair run 50223457857
 
 Paper 001 passed all 149 audited declarations; Paper 002 failed at exactly three proof obligations: the two finite ZMod 2 coordinate cases need explicit algebraMap zero/one preservation (local instance simp did not discharge the goals), and two support simplifications need explicit normalization of the introduced Fin index hypotheses to the local names o,p,q. Repair these without changing any theorem statement, premises, or strict audit allowlist. Expected audit remains 65; last accepted count 59 until the new workflow passes. No additional candidates until this repair succeeds.
+
+
+## Milestone 2: final support-normalization repair
+
+Run 50224175836 passed both Paper 001 audits and the binary trace-coordinate proof; the remaining two support goals were reduced to a literal if True expression by simp only. Finish those two simplifications with the ordinary simplifier. No statements, premises, expected declarations, or allowed axioms change. Last accepted Paper 002 count remains 59 pending the complete 65-declaration audit.
