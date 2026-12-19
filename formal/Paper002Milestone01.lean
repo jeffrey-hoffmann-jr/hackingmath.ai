@@ -3305,6 +3305,193 @@ theorem cubic_mixed_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       intro x a y
       rw [hT,hi]
 
+-- Pull back the pure block to Paper 001's audited trace rigidity lemma.
+theorem cubic_pure_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (h12 : ∀ u v w, S u v w=S v u w)
+    (ha : ∀ u y, S u u y=0) :
+    ∀ a b c : K, S (a,0) (b,0) (c,0)=0 := by
+  let F (a b c : K) := S (a,0) (b,0) (c,0)
+  have h23 (a b c : K) : F a b c=F a c b := by
+    obtain ⟨_,_,_,hs,_,_⟩ := hp (a,0)
+    exact hs (b,0) (c,0)
+  have hadd (a b c d : K) : F (a+b) c d=F a c d+F b c d := by
+    simpa [F] using hl (a,0) (b,0) (c,0) (d,0)
+  apply CoefficientBridge.cubic_trace_rigidity n hn hcard k hk F
+    (fun a b c => h12 (a,0) (b,0) (c,0)) h23 (fun a b => ha (a,0) (b,0)) hadd
+  intro a
+  obtain ⟨hb,hL,hR,hs,halt,hv⟩ := hp (a,0)
+  obtain ⟨s,e,t,_,_,h⟩ := saturated_polar_classification_forward n hn hcard k hk
+    (S (a,0)) hb hL hR hs halt hv
+  refine ⟨s,e,?_⟩
+  intro b c
+  have he : cubeB b c=b^2*c+b*c^2 := by unfold cubeB; ring
+  have hz : traceF n (0:K)=0 := by simp [traceF]
+  simpa [F,he,hz] using h b c 0 0
+
+def thirdAtZero {V : Type*} [AddCommGroup V] (P : V → K) (u v w : V) : K :=
+  secondDifference (firstDifference P u) v w 0
+
+theorem reference_third (n : ℕ) (k a b x : K) (c d y : traceDual n k) :
+    thirdAtZero (referenceLift n k) (a,c) (b,d) (x,y)=
+      traceF n ((y:K)*cubeB b a)+traceF n ((d:K)*cubeB x a)+
+      traceF n ((c:K)*cubeB x b) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold thirdAtZero
+  rw [second_first_commute,zero_add]
+  change secondDifference (referenceLift n k) (b,d) (x,y) (a,c)+
+    secondDifference (referenceLift n k) (b,d) (x,y) (0,0)=_
+  rw [reference_second_expansion,reference_second_expansion]
+  rw [← traceF_add h2,← traceF_add h2,← traceF_add h2]
+  apply congrArg (traceF n)
+  have hz : ((0 : traceDual n k):K)=0 := rfl
+  simp only [hz,zero_add,zero_mul,cubeB]
+  have hd := cube_polar h2 b a x
+  have hy := cube_polar h2 x a b
+  linear_combination (d:K)*hd+(y:K)*hy
+
+theorem cubic_tensor_rigidity [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (h12 : ∀ u v w, S u v w=S v u w)
+    (ha : ∀ u y, S u u y=0) :
+    S=0 ∨ S=thirdAtZero (referenceLift n k) := by
+  have hxxx := cubic_pure_block n hn hcard k hk S hp hl h12 ha
+  obtain ⟨hyy,hm⟩ := cubic_mixed_block n hn hcard k hk S hp hl ha
+  have h23 (u v w) : S u v w=S u w v := by
+    obtain ⟨_,_,_,hs,_,_⟩ := hp u
+    exact hs v w
+  have hL (u v w z) : S u (v+w) z=S u v z+S u w z := by
+    obtain ⟨_,h,_,_,_,_⟩ := hp u
+    exact h v w z
+  have hR (u v w z) : S u v (w+z)=S u v w+S u v z := by
+    obtain ⟨_,_,h,_,_,_⟩ := hp u
+    exact h v w z
+  have hsplit (a b x : K) (c d y : traceDual n k) :
+      S (a,c) (b,d) (x,y)=S (a,0) (b,0) (0,y)+S (a,0) (x,0) (0,d)+
+        S (b,0) (x,0) (0,c) := by
+    have h0 (v : K) (t : traceDual n k) : (v,t)=(v,0)+(0,t) := by simp
+    conv_lhs => rw [h0 a c,h0 b d,h0 x y]
+    simp only [hl,hL,hR,hxxx,hyy]
+    rw [h23 (a,0) (0,d) (x,0),h12 (0,c) (b,0) (x,0),h23 (b,0) (0,c) (x,0),
+        h12 (0,c) (b,0) (0,y),hyy,h23 (0,c) (0,d) (x,0),h12 (0,c) (x,0) (0,d),hyy]
+    <;> simp only [zero_add,add_zero]
+  rcases hm with hz | href
+  · left
+    funext u v w
+    rcases u with ⟨a,c⟩
+    rcases v with ⟨b,d⟩
+    rcases w with ⟨x,y⟩
+    change S (a,c) (b,d) (x,y)=0
+    rw [hsplit,hz,hz,hz,zero_add,zero_add]
+  · right
+    funext u v w
+    rcases u with ⟨a,c⟩
+    rcases v with ⟨b,d⟩
+    rcases w with ⟨x,y⟩
+    rw [hsplit,href,href,href,reference_third]
+
+theorem thirdAtZero_swap {V : Type*} [AddCommGroup V] (P : V → K) (u v w : V) :
+    thirdAtZero P u v w=thirdAtZero P v u w := by
+  simp only [thirdAtZero,secondDifference,firstDifference,zero_add]
+  rw [show v+w+u=u+w+v by abel,show v+u=u+v by abel,
+      show w+u=u+w by abel,show w+v=v+w by abel]
+  ring
+
+theorem thirdAtZero_of_spanning [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hs : ∀ u v, S u v → saturatedPair n k u v)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (hc : ∀ a u v z, secondDifference (firstDifference P a) u v z=
+      secondDifference (firstDifference P a) u v 0) :
+    thirdAtZero P=0 ∨ thirdAtZero P=thirdAtZero (referenceLift n k) := by
+  have hp (a) : thirdAtZero P a ∈ saturatedPolars n k := by
+    have h := cubic_contraction_of_spanning n k S hs hspan P hb he a (hc a)
+    obtain ⟨_,hh⟩ := h
+    exact hh
+  refine cubic_tensor_rigidity n hn hcard k hk _ hp ?_ (thirdAtZero_swap P) ?_
+  · intro u v x y
+    obtain ⟨_,hL,_,_,_,_⟩ := hp x
+    rw [thirdAtZero_swap P (u+v) x,hL,thirdAtZero_swap P x u,thirdAtZero_swap P x v]
+  · intro u y
+    obtain ⟨_,_,_,hsy,_,_⟩ := hp u
+    obtain ⟨_,_,_,_,halt,_⟩ := hp y
+    rw [hsy u y,thirdAtZero_swap P u y]
+    exact halt u
+
+theorem thirdAtZero_eq_zero_iff {V : Type*} [AddCommGroup V] (P : V → K) :
+    thirdAtZero P=0 ↔ ∀ u v z, secondDifference P u v z=secondDifference P u v 0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  constructor
+  · intro h u v z
+    have he : thirdAtZero P z u v=0 := by rw [h] <;> rfl
+    unfold thirdAtZero at he
+    rw [second_first_commute,zero_add] at he
+    linear_combination he-secondDifference P u v 0*h2
+  · intro h
+    funext z u v
+    change thirdAtZero P z u v=0
+    unfold thirdAtZero
+    rw [second_first_commute,zero_add,h u v z]
+    linear_combination secondDifference P u v 0*h2
+
+theorem thirdAtZero_add {V : Type*} [AddCommGroup V] (P Q : V → K) (u v w : V) :
+    thirdAtZero (fun z => P z+Q z) u v w=thirdAtZero P u v w+thirdAtZero Q u v w := by
+  unfold thirdAtZero secondDifference firstDifference
+  ring
+
+-- The hypotheses explicitly require degree at most three. Removing
+-- this condition needs the higher-degree exclusion step.
+theorem cubic_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hs : ∀ u v, S u v → saturatedPair n k u v)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (a b : K × traceDual n k) (hz : signedCorrelation P a b=0)
+    (hc : ∀ t u v z, secondDifference (firstDifference P t) u v z=
+      secondDifference (firstDifference P t) u v 0) :
+    (fun z => referenceLift n k z+P z) ∈ saturatedOffsetGroup n k ∧
+      sameSignature P (referenceLift n k) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let f := fun z => referenceLift n k z+P z
+  have hf (z) : bit (f z) := bit_add _ _ (referenceLift_bit n hcard k z) (hb z)
+  rcases thirdAtZero_of_spanning n hn hcard k hk S hs hspan P hb he hc with h | h
+  · exact (constant_second_nonzero P a b ((thirdAtZero_eq_zero_iff P).mp h a b) hz).elim
+  have hq : thirdAtZero f=0 := by
+    funext u v w
+    change thirdAtZero (fun z => referenceLift n k z+P z) u v w=0
+    rw [thirdAtZero_add,h]
+    linear_combination thirdAtZero (referenceLift n k) u v w*h2
+  have hconst := (thirdAtZero_eq_zero_iff f).mp hq
+  have hm : f ∈ saturatedOffsetGroup n k := by
+    letI := observationModule n k
+    refine (saturatedOffset_mem_iff n k f hf).mpr ⟨hconst,?_⟩
+    apply quadratic_vanish_span S (saturatedPair n k) hspan f hf hconst
+    intro u v huv
+    have hd := (saturated_agreement_iff n hcard k P hb u v (hs u v huv)).mp (he u v huv) 0
+    unfold f
+    rw [secondDifference_add,hd]
+    linear_combination secondDifference (referenceLift n k) u v 0*h2
+  refine ⟨hm,?_⟩
+  have hP : (fun z => referenceLift n k z+f z)=P := by
+    funext z
+    unfold f
+    linear_combination referenceLift n k z*h2
+  have hh := saturatedOffset_compatible n hn hcard k hk f hm
+  rwa [hP] at hh
+
 end
 end HackingMath.Paper002
 
@@ -3469,3 +3656,12 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.mixed_has_zero
 #print axioms HackingMath.Paper002.mixed_parameter_dichotomy
 #print axioms HackingMath.Paper002.cubic_mixed_block
+#print axioms HackingMath.Paper002.cubic_pure_block
+#print axioms HackingMath.Paper002.thirdAtZero
+#print axioms HackingMath.Paper002.reference_third
+#print axioms HackingMath.Paper002.cubic_tensor_rigidity
+#print axioms HackingMath.Paper002.thirdAtZero_swap
+#print axioms HackingMath.Paper002.thirdAtZero_of_spanning
+#print axioms HackingMath.Paper002.thirdAtZero_eq_zero_iff
+#print axioms HackingMath.Paper002.thirdAtZero_add
+#print axioms HackingMath.Paper002.cubic_probe_sufficiency

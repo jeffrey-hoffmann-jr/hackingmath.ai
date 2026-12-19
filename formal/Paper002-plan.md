@@ -260,3 +260,12 @@ Avoid synthesizing the finite-module instance on the dual subspace
 while elaborating the cardinality formula. Derive finiteness directly
 from the nonzero cardinality in a standalone lemma, then specialize it.
 Both rank lemmas have a bounded local elaboration budget.
+
+## Milestone 3 — third differences and bounded-degree probe theorem
+
+Use Paper 001's cubic_trace_rigidity on the pure-x restriction. Combine
+it with the mixed result and the computed third difference of the actual
+reference lift. The endpoint cubic_probe_sufficiency requires constant
+second differences of all first differences, agreement on a spanning
+family of saturated probes, and one zero correlation. It does not prove
+higher-degree exclusion or the optimality of the number of probes.
