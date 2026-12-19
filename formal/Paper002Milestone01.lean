@@ -2831,7 +2831,7 @@ theorem binary_rank_of_annihilator_card {W : Type*} [AddCommGroup W]
     Module.finrank (ZMod 2) U=Module.finrank (ZMod 2) W-d := by
   have ha : Module.finrank (ZMod 2) U.dualAnnihilator=d :=
     binary_finrank_from_card U.dualAnnihilator d hc
-  have he := U.finrank_add_finrank_dualAnnihilator_eq
+  have he := Subspace.finrank_add_finrank_dualAnnihilator_eq U
   rw [ha] at he
   omega
 
@@ -3492,6 +3492,228 @@ theorem cubic_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   have hh := saturatedOffset_compatible n hn hcard k hk f hm
   rwa [hP] at hh
 
+-- The reference third difference has zero radical. This lets us
+-- exclude higher degrees by induction on the number of nonperiods.
+theorem reference_third_radical [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (u : K × traceDual n k)
+    (h : ∀ v w, thirdAtZero (referenceLift n k) u v w=0) : u=0 := by
+  rcases u with ⟨a,c⟩
+  have hz : traceF n (0:K)=0 := by simp [traceF]
+  have ha : a=0 := by
+    apply translation_parameter_injective n hn hcard k a 0
+    intro b
+    apply (traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mp
+    intro y
+    have he := h (b,0) (0,y)
+    rw [reference_third] at he
+    simpa [cubeB,hz] using he
+  have hc : (c:K)=0 := by
+    refine (scalar_polar_zero_parameters n hn hcard k (c:K) 0 hk ?_).1
+    intro x b
+    have he := h (b,0) (x,0)
+    rw [reference_third] at he
+    simpa [hz] using he
+  exact Prod.ext ha (Subtype.ext hc)
+
+def varyingDirections {V : Type*} [AddCommGroup V] [Fintype V]
+    (P : V → K) : Finset V := by
+  classical
+  exact Finset.univ.filter fun a => ∃ z, P (z+a)≠P z
+
+theorem varyingDirections_mem {V : Type*} [AddCommGroup V] [Fintype V]
+    (P : V → K) (a : V) : a ∈ varyingDirections P ↔ ∃ z, P (z+a)≠P z := by
+  classical
+  simp [varyingDirections]
+
+theorem firstDifference_twice {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (P : V → K) (a : V) : firstDifference (firstDifference P a) a=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have ha : a+a=0 := by simpa only [two_smul] using ZModModule.char_nsmul_eq_zero 2 a
+  funext z
+  change P (z+a+a)+P (z+a)+(P (z+a)+P z)=0
+  rw [add_assoc z a a,ha,add_zero]
+  linear_combination (P z+P (z+a))*h2
+
+theorem varyingDirections_lt {V : Type*} [AddCommGroup V] [Fintype V]
+    [Module (ZMod 2) V] (P : V → K) (a : V) (ha : a ∈ varyingDirections P) :
+    (varyingDirections (firstDifference P a)).card < (varyingDirections P).card := by
+  have haa : a+a=0 := by simpa only [two_smul] using ZModModule.char_nsmul_eq_zero 2 a
+  apply Finset.card_lt_card
+  constructor
+  · intro b hb
+    obtain ⟨z,hz⟩ := (varyingDirections_mem _ b).mp hb
+    apply (varyingDirections_mem P b).mpr
+    by_contra h
+    have hper (x : V) : P (x+b)=P x := by
+      by_contra hn
+      exact h ⟨x,hn⟩
+    apply hz
+    unfold firstDifference
+    rw [show z+b+a=z+a+b by abel,hper (z+a),hper z]
+  · intro he
+    obtain ⟨z,hz⟩ := (varyingDirections_mem _ a).mp (he ha)
+    apply hz
+    unfold firstDifference
+    rw [add_assoc z a a,haa,add_zero,add_comm]
+
+theorem secondDifference_first_zero {V : Type*} [AddCommGroup V] (P : V → K)
+    (a u v : V) (h : ∀ z, secondDifference P u v z=secondDifference P u v 0) :
+    ∀ z, secondDifference (firstDifference P a) u v z=0 := by
+  intro z
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rw [second_first_commute,h (z+a),h z]
+  linear_combination secondDifference P u v 0*h2
+
+theorem thirdAtZero_of_constant_probes [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v → ∀ z, secondDifference P u v z=secondDifference P u v 0)
+    (hc : ∀ a u v z, secondDifference (firstDifference P a) u v z=
+      secondDifference (firstDifference P a) u v 0) :
+    thirdAtZero P=0 ∨ thirdAtZero P=thirdAtZero (referenceLift n k) := by
+  have hp (a) : thirdAtZero P a ∈ saturatedPolars n k := by
+    letI := observationModule n k
+    have hf (z) : bit (firstDifference P a z) := bit_add _ _ (hb (z+a)) (hb z)
+    have h : firstDifference P a ∈ saturatedOffsetGroup n k := by
+      refine (saturatedOffset_mem_iff n k _ hf).mpr ⟨hc a,?_⟩
+      apply quadratic_vanish_span S (saturatedPair n k) hspan _ hf (hc a)
+      exact fun u v huv => secondDifference_first_zero P a u v (he u v huv) 0
+    obtain ⟨_,hh⟩ := h
+    exact hh
+  refine cubic_tensor_rigidity n hn hcard k hk _ hp ?_ (thirdAtZero_swap P) ?_
+  · intro u v x y
+    obtain ⟨_,hL,_,_,_,_⟩ := hp x
+    rw [thirdAtZero_swap P (u+v) x,hL,thirdAtZero_swap P x u,thirdAtZero_swap P x v]
+  · intro u y
+    obtain ⟨_,_,_,hsy,_,_⟩ := hp u
+    obtain ⟨_,_,_,_,halt,_⟩ := hp y
+    rw [hsy u y,thirdAtZero_swap P u y]
+    exact halt u
+
+-- Taking a difference preserves periods. Along a nonperiod, the
+-- difference has strictly fewer nonperiods and is itself periodic in
+-- that direction. A reference third derivative would contradict this.
+theorem spanning_degree_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v → ∀ z, secondDifference P u v z=secondDifference P u v 0) :
+    ∀ t u v z, secondDifference (firstDifference P t) u v z=
+      secondDifference (firstDifference P t) u v 0 := by
+  letI := observationModule n k
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  suffices aux : ∀ m : ℕ, ∀ Q : (K × traceDual n k) → K,
+      (∀ z, bit (Q z)) →
+      (∀ u v, S u v → ∀ z, secondDifference Q u v z=secondDifference Q u v 0) →
+      (varyingDirections Q).card=m →
+      ∀ t u v z, secondDifference (firstDifference Q t) u v z=
+        secondDifference (firstDifference Q t) u v 0 by
+    exact aux _ P hb he rfl
+  intro m
+  induction m using Nat.strong_induction_on with
+  | ind m ih =>
+    intro Q hQ hS hm t
+    apply (thirdAtZero_eq_zero_iff (firstDifference Q t)).mp
+    by_cases ht : t ∈ varyingDirections Q
+    · have hlt := varyingDirections_lt Q t ht
+      rw [hm] at hlt
+      have hbit (x) : bit (firstDifference Q t x) := bit_add _ _ (hQ (x+t)) (hQ x)
+      have hzero (u v) (h : S u v) :=
+        secondDifference_first_zero Q t u v (hS u v h)
+      have hconst (u v) (h : S u v) (z) :
+          secondDifference (firstDifference Q t) u v z=
+          secondDifference (firstDifference Q t) u v 0 :=
+        (hzero u v h z).trans (hzero u v h 0).symm
+      have hc := ih _ hlt (firstDifference Q t) hbit hconst rfl
+      rcases thirdAtZero_of_constant_probes n hn hcard k hk S hspan _ hbit hconst hc with hz | hr
+      · exact hz
+      · have ht0 : t=0 := by
+          apply reference_third_radical n hn hcard k hk
+          intro v w
+          rw [← hr]
+          unfold thirdAtZero
+          rw [firstDifference_twice]
+          simp [secondDifference]
+        obtain ⟨z,hz⟩ := (varyingDirections_mem Q t).mp ht
+        rw [ht0,add_zero] at hz
+        exact (hz rfl).elim
+    · have hz : firstDifference Q t=0 := by
+        funext z
+        have heq : Q (z+t)=Q z := by
+          by_contra hne
+          exact ht ((varyingDirections_mem Q t).mpr ⟨z,hne⟩)
+        change Q (z+t)+Q z=0
+        rw [heq]
+        linear_combination Q z*h2
+      rw [hz]
+      funext a u v
+      simp [thirdAtZero,secondDifference,firstDifference]
+
+-- There is no degree restriction on P here.
+theorem spanning_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hs : ∀ u v, S u v → saturatedPair n k u v)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (a b : K × traceDual n k) (hz : signedCorrelation P a b=0) :
+    (fun z => referenceLift n k z+P z) ∈ saturatedOffsetGroup n k ∧
+      sameSignature P (referenceLift n k) := by
+  apply cubic_probe_sufficiency n hn hcard k hk S hs hspan P hb he a b hz
+  apply spanning_degree_bound n hn hcard k hk S hspan P hb
+  intro u v h z
+  rcases hs u v h with hpos | hneg
+  · have hp := (signedCorrelation_pos_iff P u v).mp ((he u v h).trans hpos)
+    exact (hp z).trans (hp 0).symm
+  · have hp := (signedCorrelation_neg_iff P hb u v).mp ((he u v h).trans hneg)
+    exact (hp z).trans (hp 0).symm
+
+def signatureFiber [Fintype K] (n : ℕ) (k : K) : Set ((K × traceDual n k) → K) :=
+  {P | (∀ z, bit (P z)) ∧ sameSignature P (referenceLift n k)}
+
+def translateOffset [Fintype K] (n : ℕ) (k : K) (f : saturatedOffsetGroup n k)
+    (z : K × traceDual n k) : K := referenceLift n k z+f.val z
+
+theorem signatureFiber_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    signatureFiber n k=Set.range (translateOffset n k) := by
+  apply Set.ext
+  intro P
+  constructor
+  · rintro ⟨hb,he⟩
+    obtain ⟨a,ha⟩ := reference_zero_probe n hn hcard k hk
+    have hz : signedCorrelation P (a,0) (1,0)=0 := (he _ _).trans ha
+    have hf := (spanning_probe_sufficiency n hn hcard k hk (saturatedPair n k)
+      (fun _ _ h => h) le_rfl P hb (fun u v _ => he u v) (a,0) (1,0) hz).1
+    refine ⟨⟨_,hf⟩,?_⟩
+    funext z
+    change referenceLift n k z+(referenceLift n k z+P z)=P z
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    linear_combination referenceLift n k z*h2
+  · rintro ⟨f,rfl⟩
+    refine ⟨?_,saturatedOffset_compatible n hn hcard k hk f.val f.property⟩
+    have hb : ∀ z, bit (f.val z) := f.property.1
+    exact fun z => bit_add _ _ (referenceLift_bit n hcard k z) (hb z)
+
+theorem signatureFiber_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Nat.card (signatureFiber n k)=2^(4*n) := by
+  have hi : Function.Injective (translateOffset n k) := by
+    intro f g h
+    apply Subtype.ext
+    funext z
+    have hz := congrFun h z
+    unfold translateOffset at hz
+    exact add_left_cancel hz
+  rw [signatureFiber_eq_range n hn hcard k hk,← Nat.card_congr (Equiv.ofInjective _ hi)]
+  exact saturatedOffset_card n hn hcard k hk
+
 end
 end HackingMath.Paper002
 
@@ -3665,3 +3887,16 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.thirdAtZero_eq_zero_iff
 #print axioms HackingMath.Paper002.thirdAtZero_add
 #print axioms HackingMath.Paper002.cubic_probe_sufficiency
+#print axioms HackingMath.Paper002.reference_third_radical
+#print axioms HackingMath.Paper002.varyingDirections
+#print axioms HackingMath.Paper002.varyingDirections_mem
+#print axioms HackingMath.Paper002.firstDifference_twice
+#print axioms HackingMath.Paper002.varyingDirections_lt
+#print axioms HackingMath.Paper002.secondDifference_first_zero
+#print axioms HackingMath.Paper002.thirdAtZero_of_constant_probes
+#print axioms HackingMath.Paper002.spanning_degree_bound
+#print axioms HackingMath.Paper002.spanning_probe_sufficiency
+#print axioms HackingMath.Paper002.signatureFiber
+#print axioms HackingMath.Paper002.translateOffset
+#print axioms HackingMath.Paper002.signatureFiber_eq_range
+#print axioms HackingMath.Paper002.signatureFiber_card

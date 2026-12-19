@@ -269,3 +269,18 @@ reference lift. The endpoint cubic_probe_sufficiency requires constant
 second differences of all first differences, agreement on a spanning
 family of saturated probes, and one zero correlation. It does not prove
 higher-degree exclusion or the optimality of the number of probes.
+
+## Milestone 3 — degree bound and full signature fiber
+
+Run 50497916880 exposed a namespace error after the cardinality repair.
+Call Subspace.finrank_add_finrank_dualAnnihilator_eq explicitly.
+
+For higher-degree exclusion this formalization uses induction on the
+number of directions that are not periods, instead of coordinate
+monomials. Differencing in such a direction strictly decreases that
+number. A first difference cannot have the reference third difference,
+since the direction is a period of its own first difference and the
+reference third difference has zero radical. Apply the resulting degree
+bound to arbitrary binary candidates. The targeted endpoints are
+spanning_probe_sufficiency, signatureFiber_eq_range and signatureFiber_card.
+These statements do not certify the quotient count or the lower bounds.
