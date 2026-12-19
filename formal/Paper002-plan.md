@@ -253,3 +253,10 @@ to the parameter or its sum with the identity. This checks the mixed
 conclusion of Section 4 independently of its exponent-support proof.
 The pure-x block, cubic rigidity as a whole and higher-degree exclusion
 are still separate obligations. No changes to the manuscript.
+
+## Cardinality conversion after 50497404217
+
+Avoid synthesizing the finite-module instance on the dual subspace
+while elaborating the cardinality formula. Derive finiteness directly
+from the nonzero cardinality in a standalone lemma, then specialize it.
+Both rank lemmas have a bounded local elaboration budget.

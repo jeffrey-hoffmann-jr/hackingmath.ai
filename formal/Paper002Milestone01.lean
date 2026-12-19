@@ -2813,17 +2813,24 @@ theorem saturatedWedge_annihilator_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
 
 -- Keep the generic dimension argument independent of the concrete
 -- exterior algebra and the choice of a trace-dual representation.
+theorem binary_finrank_from_card (X : Type*) [AddCommGroup X] [Module (ZMod 2) X]
+    (d : ℕ) (hc : Nat.card X=2^d) : Module.finrank (ZMod 2) X=d := by
+  have hpos : Nat.card X ≠ 0 := by rw [hc]; exact pow_ne_zero _ (by decide)
+  letI : Finite X := Nat.finite_of_card_ne_zero hpos
+  letI : Fintype X := Fintype.ofFinite X
+  have ht : Fintype.card X=Fintype.card (ZMod 2)^Module.finrank (ZMod 2) X :=
+    Module.card_eq_pow_finrank
+  rw [Nat.card_eq_fintype_card,ht,ZMod.card] at hc
+  exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective hc
+
+set_option maxHeartbeats 1200000 in
 theorem binary_rank_of_annihilator_card {W : Type*} [AddCommGroup W]
     [Module (ZMod 2) W] [Module.Finite (ZMod 2) W]
     (U : Submodule (ZMod 2) W) (d : ℕ)
     (hc : Nat.card U.dualAnnihilator=2^d) :
     Module.finrank (ZMod 2) U=Module.finrank (ZMod 2) W-d := by
-  have ht : Nat.card U.dualAnnihilator =
-      Nat.card (ZMod 2) ^ Module.finrank (ZMod 2) U.dualAnnihilator :=
-    Module.natCard_eq_pow_finrank
-  rw [hc,Nat.card_eq_fintype_card,ZMod.card] at ht
   have ha : Module.finrank (ZMod 2) U.dualAnnihilator=d :=
-    (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective ht.symm
+    binary_finrank_from_card U.dualAnnihilator d hc
   have he := U.finrank_add_finrank_dualAnnihilator_eq
   rw [ha] at he
   omega
@@ -3437,6 +3444,7 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.readWedge_properties
 #print axioms HackingMath.Paper002.readWedge_exists
 #print axioms HackingMath.Paper002.saturatedWedge_annihilator_card
+#print axioms HackingMath.Paper002.binary_finrank_from_card
 #print axioms HackingMath.Paper002.binary_rank_of_annihilator_card
 #print axioms HackingMath.Paper002.saturatedWedge_rank
 #print axioms HackingMath.Paper002.saturated_agreement_iff
