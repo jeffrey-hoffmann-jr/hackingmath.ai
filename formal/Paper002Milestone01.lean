@@ -3872,6 +3872,103 @@ theorem signatureFiber_quotient_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   rw [← Nat.card_congr (Equiv.ofBijective F ⟨hi,hs⟩),Nat.card_eq_fintype_card,
     Fintype.card_bool]
 
+-- Milestone 4. A binary alternating form admits a quadratic primitive.
+-- Accumulate its upper triangle one basis direction at a time.
+theorem binary_polar_primitive {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    [Module.Finite (ZMod 2) V] (A : V → V → K)
+    (hb : ∀ u v, bit (A u v))
+    (hl : ∀ u v w, A (u+v) w=A u w+A v w)
+    (hr : ∀ u v w, A u (v+w)=A u v+A u w)
+    (hs : ∀ u v, A u v=A v u) (ha : ∀ u, A u u=0) :
+    ∃ Q : V → K, (∀ z, bit (Q z)) ∧
+      ∀ u v z, secondDifference Q u v z=A u v := by
+  classical
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hz (v : V) : A 0 v=0 := by
+    have h := hl 0 0 v
+    rw [add_zero] at h
+    exact add_left_cancel (h.symm.trans (add_zero _).symm)
+  let b := Module.finBasis (ZMod 2) V
+  let I := Fin (Module.finrank (ZMod 2) V)
+  let d (i : I) (x : V) := b.repr x i • b i
+  let p (s : Finset I) (x : V) := ∑ i ∈ s, d i x
+  have hd (i : I) (x y : V) : d i (x+y)=d i x+d i y := by
+    simp only [d,map_add,Finsupp.add_apply,add_smul]
+  have hp (s : Finset I) (x y : V) : p s (x+y)=p s x+p s y := by
+    simp only [p,hd,Finset.sum_add_distrib]
+  have hdiag (i : I) (x y : V) : A (d i x) (d i y)=0 := by
+    have h : ∀ a : ZMod 2, a=0 ∨ a=1 := by decide
+    unfold d
+    rcases h (b.repr x i) with h1 | h1
+    · rw [h1,zero_smul,hz]
+    · rw [h1,one_smul]
+      rcases h (b.repr y i) with h2' | h2'
+      · rw [h2',zero_smul,hs,hz]
+      · rw [h2',one_smul,ha]
+  have aux (s : Finset I) : ∃ Q : V → K, (∀ z, bit (Q z)) ∧
+      ∀ x y, Q (x+y)=Q x+Q y+A (p s x) (p s y) := by
+    induction s using Finset.induction_on with
+    | empty =>
+      refine ⟨fun _ => 0,fun _ => Or.inl rfl,?_⟩
+      intro x y
+      simp [p,hz]
+    | @insert i s hi ih =>
+      obtain ⟨Q,hQ,he⟩ := ih
+      refine ⟨fun x => Q x+A (p s x) (d i x),fun x => bit_add _ _ (hQ x) (hb _ _),?_⟩
+      intro x y
+      have hu (z : V) : p (insert i s) z=d i z+p s z := by simp [p,hi]
+      rw [he,hp,hd,hu,hu]
+      simp only [hl,hr,hdiag]
+      rw [hs (d i x) (p s y)] <;> ring
+  obtain ⟨Q,hQ,he⟩ := aux Finset.univ
+  have htop (z : V) : p Finset.univ z=z := b.sum_repr z
+  have h (x y : V) : Q (x+y)=Q x+Q y+A x y := by
+    rw [he,htop,htop]
+  refine ⟨Q,hQ,?_⟩
+  intro u v z
+  unfold secondDifference
+  rw [h (z+u) v,h z u,h z v,hl]
+  linear_combination (2*Q z+Q u+Q v+A z u+A z v)*h2
+
+-- A proper image in the answer space costs at least one extra coordinate.
+theorem binary_probe_dimension {W I : Type*} [AddCommGroup W] [Module (ZMod 2) W]
+    [Module.Finite (ZMod 2) W] [Fintype I]
+    (U : Submodule (ZMod 2) W)
+    (g : Module.Dual (ZMod 2) W →ₗ[ZMod 2] (I → ZMod 2))
+    (hk : LinearMap.ker g ≤ U.dualAnnihilator)
+    (hp : ¬ Function.Surjective g) :
+    Module.finrank (ZMod 2) U+1 ≤ Fintype.card I := by
+  have h1 := Subspace.finrank_add_finrank_dualAnnihilator_eq U
+  have h2 := g.finrank_range_add_finrank_ker
+  rw [Subspace.dual_finrank_eq] at h2
+  have h3 := Submodule.finrank_mono hk
+  have h4 := (LinearMap.range g).finrank_le
+  have h5 : Module.finrank (ZMod 2) (LinearMap.range g) ≠
+      Module.finrank (ZMod 2) (I → ZMod 2) := by
+    intro he
+    exact hp (LinearMap.range_eq_top.mp (Submodule.eq_top_of_finrank_eq he))
+  rw [Module.finrank_pi] at h4 h5
+  omega
+
+def probeCertifies [Fintype K] (n : ℕ) (k : K) {I : Type*}
+    (p : I → (K × traceDual n k) × (K × traceDual n k)) : Prop :=
+  ∀ P : (K × traceDual n k) → K, (∀ z, bit (P z)) →
+    (∀ i, signedCorrelation P (p i).1 (p i).2=
+      signedCorrelation (referenceLift n k) (p i).1 (p i).2) →
+    sameSignature P (referenceLift n k)
+
+theorem reference_zero_of_not_saturated [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (u v : K × traceDual n k) (h : ¬ saturatedPair n k u v) :
+    signedCorrelation (referenceLift n k) u v=0 := by
+  classical
+  rcases u with ⟨a,c⟩
+  rcases v with ⟨b,d⟩
+  rw [saturatedPair_iff n (by omega) hcard k hk] at h
+  rw [reference_correlation_formula n (by omega) hcard k hk]
+  unfold referenceExpected
+  rw [if_neg h]
+
 end
 end HackingMath.Paper002
 
@@ -4068,3 +4165,7 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.fiber_two_representatives
 #print axioms HackingMath.Paper002.fiberSetoid
 #print axioms HackingMath.Paper002.signatureFiber_quotient_card
+#print axioms HackingMath.Paper002.binary_polar_primitive
+#print axioms HackingMath.Paper002.binary_probe_dimension
+#print axioms HackingMath.Paper002.probeCertifies
+#print axioms HackingMath.Paper002.reference_zero_of_not_saturated

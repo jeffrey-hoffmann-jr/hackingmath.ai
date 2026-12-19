@@ -296,3 +296,12 @@ directly using a bijection with Bool. Arbitrary linear changes of
 coordinates are not part of this statement.
 
 Run 50498690985 at 909a2599f9d36dd0fe7dc1ed7a56a9736e04120a passed 169 Paper 002 declarations plus 149 dependencies. Milestone 2 is complete. The unrestricted fiber equality and cardinality, degree bound and sufficiency for a spanning family plus a reference zero are also certified. The quotient proof is the next addition.
+
+## Milestone 4 — quadratic witnesses and the answer space
+
+Run 50499061933 at 22cd56f verified 179 Paper 002 declarations and 149
+Paper 001 reports. This completes the full fiber and two-class quotient
+in Milestone 3. For the lower bound in Section 5, construct quadratic
+primitives of binary alternating forms and isolate the linear dimension
+argument. Probe families are indexed so that repeated observations are
+counted, including on a deterministic reference transcript.
