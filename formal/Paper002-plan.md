@@ -305,3 +305,13 @@ in Milestone 3. For the lower bound in Section 5, construct quadratic
 primitives of binary alternating forms and isolate the linear dimension
 argument. Probe families are indexed so that repeated observations are
 counted, including on a deterministic reference transcript.
+
+## Milestone 4 — fixed probes
+
+Run 50503383141 stopped in the insertion step of binary_polar_primitive.
+Reduce the function application before rewriting with the induction hypothesis.
+The kernel of the masked wedge evaluation map controls the entire saturated
+span. Its image must be proper, since otherwise a quadratic could match
+the measured signs. For the converse, choose a basis from the actual
+saturated generators and add a zero probe. The minimum is stated for
+indexed families of independent binary direction pairs.

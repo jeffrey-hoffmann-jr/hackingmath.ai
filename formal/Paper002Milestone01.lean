@@ -3917,6 +3917,7 @@ theorem binary_polar_primitive {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
       refine ⟨fun x => Q x+A (p s x) (d i x),fun x => bit_add _ _ (hQ x) (hb _ _),?_⟩
       intro x y
       have hu (z : V) : p (insert i s) z=d i z+p s z := by simp [p,hi]
+      dsimp only
       rw [he,hp,hd,hu,hu]
       simp only [hl,hr,hdiag]
       rw [hs (d i x) (p s y)] <;> ring
@@ -3968,6 +3969,277 @@ theorem reference_zero_of_not_saturated [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   rw [reference_correlation_formula n (by omega) hcard k hk]
   unfold referenceExpected
   rw [if_neg h]
+
+-- A nonsaturated row contributes no constraint on a quadratic offset.
+section ProbeRows
+
+variable {V I : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+
+def probeWedgeMap (S : V → V → Prop) (p : I → V × V) :
+    Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V) →ₗ[ZMod 2]
+      (I → ZMod 2) := by
+  classical
+  let w (i : I) := if S (p i).1 (p i).2 then wedgePair (p i).1 (p i).2 else 0
+  exact { toFun := fun f i => f (w i)
+          map_add' := by intro f g; rfl
+          map_smul' := by intro c f; rfl }
+
+theorem probeWedgeMap_pos (S : V → V → Prop) (p : I → V × V)
+    (f : Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V))
+    (i : I) (h : S (p i).1 (p i).2) :
+    probeWedgeMap S p f i=f (wedgePair (p i).1 (p i).2) := by
+  simp [probeWedgeMap,h]
+
+theorem probeWedgeMap_neg (S : V → V → Prop) (p : I → V × V)
+    (f : Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V))
+    (i : I) (h : ¬ S (p i).1 (p i).2) :
+    probeWedgeMap S p f i=0 := by
+  simp [probeWedgeMap,h]
+
+theorem wedge_primitive [Module.Finite (ZMod 2) V] (ι : ZMod 2 →+* K)
+    (f : Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V)) :
+    ∃ Q : V → K, (∀ z, bit (Q z)) ∧
+      ∀ u v z, secondDifference Q u v z=ι (f (wedgePair u v)) := by
+  obtain ⟨hb,hl,hr,hs,ha⟩ := readWedge_properties ι f
+  exact binary_polar_primitive (readWedge ι f) hb hl hr hs ha
+
+end ProbeRows
+
+set_option maxHeartbeats 1600000 in
+theorem certifying_probe_kernel [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) {I : Type*}
+    (p : I → (K × traceDual n k) × (K × traceDual n k))
+    (hc : probeCertifies n k p) :
+    letI := observationModule n k
+    LinearMap.ker (probeWedgeMap (saturatedPair n k) p) ≤
+      (wedgeSpan (saturatedPair n k)).dualAnnihilator := by
+  classical
+  letI := observationModule n k
+  intro f hf
+  let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
+  obtain ⟨Q,hQ,hpol⟩ := wedge_primitive ι f
+  have hb := referenceLift_bit n hcard k
+  let P := fun z => referenceLift n k z+Q z
+  have hP (z) : bit (P z) := bit_add _ _ (hb z) (hQ z)
+  have he : sameSignature P (referenceLift n k) := by
+    apply hc P hP
+    intro i
+    unfold P
+    rw [signedCorrelation_const_shift _ Q hb _ _ _
+      ((readWedge_properties ι f).1 (p i).1 (p i).2) (hpol _ _)]
+    by_cases h : saturatedPair n k (p i).1 (p i).2
+    · have hg := congrFun (LinearMap.mem_ker.mp hf) i
+      rw [probeWedgeMap_pos _ p f i h] at hg
+      change f (wedgePair (p i).1 (p i).2)=0 at hg
+      simp [readWedge,hg,bitSign]
+    · rw [reference_zero_of_not_saturated n hn hcard k hk _ _ h,mul_zero]
+  apply (wedgeSpan_annihilator_iff _ f).mpr
+  intro u v hs
+  have h := (saturated_agreement_iff n hcard k P hP u v hs).mp (he u v) 0
+  unfold P at h
+  rw [secondDifference_add,hpol] at h
+  apply ι.injective
+  rw [map_zero]
+  exact add_left_cancel (h.trans (add_zero _).symm)
+
+-- Surjectivity would give a quadratic candidate with the entire measured
+-- sign pattern, although every quadratic fails a reference-zero test.
+set_option maxHeartbeats 1600000 in
+theorem certifying_probe_not_surjective [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) {I : Type*}
+    (p : I → (K × traceDual n k) × (K × traceDual n k))
+    (hc : probeCertifies n k p) :
+    letI := observationModule n k
+    ¬ Function.Surjective (probeWedgeMap (saturatedPair n k) p) := by
+  classical
+  letI := observationModule n k
+  intro hsur
+  let target (i : I) : ZMod 2 :=
+    if signedCorrelation (referenceLift n k) (p i).1 (p i).2 =
+      (Fintype.card (K × traceDual n k) : ℤ) then 0 else 1
+  obtain ⟨f,hf⟩ := hsur target
+  let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
+  obtain ⟨Q,hQ,hpol⟩ := wedge_primitive ι f
+  apply quadratic_candidate_excluded n hn hcard k hk Q
+    (fun u v z => (hpol u v z).trans (hpol u v 0).symm)
+  apply hc Q hQ
+  intro i
+  have hg := congrFun hf i
+  by_cases hs : saturatedPair n k (p i).1 (p i).2
+  · rw [probeWedgeMap_pos _ p f i hs] at hg
+    by_cases hp : signedCorrelation (referenceLift n k) (p i).1 (p i).2 =
+        (Fintype.card (K × traceDual n k) : ℤ)
+    · rw [hp]
+      apply (signedCorrelation_pos_iff Q _ _).mpr
+      intro z
+      rw [hpol,hg]
+      simp [target,hp]
+    · have hm := Or.resolve_left hs hp
+      rw [hm]
+      apply (signedCorrelation_neg_iff Q hQ _ _).mpr
+      intro z
+      rw [hpol,hg]
+      simp [target,hp]
+  · have hp : signedCorrelation (referenceLift n k) (p i).1 (p i).2 ≠
+        (Fintype.card (K × traceDual n k) : ℤ) := fun h => hs (Or.inl h)
+    rw [probeWedgeMap_neg _ p f i hs] at hg
+    simp [target,hp] at hg
+
+set_option maxHeartbeats 1600000 in
+theorem fixed_probe_lower_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) {I : Type*} [Fintype I]
+    (p : I → (K × traceDual n k) × (K × traceDual n k))
+    (hc : probeCertifies n k p) :
+    Nat.choose (2*n-1) 2 - 2*n + 1 ≤ Fintype.card I := by
+  letI := observationModule n k
+  have hr : Module.finrank (ZMod 2) (wedgeSpan (saturatedPair n k)) =
+      Nat.choose (2*n-1) 2 - 2*n := saturatedWedge_rank n hn hcard k hk
+  rw [← hr]
+  exact binary_probe_dimension _ (probeWedgeMap (saturatedPair n k) p)
+    (certifying_probe_kernel n hn hcard k hk p hc)
+    (certifying_probe_not_surjective n hn hcard k hk p hc)
+
+-- Over the binary field this condition says the two directions are independent.
+def independentProbe {V : Type*} [Zero V] (u v : V) : Prop :=
+  u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v
+
+theorem independent_of_wedge_ne_zero {V : Type*} [AddCommGroup V]
+    [Module (ZMod 2) V] (u v : V) (h : wedgePair u v ≠ 0) :
+    independentProbe u v := by
+  refine ⟨fun hu => h ?_,fun hv => h ?_,fun he => h ?_⟩
+  · exact (exteriorPower.ιMulti (ZMod 2) 2).map_coord_zero (m := ![u,v]) 0 hu
+  · exact (exteriorPower.ιMulti (ZMod 2) 2).map_coord_zero (m := ![u,v]) 1 hv
+  · exact (exteriorPower.ιMulti (ZMod 2) 2).map_eq_zero_of_eq ![u,v]
+      (i:=0) (j:=1) he (by decide)
+
+set_option maxHeartbeats 1600000 in
+theorem wedge_basis_probes {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    [Fintype V] (S : V → V → Prop) (r : ℕ)
+    (hr : Module.finrank (ZMod 2) (wedgeSpan S)=r) :
+    ∃ p : Fin r → V × V,
+      (∀ i, S (p i).1 (p i).2) ∧
+      (∀ i, independentProbe (p i).1 (p i).2) ∧
+      wedgeSpan S ≤ wedgeSpan (fun u v => ∃ i, p i=(u,v)) := by
+  classical
+  let W := ExteriorAlgebra.exteriorPower (ZMod 2) 2 V
+  let A : Set W := {z | ∃ u v, S u v ∧ wedgePair u v=z}
+  have hA : A.Finite := by
+    apply (Set.finite_range (fun q : V × V => wedgePair q.1 q.2)).subset
+    rintro _ ⟨u,v,_,rfl⟩
+    exact ⟨(u,v),rfl⟩
+  have h0 := linearIndepOn_empty (ZMod 2) (id : W → W)
+  let B := h0.extend (Set.empty_subset A)
+  have hBA : B ⊆ A := h0.extend_subset _
+  have hB : LinearIndepOn (ZMod 2) id B := h0.linearIndepOn_extend _
+  have hspan : Submodule.span (ZMod 2) B=wedgeSpan S := h0.span_extend_eq_span _
+  letI := (hA.subset hBA).fintype
+  have hcard : Fintype.card B=r := by
+    rw [← hr,← hspan,finrank_span_set_eq_card hB,Set.toFinset_card]
+  let e := (Fintype.equivFinOfCardEq hcard).symm
+  have hex (i : Fin r) : ∃ u v, S u v ∧ wedgePair u v=(e i).val :=
+    hBA (e i).property
+  choose u v hs he using hex
+  refine ⟨fun i => (u i,v i),hs,?_,?_⟩
+  · intro i
+    apply independent_of_wedge_ne_zero
+    rw [he]
+    exact hB.ne_zero (e i).property
+  · rw [← hspan]
+    apply Submodule.span_le.mpr
+    intro z hz
+    obtain ⟨i,hi⟩ := e.surjective ⟨z,hz⟩
+    exact Submodule.subset_span ⟨u i,v i,⟨i,rfl⟩,(he i).trans (congrArg Subtype.val hi)⟩
+
+theorem independent_zero_probe [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    ∃ a b : K × traceDual n k, independentProbe a b ∧
+      signedCorrelation (referenceLift n k) a b=0 := by
+  obtain ⟨a,ha⟩ := reference_zero_probe n hn hcard k hk
+  have hne : cubeB a 1 ≠ 0 := by
+    intro he
+    have hs := saturated_of_mixed_zero n hcard k a 1 0 0
+      (Or.inl he) (by intro x; simp [mixedLinear,traceF])
+    have hp : (0:ℤ) < Fintype.card (K × traceDual n k) := by
+      exact_mod_cast Fintype.card_pos
+    unfold saturatedPair at hs
+    rw [ha] at hs
+    omega
+  refine ⟨(a,0),(1,0),⟨?_,?_,?_⟩,ha⟩
+  · intro h
+    have he : a=0 := congrArg Prod.fst h
+    exact hne (by simp [cubeB,he])
+  · intro h
+    exact one_ne_zero (show (1:K)=0 from congrArg Prod.fst h)
+  · intro h
+    have he : a=1 := congrArg Prod.fst h
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    apply hne
+    rw [he]
+    unfold cubeB
+    linear_combination h2
+
+set_option maxHeartbeats 1600000 in
+theorem optimal_probe_family [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    ∃ p : Option (Fin (Nat.choose (2*n-1) 2 - 2*n)) →
+        (K × traceDual n k) × (K × traceDual n k),
+      (∀ i, independentProbe (p i).1 (p i).2) ∧
+      (∀ i, saturatedPair n k (p (some i)).1 (p (some i)).2) ∧
+      signedCorrelation (referenceLift n k) (p none).1 (p none).2=0 ∧
+      probeCertifies n k p := by
+  letI := observationModule n k
+  obtain ⟨q,hs,hi,hspan⟩ := wedge_basis_probes (saturatedPair n k)
+    (Nat.choose (2*n-1) 2 - 2*n) (saturatedWedge_rank n hn hcard k hk)
+  obtain ⟨a,b,hab,hz⟩ := independent_zero_probe n hn hcard k hk
+  refine ⟨fun i => Option.elim i (a,b) q,?_,hs,hz,?_⟩
+  · rintro (_|i)
+    · exact hab
+    · exact hi i
+  · intro P hb he
+    have hs' : ∀ u v, (∃ i, q i=(u,v)) → saturatedPair n k u v := by
+      rintro u v ⟨i,h⟩
+      simpa only [h] using hs i
+    have he' : ∀ u v, (∃ i, q i=(u,v)) →
+        signedCorrelation P u v=signedCorrelation (referenceLift n k) u v := by
+      rintro u v ⟨i,h⟩
+      have hi' : signedCorrelation P (q i).1 (q i).2=
+          signedCorrelation (referenceLift n k) (q i).1 (q i).2 := he (some i)
+      simpa only [h] using hi'
+    exact (spanning_probe_sufficiency n hn hcard k hk _ hs' hspan P hb he' a b
+      ((he none).trans hz)).2
+
+theorem aggregate_probe_count (n : ℕ) (hn : 7 ≤ n) :
+    Nat.choose (2*n-1) 2 - 2*n + 1=2*n^2-5*n+2 := by
+  rw [Nat.choose_two_right]
+  have h : (2*n-1)*(2*n-1-1)+6*n=4*n^2+2 := by
+    zify [show 1 ≤ 2*n by omega,show 1 ≤ 2*n-1 by omega]
+    ring
+  have hl : 5*n ≤ 2*n^2 := by nlinarith
+  omega
+
+-- State the minimum using exactly m labelled probes. Reindex the basis
+-- and extra zero observation by a single finite interval.
+set_option maxHeartbeats 1200000 in
+theorem exact_fixed_probe_minimum [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    IsLeast {m : ℕ | ∃ p : Fin m → (K × traceDual n k) × (K × traceDual n k),
+      (∀ i, independentProbe (p i).1 (p i).2) ∧ probeCertifies n k p}
+      (2*n^2-5*n+2) := by
+  classical
+  constructor
+  · obtain ⟨q,hi,_,_,hc⟩ := optimal_probe_family n hn hcard k hk
+    have hsize : Fintype.card (Option (Fin (Nat.choose (2*n-1) 2 - 2*n))) =
+        2*n^2-5*n+2 := by
+      rw [Fintype.card_option,Fintype.card_fin,aggregate_probe_count n hn]
+    let e := Fintype.equivFinOfCardEq hsize
+    refine ⟨fun i => q (e.symm i),fun i => hi (e.symm i),?_⟩
+    intro P hb he
+    apply hc P hb
+    intro i
+    simpa only [Equiv.symm_apply_apply] using he (e i)
+  · rintro m ⟨p,_,hc⟩
+    have h := fixed_probe_lower_bound n hn hcard k hk p hc
+    rwa [Fintype.card_fin,aggregate_probe_count n hn] at h
 
 end
 end HackingMath.Paper002
@@ -4169,3 +4441,17 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.binary_probe_dimension
 #print axioms HackingMath.Paper002.probeCertifies
 #print axioms HackingMath.Paper002.reference_zero_of_not_saturated
+#print axioms HackingMath.Paper002.probeWedgeMap
+#print axioms HackingMath.Paper002.probeWedgeMap_pos
+#print axioms HackingMath.Paper002.probeWedgeMap_neg
+#print axioms HackingMath.Paper002.wedge_primitive
+#print axioms HackingMath.Paper002.certifying_probe_kernel
+#print axioms HackingMath.Paper002.certifying_probe_not_surjective
+#print axioms HackingMath.Paper002.fixed_probe_lower_bound
+#print axioms HackingMath.Paper002.independentProbe
+#print axioms HackingMath.Paper002.independent_of_wedge_ne_zero
+#print axioms HackingMath.Paper002.wedge_basis_probes
+#print axioms HackingMath.Paper002.independent_zero_probe
+#print axioms HackingMath.Paper002.optimal_probe_family
+#print axioms HackingMath.Paper002.aggregate_probe_count
+#print axioms HackingMath.Paper002.exact_fixed_probe_minimum
