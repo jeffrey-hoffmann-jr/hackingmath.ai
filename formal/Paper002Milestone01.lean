@@ -2773,6 +2773,70 @@ theorem readWedge_exists (ι : ZMod 2 →+* K) (A : V → V → K)
 
 end Wedges
 
+-- Pull the dual annihilator back along (u,v) ↦ u ∧ v. The bit in K
+-- is the image of its binary coefficient under the prime-field embedding.
+theorem saturatedWedge_annihilator_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    [Module (ZMod 2) (K × traceDual n k)] :
+    Nat.card (wedgeSpan (saturatedPair n k)).dualAnnihilator=2^(2*n) := by
+  let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
+  let U := wedgeSpan (saturatedPair n k)
+  have hmem (f : U.dualAnnihilator) : readWedge ι f.val ∈ saturatedPolars n k := by
+    obtain ⟨hb,hl,hr,hs,ha⟩ := readWedge_properties ι f.val
+    refine ⟨hb,hl,hr,hs,ha,?_⟩
+    intro u v h
+    have hz := (wedgeSpan_annihilator_iff (saturatedPair n k) f.val).mp f.property u v h
+    unfold readWedge
+    rw [hz,map_zero]
+  let F : U.dualAnnihilator → saturatedPolars n k :=
+    fun f => ⟨readWedge ι f.val,hmem f⟩
+  have hi : Function.Injective F := by
+    intro f g h
+    apply Subtype.ext
+    apply readWedge_injective ι
+    exact congrArg Subtype.val h
+  have hs : Function.Surjective F := by
+    rintro ⟨A,hA⟩
+    rcases hA with ⟨hb,hl,hr,_,ha,hv⟩
+    obtain ⟨f,hf⟩ := readWedge_exists ι A hb hl hr ha
+    have hm : f ∈ U.dualAnnihilator := by
+      apply (wedgeSpan_annihilator_iff (saturatedPair n k) f).mpr
+      intro u v h
+      apply ι.injective
+      rw [map_zero]
+      change readWedge ι f u v=0
+      rw [hf]
+      exact hv u v h
+    exact ⟨⟨f,hm⟩,Subtype.ext hf⟩
+  exact (Nat.card_congr (Equiv.ofBijective F ⟨hi,hs⟩)).trans
+    (saturatedPolars_card n hn hcard k hk)
+
+theorem saturatedWedge_rank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    letI := observationModule n k
+    Module.finrank (ZMod 2) (wedgeSpan (saturatedPair n k)) =
+      Nat.choose (2*n-1) 2 - 2*n := by
+  letI := observationModule n k
+  let U := wedgeSpan (saturatedPair n k)
+  have hd : Module.finrank (ZMod 2) (K × traceDual n k)=2*n-1 := by
+    have ht : Fintype.card (K × traceDual n k) =
+        Fintype.card (ZMod 2) ^ Module.finrank (ZMod 2) (K × traceDual n k) :=
+      Module.card_eq_pow_finrank
+    rw [observationDomain_card n (by omega) hcard k hk,ZMod.card] at ht
+    exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective ht.symm
+  have ha : Module.finrank (ZMod 2) U.dualAnnihilator=2*n := by
+    have hc : Nat.card U.dualAnnihilator=2^(2*n) :=
+      saturatedWedge_annihilator_card n hn hcard k hk
+    have ht : Nat.card U.dualAnnihilator =
+        Nat.card (ZMod 2) ^ Module.finrank (ZMod 2) U.dualAnnihilator :=
+      Module.natCard_eq_pow_finrank
+    rw [hc,Nat.card_eq_fintype_card,ZMod.card] at ht
+    exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective ht.symm
+  have he := U.finrank_add_finrank_dualAnnihilator_eq
+  rw [ha,exteriorPower.finrank_eq,hd] at he
+  change Module.finrank (ZMod 2) U=_
+  omega
+
 end
 end HackingMath.Paper002
 
@@ -2911,3 +2975,5 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.readWedge_injective
 #print axioms HackingMath.Paper002.readWedge_properties
 #print axioms HackingMath.Paper002.readWedge_exists
+#print axioms HackingMath.Paper002.saturatedWedge_annihilator_card
+#print axioms HackingMath.Paper002.saturatedWedge_rank

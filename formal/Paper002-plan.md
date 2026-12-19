@@ -214,3 +214,11 @@ dependencies, including the 2n and 4n dimensions. Define the wedge span
 by its actual generators. Relate its annihilator to binary-valued
 alternating forms via the exterior square's universal property. The
 next step is to specialize this correspondence to saturated pairs.
+
+## Milestone 2 — saturated wedge rank
+
+For the actual saturatedPair predicate, compare the dual annihilator to
+saturatedPolars via a bijection, then derive its dimension from its
+cardinality. Use the dimension of the exterior square of the observation
+domain to obtain equation (3). The rank endpoint is saturatedWedge_rank.
+The cubic argument and unrestricted signature converse are separate.
