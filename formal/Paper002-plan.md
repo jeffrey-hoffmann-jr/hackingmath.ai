@@ -315,3 +315,36 @@ span. Its image must be proper, since otherwise a quadratic could match
 the measured signs. For the converse, choose a basis from the actual
 saturated generators and add a zero probe. The minimum is stated for
 indexed families of independent binary direction pairs.
+
+Run 50503858821 verified the primitive, dimension, kernel and construction
+steps. Two remaining sign cases in certifying_probe_not_surjective require
+the conditional to be evaluated before product cardinalities are expanded.
+Resolve both with the original sign hypothesis. The adaptive argument
+then replays each recorded probe and implements the fixed schedule.
+
+## Primary endpoint review for the verification branch
+
+All statements use a finite field of characteristic two with cardinality
+2^n, n ≥ 7, and a nonzero k. The input space is the product of the field
+and its trace annihilator of k. Binary values are field elements equal to
+zero or one. A probe returns the full integer sum of signed second
+differences at a labelled pair of directions.
+
+| Manuscript claim | Lean declarations and scope |
+| --- | --- |
+| Quadratic premise | `hypothesisQ_scalar` uses the Paper 001 coefficient bridge. The final endpoints take no additional classification assumption. |
+| Theorem 1, membership | `signatureFiber_eq_range` identifies the entire binary fiber. `signatureFiber_explicit_iff` gives unique parameters in `explicitOffset` for any w with trace(wk) = 1. `trace_pairing_nonzero` supplies w. |
+| Fiber size and quotient | `signatureFiber_card` gives 2^(4n). `fiberRepresentative_formula`, `fiber_two_representatives` and `signatureFiber_quotient_card` give two classes under input translations and affine scalar additions. |
+| Theorem 2, construction | `wedge_basis_probes` selects actual saturated generators. `optimal_probe_family` adds one zero probe. Over the binary field a pair is independent exactly when both directions are nonzero and distinct. |
+| Fixed minimum | `fixed_probe_lower_bound` allows repeated indices and dependent pairs. `exact_fixed_probe_minimum` restricts the attainable costs to independent pairs and proves the least cost is 2n² − 5n + 2. |
+| Deterministic adaptive strategies | `acceptingPath_replay` transfers the entire reference path, including the stopping decision. `deterministic_adaptive_probe_lower_bound` requires only sound acceptance and an accepting reference path. `exact_adaptive_probe_minimum` attains the bound with a fixed schedule. |
+
+The candidate requests a separate axiom report for every top-level
+definition and theorem in the Paper 002 file, including 21 earlier
+definitions previously covered only through their uses. The audit still
+allows only propext, Classical.choice and Quot.sound. Acceptance requires
+both workflows to pass on this commit.
+
+The finite computations of Theorem 3, Appendix A, individual parity and
+truth-table query bounds, historical priority and independent review
+remain outside this verification. No production or manuscript change.

@@ -1,8 +1,8 @@
 import Paper001Draft
 import Paper001CoefficientBridge
 
-/- Paper 002 v0.17, Sections 1–2: exact observation semantics and reference
-   expansion. This is a staged candidate, not a proof of Theorems 1–3. -/
+/- Paper 002 v0.17, Sections 1–5. Theorems 1 and 2 for aggregate probes.
+   See Paper002-plan.md for the endpoint map, audit policy and exclusions. -/
 namespace HackingMath.Paper002
 open HackingMath
 open scoped BigOperators
@@ -4073,17 +4073,21 @@ theorem certifying_probe_not_surjective [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       apply (signedCorrelation_pos_iff Q _ _).mpr
       intro z
       rw [hpol,hg]
-      simp [target,hp]
+      unfold target
+      rw [if_pos hp,map_zero]
     · have hm := Or.resolve_left hs hp
       rw [hm]
       apply (signedCorrelation_neg_iff Q hQ _ _).mpr
       intro z
       rw [hpol,hg]
-      simp [target,hp]
+      unfold target
+      rw [if_neg hp,map_one]
   · have hp : signedCorrelation (referenceLift n k) (p i).1 (p i).2 ≠
         (Fintype.card (K × traceDual n k) : ℤ) := fun h => hs (Or.inl h)
     rw [probeWedgeMap_neg _ p f i hs] at hg
-    simp [target,hp] at hg
+    unfold target at hg
+    rw [if_neg hp] at hg
+    exact (zero_ne_one hg).elim
 
 set_option maxHeartbeats 1600000 in
 theorem fixed_probe_lower_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
@@ -4240,6 +4244,171 @@ theorem exact_fixed_probe_minimum [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   · rintro m ⟨p,_,hc⟩
     have h := fixed_probe_lower_bound n hn hcard k hk p hc
     rwa [Fintype.card_fin,aggregate_probe_count n hn] at h
+
+-- A strategy chooses the next pair, or halts, from the signed answers
+-- seen so far. At a halt it decides whether to accept that history.
+-- The list records actual probes, including any repetitions.
+def acceptingPath {V : Type*} [AddCommGroup V] [Fintype V]
+    (query : List ℤ → Option (V × V)) (accept : List ℤ → Bool)
+    (P : V → K) : List ℤ → List (V × V) → Prop
+  | history, [] => query history=none ∧ accept history=true
+  | history, q :: qs => query history=some q ∧
+      acceptingPath query accept P
+        (history ++ [signedCorrelation P q.1 q.2]) qs
+
+theorem acceptingPath_replay {V : Type*} [AddCommGroup V] [Fintype V]
+    (query : List ℤ → Option (V × V)) (accept : List ℤ → Bool)
+    (P Q : V → K) (history : List ℤ) (qs : List (V × V))
+    (hp : acceptingPath query accept P history qs)
+    (he : ∀ q ∈ qs, signedCorrelation Q q.1 q.2=signedCorrelation P q.1 q.2) :
+    acceptingPath query accept Q history qs := by
+  induction qs generalizing history with
+  | nil =>
+    simpa only [acceptingPath] using hp
+  | cons q qs ih =>
+    rw [acceptingPath] at hp ⊢
+    refine ⟨hp.1,?_⟩
+    rw [he q List.mem_cons_self]
+    exact ih _ hp.2 (fun x hx => he x (List.mem_cons_of_mem _ hx))
+
+-- Soundness on accepting paths and a single accepting reference run
+-- suffice. No termination or fixed budget on other inputs is required.
+theorem reference_path_certifies [Fintype K] (n : ℕ) (k : K)
+    (query : List ℤ → Option ((K × traceDual n k) × (K × traceDual n k)))
+    (accept : List ℤ → Bool)
+    (sound : ∀ P : (K × traceDual n k) → K, (∀ z, bit (P z)) →
+      ∀ qs, acceptingPath query accept P [] qs → sameSignature P (referenceLift n k))
+    (qs : List ((K × traceDual n k) × (K × traceDual n k)))
+    (hp : acceptingPath query accept (referenceLift n k) [] qs) :
+    probeCertifies n k qs.get := by
+  intro P hb he
+  apply sound P hb qs
+  apply acceptingPath_replay query accept (referenceLift n k) P [] qs hp
+  intro q hq
+  obtain ⟨i,rfl⟩ := List.mem_iff_get.mp hq
+  exact he i
+
+theorem deterministic_adaptive_probe_lower_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (query : List ℤ → Option ((K × traceDual n k) × (K × traceDual n k)))
+    (accept : List ℤ → Bool)
+    (sound : ∀ P : (K × traceDual n k) → K, (∀ z, bit (P z)) →
+      ∀ qs, acceptingPath query accept P [] qs → sameSignature P (referenceLift n k))
+    (qs : List ((K × traceDual n k) × (K × traceDual n k)))
+    (hp : acceptingPath query accept (referenceLift n k) [] qs) :
+    2*n^2-5*n+2 ≤ qs.length := by
+  have h := fixed_probe_lower_bound n hn hcard k hk qs.get
+    (reference_path_certifies n k query accept sound qs hp)
+  rwa [Fintype.card_fin,aggregate_probe_count n hn] at h
+
+-- A fixed schedule is a deterministic strategy which uses only the
+-- history length to choose its next probe.
+def scheduledQuery {V : Type*} (schedule : List (V × V)) (history : List ℤ) :
+    Option (V × V) := (schedule.drop history.length).head?
+
+theorem scheduled_path_iff {V : Type*} [AddCommGroup V] [Fintype V]
+    (schedule : List (V × V)) (accept : List ℤ → Bool) (P : V → K)
+    (history : List ℤ) (qs : List (V × V)) :
+    acceptingPath (scheduledQuery schedule) accept P history qs ↔
+      schedule.drop history.length=qs ∧
+      accept (history ++ qs.map (fun q => signedCorrelation P q.1 q.2))=true := by
+  induction qs generalizing history with
+  | nil => simp [acceptingPath,scheduledQuery]
+  | cons q qs ih =>
+    rw [acceptingPath,ih,List.length_append,List.length_singleton,← List.drop_drop]
+    unfold scheduledQuery
+    cases h : schedule.drop history.length <;> simp [and_assoc]
+
+-- A cost is attainable if a strategy uses valid pairs, accepts exactly
+-- the signature fiber among binary inputs, and accepts the reference
+-- after that many probes.
+def adaptiveProbeCosts [Fintype K] (n : ℕ) (k : K) : Set ℕ :=
+  {m | ∃ (query : List ℤ → Option ((K × traceDual n k) × (K × traceDual n k)))
+      (accept : List ℤ → Bool),
+      (∀ history q, query history=some q → independentProbe q.1 q.2) ∧
+      (∀ P : (K × traceDual n k) → K, (∀ z, bit (P z)) →
+        ((∃ qs, acceptingPath query accept P [] qs) ↔ sameSignature P (referenceLift n k))) ∧
+      ∃ qs, acceptingPath query accept (referenceLift n k) [] qs ∧ qs.length=m}
+
+theorem fixed_schedule_adaptive_cost [Fintype K] (n : ℕ) (k : K) {m : ℕ}
+    (p : Fin m → (K × traceDual n k) × (K × traceDual n k))
+    (hi : ∀ i, independentProbe (p i).1 (p i).2) (hc : probeCertifies n k p) :
+    m ∈ adaptiveProbeCosts n k := by
+  classical
+  let s := List.ofFn p
+  let accept := fun history : List ℤ =>
+    decide (history=s.map (fun q => signedCorrelation (referenceLift n k) q.1 q.2))
+  refine ⟨scheduledQuery s,accept,?_,?_,s,?_,List.length_ofFn⟩
+  · intro history q hq
+    have hm : q ∈ s.drop history.length := List.mem_of_head? hq
+    have hs : q ∈ s := by
+      rw [← List.take_append_drop history.length s]
+      exact List.mem_append.mpr (Or.inr hm)
+    obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hs
+    exact hi i
+  · intro P hb
+    constructor
+    · rintro ⟨qs,hqs⟩
+      rw [scheduled_path_iff] at hqs
+      have he : s=qs := by simpa using hqs.1
+      subst qs
+      have ht : s.map (fun q => signedCorrelation P q.1 q.2)=
+          s.map (fun q => signedCorrelation (referenceLift n k) q.1 q.2) := by
+        simpa [accept] using hqs.2
+      apply hc P hb
+      intro i
+      exact List.map_eq_map_iff.mp ht (p i) (List.mem_ofFn.mpr ⟨i,rfl⟩)
+    · intro he
+      refine ⟨s,?_⟩
+      rw [scheduled_path_iff]
+      have ht : s.map (fun q => signedCorrelation P q.1 q.2)=
+          s.map (fun q => signedCorrelation (referenceLift n k) q.1 q.2) :=
+        List.map_eq_map_iff.mpr (fun q _ => he q.1 q.2)
+      simp [accept,ht]
+  · rw [scheduled_path_iff]
+    simp [accept]
+
+theorem exact_adaptive_probe_minimum [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    IsLeast (adaptiveProbeCosts n k) (2*n^2-5*n+2) := by
+  constructor
+  · obtain ⟨p,hi,hc⟩ := (exact_fixed_probe_minimum n hn hcard k hk).1
+    exact fixed_schedule_adaptive_cost n k p hi hc
+  · rintro m ⟨query,accept,_,he,qs,hq,rfl⟩
+    exact deterministic_adaptive_probe_lower_bound n hn hcard k hk query accept
+      (fun P hb path hp => (he P hb).mp ⟨path,hp⟩) qs hq
+
+-- Expose the full fiber in the manuscript's coordinates, including
+-- uniqueness after fixing a normalization of the affine parameters.
+theorem signatureFiber_explicit_iff [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hw : traceF n (w*k)=1) (P : (K × traceDual n k) → K) :
+    P ∈ signatureFiber n k ↔
+      ∃! p, ∀ z, P z=referenceLift n k z+explicitOffset n k w p z := by
+  rw [signatureFiber_eq_range n hn hcard k hk]
+  have hr := saturatedOffset_eq_range n hn hcard k w hk hw
+  constructor
+  · rintro ⟨f,rfl⟩
+    have hf : f.val ∈ Set.range (explicitOffset n k w) := by
+      rw [← hr]
+      exact f.property
+    obtain ⟨p,hp⟩ := hf
+    refine ⟨p,?_,?_⟩
+    · intro z
+      unfold translateOffset
+      rw [hp]
+    · intro q hq
+      apply explicitOffset_injective n hn hcard k w hk hw
+      rw [hp]
+      funext z
+      exact (add_left_cancel (show referenceLift n k z+f.val z =
+        referenceLift n k z+explicitOffset n k w q z from hq z)).symm
+  · rintro ⟨p,hp,_⟩
+    have hf : explicitOffset n k w p ∈
+        (saturatedOffsetGroup n k : Set ((K × traceDual n k) → K)) := by
+      rw [hr]
+      exact ⟨p,rfl⟩
+    exact ⟨⟨_,hf⟩,funext (fun z => (hp z).symm)⟩
 
 end
 end HackingMath.Paper002
@@ -4455,3 +4624,34 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.optimal_probe_family
 #print axioms HackingMath.Paper002.aggregate_probe_count
 #print axioms HackingMath.Paper002.exact_fixed_probe_minimum
+#print axioms HackingMath.Paper002.acceptingPath
+#print axioms HackingMath.Paper002.acceptingPath_replay
+#print axioms HackingMath.Paper002.reference_path_certifies
+#print axioms HackingMath.Paper002.deterministic_adaptive_probe_lower_bound
+#print axioms HackingMath.Paper002.scheduledQuery
+#print axioms HackingMath.Paper002.scheduled_path_iff
+#print axioms HackingMath.Paper002.adaptiveProbeCosts
+#print axioms HackingMath.Paper002.fixed_schedule_adaptive_cost
+#print axioms HackingMath.Paper002.exact_adaptive_probe_minimum
+#print axioms HackingMath.Paper002.signatureFiber_explicit_iff
+#print axioms HackingMath.Paper002.bitSign
+#print axioms HackingMath.Paper002.secondDifference
+#print axioms HackingMath.Paper002.signedCorrelation
+#print axioms HackingMath.Paper002.referenceLift
+#print axioms HackingMath.Paper002.sameSignature
+#print axioms HackingMath.Paper002.cubeB
+#print axioms HackingMath.Paper002.mixedLinear
+#print axioms HackingMath.Paper002.mixedConstant
+#print axioms HackingMath.Paper002.referenceExpected
+#print axioms HackingMath.Paper002.crossOffset
+#print axioms HackingMath.Paper002.translationLinear
+#print axioms HackingMath.Paper002.artinSchreier
+#print axioms HackingMath.Paper002.gapPotential
+#print axioms HackingMath.Paper002.jointScalarPolar
+#print axioms HackingMath.Paper002.jointLeftCoeff
+#print axioms HackingMath.Paper002.jointShift
+#print axioms HackingMath.Paper002.jointCyclicCoeff
+#print axioms HackingMath.Paper002.traceProjection
+#print axioms HackingMath.Paper002.saturatedPair
+#print axioms HackingMath.Paper002.artinAdj
+#print axioms HackingMath.Paper002.jointWitnessD
