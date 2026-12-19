@@ -241,3 +241,15 @@ annihilator cardinality conversion exceeded the elaboration budget.
 Prove that conversion for a general finite-dimensional binary vector
 space, audit it separately, and give only the concrete specialization a
 larger local budget. The rank statement and axiom policy are unchanged.
+
+## Milestone 3 — mixed cubic contractions
+
+Recover an additive mixed parameter from the unique translation of each
+slice. For the dichotomy use an elementary cardinality argument in Lean:
+a nonzero kernel vector bounds the image by four and a nonzero image
+vector bounds the kernel by four. A nonzero vector with vanishing
+diagonal pairing exists by polarizing at one, so the dichotomy applies
+to the parameter or its sum with the identity. This checks the mixed
+conclusion of Section 4 independently of its exponent-support proof.
+The pure-x block, cubic rigidity as a whole and higher-degree exclusion
+are still separate obligations. No changes to the manuscript.

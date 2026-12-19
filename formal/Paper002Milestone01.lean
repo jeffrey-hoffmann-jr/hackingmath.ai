@@ -3078,6 +3078,226 @@ theorem cubic_contraction_of_spanning [Fintype K] (n : ℕ) (k : K)
   apply quadratic_vanish_span S (saturatedPair n k) hspan _ hf hc
   exact fun u v h => saturated_first_vanish n k P hb a u v (hs u v h) (he u v h) 0
 
+-- Section 4, mixed contractions. The mixed parameter is unique for each
+-- slice, so additivity of the slices forces additivity of the parameter.
+theorem mixed_contraction_parameter [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (ha : ∀ u y, S u u y=0) :
+    ∃ T : K →+ K, (∀ x a (y : traceDual n k),
+      S (x,0) (a,0) (0,y)=traceF n ((y:K)*cubeB a (T x))) ∧
+      (∀ x, cubeB x (T x)=0 ∨ cubeB x (T x)=k) := by
+  have h (x : K) : ∃! t : K, ∀ a (y : traceDual n k),
+      S (x,0) (a,0) (0,y)=traceF n ((y:K)*cubeB a t) := by
+    obtain ⟨hb,hL,hR,hs,_,hv⟩ := hp (x,0)
+    exact saturated_cross_translation n hn hcard k hk _ hb hL hR hs hv
+  choose t ht using fun x => (h x).exists
+  have hadd (x z : K) : t (x+z)=t x+t z := by
+    apply (h (x+z)).unique (ht (x+z))
+    intro a y
+    have he := hl (x,0) (z,0) (a,0) (0,y)
+    rw [cubeB_add_right,mul_add,traceF_add (CharP.cast_eq_zero K 2),← ht,← ht]
+    simpa using he
+  let T : K →+ K :=
+    { toFun := t
+      map_add' := hadd
+      map_zero' := by
+        have he := hadd 0 0
+        rw [add_zero] at he
+        exact add_left_cancel (he.symm.trans (add_zero _).symm) }
+  refine ⟨T,ht,?_⟩
+  intro x
+  apply (traceDual_annihilator n (by omega) hcard k _ hk).mp
+  intro y
+  exact (ht x x y).symm.trans (ha (x,0) (0,y))
+
+theorem cubeB_zero_right (a x : K) (ha : a≠0) (h : cubeB a x=0) :
+    x=0 ∨ x=a := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rcases mul_eq_zero.mp h with h | h
+  · exact Or.inl ((mul_eq_zero.mp h).resolve_left ha)
+  · right
+    linear_combination h-a*h2
+
+theorem four_point_bound (a b c d : K) :
+    ({a,b,c,d} : Set K).ncard ≤ 4 := by
+  have h1 := Set.ncard_insert_le a ({b,c,d} : Set K)
+  have h2 := Set.ncard_insert_le b ({c,d} : Set K)
+  have h3 := Set.ncard_insert_le c ({d} : Set K)
+  rw [Set.ncard_singleton] at h3
+  omega
+
+theorem cubeB_line_bound [Fintype K] (a k : K) (ha : a≠0)
+    (D : Set K) (hD : ∀ x ∈ D, cubeB a x=0 ∨ cubeB a x=k) :
+    D.ncard ≤ 4 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  obtain ⟨b,hb⟩ : ∃ b : K, ∀ x : K, cubeB a x=k → cubeB a b=k := by
+    by_cases h : ∃ x : K, cubeB a x=k
+    · obtain ⟨x,hx⟩ := h
+      exact ⟨x,fun _ _ => hx⟩
+    · exact ⟨0,fun x hx => (h ⟨x,hx⟩).elim⟩
+  apply le_trans _ (four_point_bound 0 a b (a+b))
+  refine Set.ncard_le_ncard ?_
+  intro x hx
+  simp only [Set.mem_insert_iff,Set.mem_singleton_iff]
+  rcases hD x hx with h | h
+  · rcases cubeB_zero_right a x ha h with h0 | h1
+    · exact Or.inl h0
+    · exact Or.inr (Or.inl h1)
+  · have hz : cubeB a (x+b)=0 := by
+      rw [cubeB_add_right,h,hb x h]
+      linear_combination k*h2
+    right
+    right
+    rcases cubeB_zero_right a (x+b) ha hz with h0 | h1
+    · left
+      linear_combination h0-b*h2
+    · right
+      linear_combination h1-b*h2
+
+-- A nonzero kernel vector bounds the image. A nonzero image vector
+-- bounds the kernel by the same argument, contradicting |K| > 16.
+theorem mixed_kernel_forces_zero [Fintype K] (hsize : 16 < Nat.card K)
+    (k : K) (T : K →+ K) (ht : ∀ x, cubeB x (T x)=0 ∨ cubeB x (T x)=k)
+    (a : K) (ha : a≠0) (hta : T a=0) : ∀ x, T x=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hf (u v : K) (hu : T u=0) : cubeB u (T v)=0 ∨ cubeB u (T v)=k := by
+    have he := ht (u+v)
+    have hl : cubeB (u+v) (T v)=cubeB u (T v)+cubeB v (T v) := by
+      unfold cubeB
+      linear_combination u*v*T v*h2
+    rw [map_add,hu,zero_add,hl] at he
+    rcases ht v with h | h
+    · rwa [h,add_zero] at he
+    · rw [h] at he
+      rcases he with he | he
+      · right
+        linear_combination he-k*h2
+      · left
+        linear_combination he
+  intro b
+  by_contra htb
+  have hr : Nat.card T.range ≤ 4 := by
+    change (T.range : Set K).ncard ≤ 4
+    apply cubeB_line_bound a k ha
+    rintro _ ⟨x,rfl⟩
+    exact hf a x hta
+  have hk : Nat.card T.ker ≤ 4 := by
+    change (T.ker : Set K).ncard ≤ 4
+    apply cubeB_line_bound (T b) k htb
+    intro x hx
+    have he : cubeB (T b) x=cubeB x (T b) := by unfold cubeB; ring
+    rw [he]
+    exact hf x b hx
+  have hq : Nat.card (K ⧸ T.ker)=Nat.card T.range :=
+    Nat.card_congr (QuotientAddGroup.quotientKerEquivRange T).toEquiv
+  apply (not_le.mpr hsize)
+  rw [AddSubgroup.card_eq_card_quotient_mul_card_addSubgroup T.ker,hq]
+  exact Nat.mul_le_mul hr hk
+
+theorem mixed_has_zero [Fintype K] (hsize : 16 < Nat.card K)
+    (k : K) (hk : k≠0) (T : K →+ K)
+    (ht : ∀ x, cubeB x (T x)=0 ∨ cubeB x (T x)=k) :
+    ∃ a : K, a≠0 ∧ cubeB a (T a)=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have outside (x : K) : ∃ y : K, y≠0 ∧ y≠1 ∧ y≠x ∧ y≠1+x := by
+    by_contra h
+    have hs : (Set.univ : Set K) ⊆ {0,1,x,1+x} := by
+      intro y _
+      by_contra hy
+      simp only [Set.mem_insert_iff,Set.mem_singleton_iff,not_or] at hy
+      exact h ⟨y,hy⟩
+    have hc := (Set.ncard_le_ncard hs).trans (four_point_bound 0 1 x (1+x))
+    rw [Set.ncard_univ] at hc
+    omega
+  obtain ⟨x,hx,hx1,_,_⟩ := outside 0
+  obtain ⟨y,hy,hy1,hyx,hyx1⟩ := outside x
+  by_contra h
+  have hall (v : K) (hv : v≠0) : cubeB v (T v)=k :=
+    (ht v).resolve_left (fun hz => h ⟨v,hv,hz⟩)
+  have mixed (v : K) (hv : v≠0) (hv1 : v≠1) :
+      cubeB 1 (T v)+cubeB v (T 1)=k := by
+    have hn : 1+v≠0 := by
+      intro he
+      apply hv1
+      linear_combination he-h2
+    have he := hall (1+v) hn
+    rw [map_add,cubeB_add_right] at he
+    have hl (z : K) : cubeB (1+v) z=cubeB 1 z+cubeB v z := by
+      unfold cubeB
+      linear_combination v*z*h2
+    rw [hl,hl,hall 1 one_ne_zero,hall v hv] at he
+    linear_combination he-k*h2
+  have hxy : x+y≠0 := by
+    intro he
+    apply hyx
+    linear_combination he-x*h2
+  have hxy1 : x+y≠1 := by
+    intro he
+    apply hyx1
+    linear_combination he-x*h2
+  have he := mixed (x+y) hxy hxy1
+  have hl : cubeB (x+y) (T 1)=cubeB x (T 1)+cubeB y (T 1) := by
+    unfold cubeB
+    linear_combination x*y*T 1*h2
+  rw [map_add,cubeB_add_right,hl] at he
+  apply hk
+  linear_combination he-mixed x hx hx1-mixed y hy hy1
+
+theorem mixed_parameter_dichotomy [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (T : K →+ K)
+    (ht : ∀ x, cubeB x (T x)=0 ∨ cubeB x (T x)=k) :
+    (∀ x, T x=0) ∨ (∀ x, T x=x) := by
+  have hsize : 16 < Nat.card K := by
+    rw [Nat.card_eq_fintype_card,hcard]
+    exact lt_of_lt_of_le (by decide : 16 < (2:ℕ)^7)
+      (Nat.pow_le_pow_right (by decide) hn)
+  obtain ⟨a,ha,hz⟩ := mixed_has_zero hsize k hk T ht
+  rcases cubeB_zero_right a (T a) ha hz with h | h
+  · exact Or.inl (mixed_kernel_forces_zero hsize k T ht a ha h)
+  right
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  let D : K →+ K := T+AddMonoidHom.id K
+  have hd (x : K) : cubeB x (D x)=0 ∨ cubeB x (D x)=k := by
+    change cubeB x (T x+x)=0 ∨ cubeB x (T x+x)=k
+    have he : cubeB x x=0 := by unfold cubeB; linear_combination x^3*h2
+    rw [cubeB_add_right,he,add_zero]
+    exact ht x
+  have hda : D a=0 := by
+    change T a+a=0
+    rw [h]
+    linear_combination a*h2
+  intro x
+  have he : T x+x=0 := mixed_kernel_forces_zero hsize k D hd a ha hda x
+  linear_combination he-x*h2
+
+-- This is the mixed block of Section 4. No condition on the pure-x
+-- block other than the stated contraction hypotheses is used here.
+theorem cubic_mixed_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (ha : ∀ u y, S u u y=0) :
+    (∀ z (c d : traceDual n k), S z (0,c) (0,d)=0) ∧
+    ((∀ x a (y : traceDual n k), S (x,0) (a,0) (0,y)=0) ∨
+     (∀ x a (y : traceDual n k), S (x,0) (a,0) (0,y)=traceF n ((y:K)*cubeB a x))) := by
+  constructor
+  · intro z c d
+    obtain ⟨_,_,_,_,_,hv⟩ := hp z
+    exact hv _ _ (saturated_pure_y n hcard k c d)
+  · obtain ⟨T,hT,ht⟩ := mixed_contraction_parameter n hn hcard k hk S hp hl ha
+    rcases mixed_parameter_dichotomy n hn hcard k hk T ht with hz | hi
+    · left
+      intro x a y
+      rw [hT,hz]
+      simp [cubeB,traceF]
+    · right
+      intro x a y
+      rw [hT,hi]
+
 end
 end HackingMath.Paper002
 
@@ -3233,3 +3453,11 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.cubic_contraction_mem
 #print axioms HackingMath.Paper002.quadratic_vanish_span
 #print axioms HackingMath.Paper002.cubic_contraction_of_spanning
+#print axioms HackingMath.Paper002.mixed_contraction_parameter
+#print axioms HackingMath.Paper002.cubeB_zero_right
+#print axioms HackingMath.Paper002.four_point_bound
+#print axioms HackingMath.Paper002.cubeB_line_bound
+#print axioms HackingMath.Paper002.mixed_kernel_forces_zero
+#print axioms HackingMath.Paper002.mixed_has_zero
+#print axioms HackingMath.Paper002.mixed_parameter_dichotomy
+#print axioms HackingMath.Paper002.cubic_mixed_block
