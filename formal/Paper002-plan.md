@@ -233,3 +233,11 @@ certified offset group. No cubic rigidity or higher-degree exclusion
 is assumed to be complete.
 
 The first rank builds (50423071190, 50423152841) failed on the unqualified exterior power type. Use ExteriorAlgebra.exteriorPower for the type and exteriorPower for the universal property lemmas.
+
+## Repair of run 50423718825
+
+The only failed declaration was saturatedWedge_rank. Its concrete
+annihilator cardinality conversion exceeded the elaboration budget.
+Prove that conversion for a general finite-dimensional binary vector
+space, audit it separately, and give only the concrete specialization a
+larger local budget. The rank statement and axiom policy are unchanged.

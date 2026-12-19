@@ -2811,6 +2811,24 @@ theorem saturatedWedge_annihilator_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   exact (Nat.card_congr (Equiv.ofBijective F ⟨hi,hs⟩)).trans
     (saturatedPolars_card n hn hcard k hk)
 
+-- Keep the generic dimension argument independent of the concrete
+-- exterior algebra and the choice of a trace-dual representation.
+theorem binary_rank_of_annihilator_card {W : Type*} [AddCommGroup W]
+    [Module (ZMod 2) W] [Module.Finite (ZMod 2) W]
+    (U : Submodule (ZMod 2) W) (d : ℕ)
+    (hc : Nat.card U.dualAnnihilator=2^d) :
+    Module.finrank (ZMod 2) U=Module.finrank (ZMod 2) W-d := by
+  have ht : Nat.card U.dualAnnihilator =
+      Nat.card (ZMod 2) ^ Module.finrank (ZMod 2) U.dualAnnihilator :=
+    Module.natCard_eq_pow_finrank
+  rw [hc,Nat.card_eq_fintype_card,ZMod.card] at ht
+  have ha : Module.finrank (ZMod 2) U.dualAnnihilator=d :=
+    (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective ht.symm
+  have he := U.finrank_add_finrank_dualAnnihilator_eq
+  rw [ha] at he
+  omega
+
+set_option maxHeartbeats 1200000 in
 theorem saturatedWedge_rank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
     letI := observationModule n k
@@ -2824,18 +2842,11 @@ theorem saturatedWedge_rank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       Module.card_eq_pow_finrank
     rw [observationDomain_card n (by omega) hcard k hk,ZMod.card] at ht
     exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective ht.symm
-  have ha : Module.finrank (ZMod 2) U.dualAnnihilator=2*n := by
-    have hc : Nat.card U.dualAnnihilator=2^(2*n) :=
-      saturatedWedge_annihilator_card n hn hcard k hk
-    have ht : Nat.card U.dualAnnihilator =
-        Nat.card (ZMod 2) ^ Module.finrank (ZMod 2) U.dualAnnihilator :=
-      Module.natCard_eq_pow_finrank
-    rw [hc,Nat.card_eq_fintype_card,ZMod.card] at ht
-    exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective ht.symm
-  have he := U.finrank_add_finrank_dualAnnihilator_eq
-  rw [ha,exteriorPower.finrank_eq,hd] at he
-  change Module.finrank (ZMod 2) U=_
-  omega
+  have hc : Nat.card U.dualAnnihilator=2^(2*n) :=
+    saturatedWedge_annihilator_card n hn hcard k hk
+  have he := binary_rank_of_annihilator_card U (2*n) hc
+  rw [exteriorPower.finrank_eq,hd] at he
+  exact he
 
 -- Section 4. In characteristic two the difference of two candidates is
 -- their sum. On saturated probes agreement of signs determines every
@@ -3206,6 +3217,7 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.readWedge_properties
 #print axioms HackingMath.Paper002.readWedge_exists
 #print axioms HackingMath.Paper002.saturatedWedge_annihilator_card
+#print axioms HackingMath.Paper002.binary_rank_of_annihilator_card
 #print axioms HackingMath.Paper002.saturatedWedge_rank
 #print axioms HackingMath.Paper002.saturated_agreement_iff
 #print axioms HackingMath.Paper002.secondDifference_split
