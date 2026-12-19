@@ -206,3 +206,11 @@ an affine function, represent that affine part in normalized coordinates,
 and compare the intrinsic group to the explicit range. The intended
 endpoints are binary dimension 4n and compatibility of every such offset.
 The wedge rank and the unrestricted fiber converse remain separate.
+
+## Milestone 2 — exterior square and binary forms
+
+Run 50411473113 verified 113 Paper 002 declarations and all 149 Paper 001
+dependencies, including the 2n and 4n dimensions. Define the wedge span
+by its actual generators. Relate its annihilator to binary-valued
+alternating forms via the exterior square's universal property. The
+next step is to specialize this correspondence to saturated pairs.

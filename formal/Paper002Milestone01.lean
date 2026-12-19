@@ -2621,6 +2621,158 @@ theorem saturatedOffset_compatible [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   obtain ⟨p,rfl⟩ := hf
   exact explicitOffset_compatible n hn hcard k w hk p
 
+-- Equation (3): the wedge space uses the actual binary observation domain.
+def observationModule (n : ℕ) (k : K) : Module (ZMod 2) (K × traceDual n k) :=
+  AddCommGroup.zmodModule (by
+    rintro ⟨a,c⟩
+    rw [two_smul]
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    apply Prod.ext
+    · change a+a=0
+      linear_combination a*h2
+    · apply Subtype.ext
+      change (c:K)+(c:K)=0
+      linear_combination (c:K)*h2)
+
+section Wedges
+variable {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+
+def wedgePair (x y : V) : exteriorPower (ZMod 2) 2 V :=
+  exteriorPower.ιMulti (ZMod 2) 2 ![x,y]
+
+def wedgeSpan (S : V → V → Prop) :
+    Submodule (ZMod 2) (exteriorPower (ZMod 2) 2 V) :=
+  Submodule.span (ZMod 2) {z | ∃ x y, S x y ∧ wedgePair x y=z}
+
+theorem wedgeSpan_annihilator_iff (S : V → V → Prop)
+    (f : Module.Dual (ZMod 2) (exteriorPower (ZMod 2) 2 V)) :
+    f ∈ (wedgeSpan S).dualAnnihilator ↔ ∀ x y, S x y → f (wedgePair x y)=0 := by
+  rw [Submodule.mem_dualAnnihilator]
+  constructor
+  · intro h x y hxy
+    exact h _ (Submodule.subset_span ⟨x,y,hxy,rfl⟩)
+  · intro h
+    have hle : wedgeSpan S ≤ LinearMap.ker f := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨x,y,hxy,rfl⟩
+      exact h x y hxy
+    exact fun z hz => hle hz
+
+def readWedge (ι : ZMod 2 →+* K)
+    (f : Module.Dual (ZMod 2) (exteriorPower (ZMod 2) 2 V)) (x y : V) : K :=
+  ι (f (wedgePair x y))
+
+theorem readWedge_injective (ι : ZMod 2 →+* K) :
+    Function.Injective (readWedge (V:=V) ι) := by
+  intro f g h
+  apply exteriorPower.linearMap_ext
+  apply AlternatingMap.ext
+  intro v
+  change f (exteriorPower.ιMulti (ZMod 2) 2 v)=g (exteriorPower.ιMulti (ZMod 2) 2 v)
+  have he : ![v 0,v 1]=v := by funext i; fin_cases i <;> rfl
+  have ha : f (wedgePair (v 0) (v 1))=g (wedgePair (v 0) (v 1)) :=
+    ι.injective (congrFun (congrFun h (v 0)) (v 1))
+  unfold wedgePair at ha
+  rwa [he] at ha
+
+theorem readWedge_properties (ι : ZMod 2 →+* K)
+    (f : Module.Dual (ZMod 2) (exteriorPower (ZMod 2) 2 V)) :
+    (∀ u v, bit (readWedge ι f u v)) ∧
+    (∀ u v w, readWedge ι f (u+v) w=readWedge ι f u w+readWedge ι f v w) ∧
+    (∀ u v w, readWedge ι f u (v+w)=readWedge ι f u v+readWedge ι f u w) ∧
+    (∀ u v, readWedge ι f u v=readWedge ι f v u) ∧
+    (∀ u, readWedge ι f u u=0) := by
+  have hb (u v : V) : bit (readWedge ι f u v) := by
+    have h : ∀ c : ZMod 2, c=0 ∨ c=1 := by decide
+    unfold readWedge
+    rcases h (f (wedgePair u v)) with he | he
+    · exact Or.inl ((congrArg ι he).trans (map_zero ι))
+    · exact Or.inr ((congrArg ι he).trans (map_one ι))
+  have hL (u v w : V) :
+      readWedge ι f (u+v) w=readWedge ι f u w+readWedge ι f v w := by
+    have he (x : V) : Function.update ![u,w] (0 : Fin 2) x= ![x,w] := by
+      funext i
+      fin_cases i <;> simp
+    have hx := (exteriorPower.ιMulti (ZMod 2) 2).map_update_add ![u,w] 0 u v
+    rw [he,he,he] at hx
+    unfold readWedge wedgePair
+    rw [hx,map_add,map_add]
+  have hR (u v w : V) :
+      readWedge ι f u (v+w)=readWedge ι f u v+readWedge ι f u w := by
+    have he (x : V) : Function.update ![u,v] (1 : Fin 2) x= ![u,x] := by
+      funext i
+      fin_cases i <;> simp
+    have hx := (exteriorPower.ιMulti (ZMod 2) 2).map_update_add ![u,v] 1 v w
+    rw [he,he,he] at hx
+    unfold readWedge wedgePair
+    rw [hx,map_add,map_add]
+  have ha (u : V) : readWedge ι f u u=0 := by
+    have he : wedgePair u u=0 :=
+      (exteriorPower.ιMulti (ZMod 2) 2).map_eq_zero_of_eq ![u,u]
+        (i:=0) (j:=1) rfl (by decide)
+    unfold readWedge
+    rw [he,map_zero,map_zero]
+  refine ⟨hb,hL,hR,?_,ha⟩
+  intro u v
+  have hx := ha (u+v)
+  rw [hL,hR,hR,ha,ha,zero_add,add_zero] at hx
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  linear_combination hx-readWedge ι f v u*h2
+
+theorem readWedge_exists (ι : ZMod 2 →+* K) (A : V → V → K)
+    (hb : ∀ u v, bit (A u v))
+    (hl : ∀ u v w, A (u+v) w=A u w+A v w)
+    (hr : ∀ u v w, A u (v+w)=A u v+A u w)
+    (ha : ∀ u, A u u=0) :
+    ∃ f : Module.Dual (ZMod 2) (exteriorPower (ZMod 2) 2 V), readWedge ι f=A := by
+  classical
+  have hex (u v : V) : ∃ x : ZMod 2, ι x=A u v := by
+    rcases hb u v with h | h
+    · exact ⟨0,(map_zero ι).trans h.symm⟩
+    · exact ⟨1,(map_one ι).trans h.symm⟩
+  choose B hB using hex
+  have hL (u v w : V) : B (u+v) w=B u w+B v w := by
+    apply ι.injective
+    rw [map_add,hB,hB,hB,hl]
+  have hR (u v w : V) : B u (v+w)=B u v+B u w := by
+    apply ι.injective
+    rw [map_add,hB,hB,hB,hr]
+  let g (m : Fin 2 → V) := B (m 0) (m 1)
+  have hadd (m : Fin 2 → V) (i : Fin 2) (x y : V) :
+      g (Function.update m i (x+y))=g (Function.update m i x)+g (Function.update m i y) := by
+    fin_cases i
+    · simpa [g] using hL x y (m 1)
+    · simpa [g] using hR (m 0) x y
+  have hsmul (m : Fin 2 → V) (i : Fin 2) (c : ZMod 2) (x : V) :
+      g (Function.update m i (c • x))=c • g (Function.update m i x) := by
+    have h : ∀ a : ZMod 2, a=0 ∨ a=1 := by decide
+    rcases h c with rfl | rfl
+    · rw [zero_smul,zero_smul]
+      have he := hadd m i 0 0
+      rw [add_zero] at he
+      exact add_left_cancel (he.symm.trans (add_zero _).symm)
+    · rw [one_smul,one_smul]
+  have halt (m : Fin 2 → V) (i j : Fin 2) (h : m i=m j) (hne : i≠j) : g m=0 := by
+    have he : m 0=m 1 := by
+      fin_cases i <;> fin_cases j
+      · exact (hne rfl).elim
+      · exact h
+      · exact h.symm
+      · exact (hne rfl).elim
+    apply ι.injective
+    unfold g
+    rw [he,hB,ha,map_zero]
+  let G : AlternatingMap (ZMod 2) V (ZMod 2) (Fin 2) :=
+    { toMultilinearMap := MultilinearMap.mk' g hadd hsmul
+      map_eq_zero_of_eq' := halt }
+  refine ⟨exteriorPower.alternatingMapLinearEquiv G,?_⟩
+  funext u v
+  unfold readWedge wedgePair
+  rw [exteriorPower.alternatingMapLinearEquiv_apply_ιMulti]
+  exact hB u v
+
+end Wedges
+
 end
 end HackingMath.Paper002
 
@@ -2751,3 +2903,11 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.saturatedOffsetModule
 #print axioms HackingMath.Paper002.saturatedOffset_finrank
 #print axioms HackingMath.Paper002.saturatedOffset_compatible
+#print axioms HackingMath.Paper002.observationModule
+#print axioms HackingMath.Paper002.wedgePair
+#print axioms HackingMath.Paper002.wedgeSpan
+#print axioms HackingMath.Paper002.wedgeSpan_annihilator_iff
+#print axioms HackingMath.Paper002.readWedge
+#print axioms HackingMath.Paper002.readWedge_injective
+#print axioms HackingMath.Paper002.readWedge_properties
+#print axioms HackingMath.Paper002.readWedge_exists
