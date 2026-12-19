@@ -284,3 +284,15 @@ reference third difference has zero radical. Apply the resulting degree
 bound to arbitrary binary candidates. The targeted endpoints are
 spanning_probe_sufficiency, signatureFiber_eq_range and signatureFiber_card.
 These statements do not certify the quotient count or the lower bounds.
+
+## Milestone 3 — quotient by translations and affine additions
+
+Use a binary coefficient to select the reference lift or its sum with
+the ninth-power trace term. Compare second differences at the translated
+basepoint and use parameter injectivity to separate the two orbits.
+The relation on the fiber allows exactly a translation of the input
+and addition of a bit-valued affine function. Its quotient is counted
+directly using a bijection with Bool. Arbitrary linear changes of
+coordinates are not part of this statement.
+
+Run 50498690985 at 909a2599f9d36dd0fe7dc1ed7a56a9736e04120a passed 169 Paper 002 declarations plus 149 dependencies. Milestone 2 is complete. The unrestricted fiber equality and cardinality, degree bound and sufficiency for a spanning family plus a reference zero are also certified. The quotient proof is the next addition.

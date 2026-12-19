@@ -3714,6 +3714,164 @@ theorem signatureFiber_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   rw [signatureFiber_eq_range n hn hcard k hk,← Nat.card_congr (Equiv.ofInjective _ hi)]
   exact saturatedOffset_card n hn hcard k hk
 
+-- Quotient only by input translations and binary affine additions.
+def translationAffine {V : Type*} [AddCommGroup V] (P Q : V → K) : Prop :=
+  ∃ (t : V) (d : K) (l : V →+ K), bit d ∧ (∀ z, bit (l z)) ∧
+    ∀ z, P z=Q (z+t)+(d+l z)
+
+theorem translationAffine_iff {V : Type*} [AddCommGroup V] (P Q : V → K)
+    (hp : ∀ z, bit (P z)) (hq : ∀ z, bit (Q z)) :
+    translationAffine P Q ↔
+      ∃ t, ∀ u v, secondDifference P u v 0=secondDifference Q u v t := by
+  have ht (t u v : V) :
+      secondDifference (fun z => Q (z+t)) u v 0=secondDifference Q u v t := by
+    simp only [secondDifference,zero_add]
+    rw [show u+v+t=t+u+v by abel,add_comm u t,add_comm v t]
+  constructor
+  · rintro ⟨t,d,l,_,_,he⟩
+    have h : P=(fun z => Q (z+t)+(d+l z)) := funext he
+    refine ⟨t,fun u v => ?_⟩
+    rw [h,secondDifference_add,affine_second_zero,add_zero,ht]
+  · rintro ⟨t,he⟩
+    obtain ⟨d,l,hd,hl,h⟩ := same_polar_affine P (fun z => Q (z+t))
+      hp (fun z => hq _) (fun u v => (he u v).trans (ht t u v).symm)
+    exact ⟨t,d,l,hd,hl,h⟩
+
+def fiberRepresentative (n : ℕ) (k : K) (e : Bool) (z : K × traceDual n k) : K :=
+  referenceLift n k z+quadraticPart n k (0,e,0) z
+
+theorem fiberRepresentative_formula (n : ℕ) (k : K) (e : Bool) (z : K × traceDual n k) :
+    fiberRepresentative n k e z=referenceLift n k z+
+      (if e then (1:K) else 0)*traceF n ((k⁻¹)^3*z.1^9) := by
+  have hz : traceF n (0:K)=0 := by simp [traceF]
+  simp [fiberRepresentative,quadraticPart,crossOffset,cubeB,hz]
+
+theorem quadraticPart_mem [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (p : traceDual n k × Bool × K) :
+    quadraticPart n k p ∈ saturatedOffsetGroup n k := by
+  refine ⟨quadraticPart_bit n hcard k p,?_⟩
+  change (fun u v => secondDifference (quadraticPart n k p) u v 0) ∈ saturatedPolars n k
+  simp only [quadraticPart_polar]
+  exact explicitPolar_mem n hn hcard k hk p
+
+theorem fiberRepresentative_mem [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (e : Bool) :
+    fiberRepresentative n k e ∈ signatureFiber n k := by
+  rw [signatureFiber_eq_range n hn hcard k hk]
+  exact ⟨⟨_,quadraticPart_mem n hn hcard k hk (0,e,0)⟩,rfl⟩
+
+theorem representative_second [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (e : Bool)
+    (t u v : K × traceDual n k) :
+    secondDifference (fiberRepresentative n k e) u v t=
+      secondDifference (referenceLift n k) u v 0+explicitPolar n k (t.2,e,t.1) u v := by
+  have hc := ((saturatedOffset_mem_iff n k _ (quadraticPart_bit n hcard k (0,e,0))).mp
+    (quadraticPart_mem n hn hcard k hk (0,e,0))).1
+  unfold fiberRepresentative
+  rw [secondDifference_add,hc u v t,quadraticPart_polar]
+  have he : secondDifference (referenceLift n k) u v t=
+      secondDifference (referenceLift n k) u v 0+thirdAtZero (referenceLift n k) t u v := by
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    unfold thirdAtZero
+    rw [second_first_commute,zero_add]
+    linear_combination -secondDifference (referenceLift n k) u v 0*h2
+  rw [he]
+  rcases t with ⟨a,c⟩
+  rcases u with ⟨b,d⟩
+  rcases v with ⟨x,y⟩
+  rw [reference_third]
+  have hcomm : cubeB x b=cubeB b x := by unfold cubeB; ring
+  have hz : traceF n (0:K)=0 := by simp [traceF]
+  have hb (z : K) : cubeB z 0=0 := by simp [cubeB]
+  have h0 : ((0 : traceDual n k):K)=0 := rfl
+  simp only [explicitPolar,h0,zero_mul,hb,mul_zero,hz,hcomm] <;> ring
+
+theorem fiber_two_representatives [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (P : (K × traceDual n k) → K) (hp : P ∈ signatureFiber n k) :
+    ∃! e : Bool, translationAffine P (fiberRepresentative n k e) := by
+  have hb : ∀ z, bit (P z) := hp.1
+  have hr (e : Bool) : ∀ z, bit (fiberRepresentative n k e z) :=
+    (fiberRepresentative_mem n hn hcard k hk e).1
+  obtain ⟨w,hw⟩ := trace_pairing_nonzero n (by omega) hcard k hk
+  have he : ∃ p : traceDual n k × Bool × K, ∀ u v,
+      secondDifference P u v 0=secondDifference (referenceLift n k) u v 0+
+        explicitPolar n k p u v := by
+    rw [signatureFiber_eq_range n hn hcard k hk] at hp
+    obtain ⟨f,hf⟩ := hp
+    have hmem : f.val ∈ (saturatedOffsetGroup n k : Set ((K × traceDual n k) → K)) :=
+      f.property
+    rw [saturatedOffset_eq_range n hn hcard k w hk hw] at hmem
+    obtain ⟨q,hq⟩ := hmem
+    refine ⟨q.1,?_⟩
+    intro u v
+    rw [← hf]
+    unfold translateOffset
+    rw [secondDifference_add,← hq,explicitOffset_polar]
+  obtain ⟨⟨s,e,t⟩,he⟩ := he
+  refine ⟨e,?_,?_⟩
+  · apply (translationAffine_iff _ _ hb (hr e)).mpr
+    refine ⟨(t,s),?_⟩
+    intro u v
+    rw [he,representative_second n hn hcard k hk]
+  · intro b h
+    obtain ⟨r,hr'⟩ := (translationAffine_iff _ _ hb (hr b)).mp h
+    have hid : (r.2,b,r.1)=(s,e,t) := by
+      apply explicitPolar_injective n hn hcard k hk
+      funext u v
+      have hx := hr' u v
+      rw [he,representative_second n hn hcard k hk] at hx
+      exact add_left_cancel hx.symm
+    exact congrArg (fun p : traceDual n k × Bool × K => p.2.1) hid
+
+def fiberSetoid [Fintype K] (n : ℕ) (k : K) : Setoid (signatureFiber n k) where
+  r P Q := translationAffine P.val Q.val
+  iseqv := by
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    constructor
+    · intro P
+      refine ⟨0,0,0,Or.inl rfl,fun _ => Or.inl rfl,?_⟩
+      intro z
+      simp
+    · rintro P Q ⟨t,d,l,hd,hl,h⟩
+      refine ⟨-t,d+l (-t),l,bit_add _ _ hd (hl _),hl,?_⟩
+      intro z
+      rw [h (z+ -t),show z+ -t+t=z by abel,map_add]
+      linear_combination -(d+l z+l (-t))*h2
+    · rintro P Q R ⟨t,d,l,hd,hl,h⟩ ⟨s,e,m,he,hm,g⟩
+      refine ⟨t+s,d+e+m t,l+m,bit_add _ _ (bit_add _ _ hd he) (hm t),
+        fun z => bit_add _ _ (hl z) (hm z),?_⟩
+      intro z
+      rw [h z,g (z+t),map_add,add_assoc z t s,AddMonoidHom.add_apply]
+      ring
+
+theorem signatureFiber_quotient_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Nat.card (Quotient (fiberSetoid n k))=2 := by
+  let R : Bool → signatureFiber n k := fun e =>
+    ⟨_,fiberRepresentative_mem n hn hcard k hk e⟩
+  let F : Bool → Quotient (fiberSetoid n k) :=
+    fun e => Quotient.mk (fiberSetoid n k) (R e)
+  have hi : Function.Injective F := by
+    intro e b h
+    change Quotient.mk (fiberSetoid n k) (R e)=Quotient.mk (fiberSetoid n k) (R b) at h
+    have he : (fiberSetoid n k).r (R e) (R b) := Quotient.exact h
+    have hr := fiber_two_representatives n hn hcard k hk (R e).val (R e).property
+    exact hr.unique ((fiberSetoid n k).refl (R e)) he
+  have hs : Function.Surjective F := by
+    intro q
+    refine Quotient.inductionOn q ?_
+    intro P
+    obtain ⟨e,he,_⟩ := fiber_two_representatives n hn hcard k hk P.val P.property
+    refine ⟨e,?_⟩
+    change Quotient.mk (fiberSetoid n k) (R e)=Quotient.mk (fiberSetoid n k) P
+    symm
+    apply Quotient.sound
+    exact he
+  rw [← Nat.card_congr (Equiv.ofBijective F ⟨hi,hs⟩),Nat.card_eq_fintype_card,
+    Fintype.card_bool]
+
 end
 end HackingMath.Paper002
 
@@ -3900,3 +4058,13 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.translateOffset
 #print axioms HackingMath.Paper002.signatureFiber_eq_range
 #print axioms HackingMath.Paper002.signatureFiber_card
+#print axioms HackingMath.Paper002.translationAffine
+#print axioms HackingMath.Paper002.translationAffine_iff
+#print axioms HackingMath.Paper002.fiberRepresentative
+#print axioms HackingMath.Paper002.fiberRepresentative_formula
+#print axioms HackingMath.Paper002.quadraticPart_mem
+#print axioms HackingMath.Paper002.fiberRepresentative_mem
+#print axioms HackingMath.Paper002.representative_second
+#print axioms HackingMath.Paper002.fiber_two_representatives
+#print axioms HackingMath.Paper002.fiberSetoid
+#print axioms HackingMath.Paper002.signatureFiber_quotient_card
