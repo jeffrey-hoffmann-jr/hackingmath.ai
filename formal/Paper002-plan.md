@@ -222,3 +222,14 @@ saturatedPolars via a bijection, then derive its dimension from its
 cardinality. Use the dimension of the exterior square of the observation
 domain to obtain equation (3). The rank endpoint is saturatedWedge_rank.
 The cubic argument and unrestricted signature converse are separate.
+
+## Milestone 3 — saturated probes and contractions
+
+Test the conditional converse for quadratic discrepancies, existence
+of a balanced reference probe, and exclusion of quadratic candidates.
+Show that whenever a first difference is quadratic, agreement on a
+spanning family of saturated probes places that difference in the
+certified offset group. No cubic rigidity or higher-degree exclusion
+is assumed to be complete.
+
+The first rank builds (50423071190, 50423152841) failed on the unqualified exterior power type. Use ExteriorAlgebra.exteriorPower for the type and exteriorPower for the universal property lemmas.

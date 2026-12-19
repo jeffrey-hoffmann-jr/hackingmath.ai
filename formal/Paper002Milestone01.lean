@@ -2637,15 +2637,15 @@ def observationModule (n : ℕ) (k : K) : Module (ZMod 2) (K × traceDual n k) :
 section Wedges
 variable {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
 
-def wedgePair (x y : V) : exteriorPower (ZMod 2) 2 V :=
+def wedgePair (x y : V) : ExteriorAlgebra.exteriorPower (ZMod 2) 2 V :=
   exteriorPower.ιMulti (ZMod 2) 2 ![x,y]
 
 def wedgeSpan (S : V → V → Prop) :
-    Submodule (ZMod 2) (exteriorPower (ZMod 2) 2 V) :=
+    Submodule (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V) :=
   Submodule.span (ZMod 2) {z | ∃ x y, S x y ∧ wedgePair x y=z}
 
 theorem wedgeSpan_annihilator_iff (S : V → V → Prop)
-    (f : Module.Dual (ZMod 2) (exteriorPower (ZMod 2) 2 V)) :
+    (f : Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V)) :
     f ∈ (wedgeSpan S).dualAnnihilator ↔ ∀ x y, S x y → f (wedgePair x y)=0 := by
   rw [Submodule.mem_dualAnnihilator]
   constructor
@@ -2659,7 +2659,7 @@ theorem wedgeSpan_annihilator_iff (S : V → V → Prop)
     exact fun z hz => hle hz
 
 def readWedge (ι : ZMod 2 →+* K)
-    (f : Module.Dual (ZMod 2) (exteriorPower (ZMod 2) 2 V)) (x y : V) : K :=
+    (f : Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V)) (x y : V) : K :=
   ι (f (wedgePair x y))
 
 theorem readWedge_injective (ι : ZMod 2 →+* K) :
@@ -2676,7 +2676,7 @@ theorem readWedge_injective (ι : ZMod 2 →+* K) :
   rwa [he] at ha
 
 theorem readWedge_properties (ι : ZMod 2 →+* K)
-    (f : Module.Dual (ZMod 2) (exteriorPower (ZMod 2) 2 V)) :
+    (f : Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V)) :
     (∀ u v, bit (readWedge ι f u v)) ∧
     (∀ u v w, readWedge ι f (u+v) w=readWedge ι f u w+readWedge ι f v w) ∧
     (∀ u v w, readWedge ι f u (v+w)=readWedge ι f u v+readWedge ι f u w) ∧
@@ -2724,7 +2724,7 @@ theorem readWedge_exists (ι : ZMod 2 →+* K) (A : V → V → K)
     (hl : ∀ u v w, A (u+v) w=A u w+A v w)
     (hr : ∀ u v w, A u (v+w)=A u v+A u w)
     (ha : ∀ u, A u u=0) :
-    ∃ f : Module.Dual (ZMod 2) (exteriorPower (ZMod 2) 2 V), readWedge ι f=A := by
+    ∃ f : Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V), readWedge ι f=A := by
   classical
   have hex (u v : V) : ∃ x : ZMod 2, ι x=A u v := by
     rcases hb u v with h | h
@@ -2836,6 +2836,236 @@ theorem saturatedWedge_rank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   rw [ha,exteriorPower.finrank_eq,hd] at he
   change Module.finrank (ZMod 2) U=_
   omega
+
+-- Section 4. In characteristic two the difference of two candidates is
+-- their sum. On saturated probes agreement of signs determines every
+-- individual second difference, not only the aggregate.
+theorem saturated_agreement_iff [Fintype K] (n : ℕ)
+    (hcard : Fintype.card K=2^n) (k : K) (P : (K × traceDual n k) → K)
+    (hb : ∀ z, bit (P z)) (u v : K × traceDual n k)
+    (hs : saturatedPair n k u v) :
+    signedCorrelation P u v=signedCorrelation (referenceLift n k) u v ↔
+      ∀ z, secondDifference P u v z=secondDifference (referenceLift n k) u v z := by
+  constructor
+  · intro h z
+    rcases hs with hp | hn
+    · exact ((signedCorrelation_pos_iff P u v).mp (h.trans hp) z).trans
+        ((signedCorrelation_pos_iff _ u v).mp hp z).symm
+    · exact ((signedCorrelation_neg_iff P hb u v).mp (h.trans hn) z).trans
+        ((signedCorrelation_neg_iff _ (referenceLift_bit n hcard k) u v).mp hn z).symm
+  · intro he
+    unfold signedCorrelation
+    exact Finset.sum_congr rfl (fun z _ => congrArg bitSign (he z))
+
+theorem secondDifference_split {V : Type*} [AddCommGroup V]
+    (f : V → K) (u v w z : V) :
+    secondDifference f (u+v) w z=
+      secondDifference f u w z+secondDifference f v w (z+u) := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  simp only [secondDifference,← add_assoc]
+  linear_combination -(f (z+u+w)+f (z+u))*h2
+
+theorem secondDifference_constant_iff {V : Type*} [AddCommGroup V] (f : V → K) :
+    (∀ u v z, secondDifference f u v z=secondDifference f u v 0) ↔
+    (∀ u v w, secondDifference f (u+v) w 0=
+      secondDifference f u w 0+secondDifference f v w 0) := by
+  constructor
+  · intro h u v w
+    rw [secondDifference_split,h v w (0+u)]
+  · intro h u v z
+    have he := h z u v
+    rw [secondDifference_split,zero_add] at he
+    exact add_left_cancel he
+
+theorem saturatedOffset_mem_iff [Fintype K] (n : ℕ) (k : K)
+    (f : (K × traceDual n k) → K) (hb : ∀ z, bit (f z)) :
+    f ∈ saturatedOffsetGroup n k ↔
+      (∀ u v z, secondDifference f u v z=secondDifference f u v 0) ∧
+      (∀ u v, saturatedPair n k u v → secondDifference f u v 0=0) := by
+  rw [secondDifference_constant_iff]
+  constructor
+  · rintro ⟨_,_,hl,_,_,_,hv⟩
+    exact ⟨hl,hv⟩
+  · rintro ⟨hl,hv⟩
+    refine ⟨hb,fun u v => secondDifference_bit f hb u v 0,hl,?_,
+      fun u v => secondDifference_swap f u v 0,?_,hv⟩
+    · intro u v w
+      change secondDifference f u (v+w) 0=secondDifference f u v 0+secondDifference f u w 0
+      rw [secondDifference_swap f u (v+w),hl,secondDifference_swap f v u,
+        secondDifference_swap f w u]
+    · intro u
+      have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+      have hu : u+u=0 := by
+        letI := observationModule n k
+        simpa only [two_smul] using ZModModule.char_nsmul_eq_zero 2 u
+      change secondDifference f u u 0=0
+      simp only [secondDifference,zero_add,hu]
+      linear_combination (f u+f 0)*h2
+
+-- Conditional converse: once the discrepancy has constant second
+-- differences, matching saturated signs already forces full agreement.
+theorem signature_iff_saturated_of_quadratic_offset [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (hq : ∀ u v z, secondDifference (fun x => referenceLift n k x+P x) u v z=
+      secondDifference (fun x => referenceLift n k x+P x) u v 0) :
+    sameSignature P (referenceLift n k) ↔
+      (∀ u v, saturatedPair n k u v →
+        signedCorrelation P u v=signedCorrelation (referenceLift n k) u v) := by
+  constructor
+  · exact fun h u v _ => h u v
+  · intro h
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    let f := fun z => referenceLift n k z+P z
+    have hf (z) : bit (f z) := bit_add _ _ (referenceLift_bit n hcard k z) (hb z)
+    have hm : f ∈ saturatedOffsetGroup n k := by
+      refine (saturatedOffset_mem_iff n k f hf).mpr ⟨hq,?_⟩
+      intro u v hs
+      have he := (saturated_agreement_iff n hcard k P hb u v hs).mp (h u v hs) 0
+      unfold f
+      rw [secondDifference_add,he]
+      linear_combination secondDifference (referenceLift n k) u v 0*h2
+    have he : (fun z => referenceLift n k z+f z)=P := by
+      funext z
+      unfold f
+      linear_combination referenceLift n k z*h2
+    have hh := saturatedOffset_compatible n hn hcard k hk f hm
+    rwa [he] at hh
+
+-- A fixed second input of one suffices for a balanced reference probe.
+theorem reference_zero_probe [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    ∃ a : K, signedCorrelation (referenceLift n k) (a,0) (1,0)=0 := by
+  have he : ∃ a : K, ¬ (cubeB a 1=0 ∨ cubeB a 1=k) := by
+    by_contra h
+    apply (one_ne_zero : (1:K)≠0)
+    apply translation_parameter_injective n hn hcard k
+    intro a
+    have ha : cubeB a 1=0 ∨ cubeB a 1=k := by
+      by_contra hh
+      exact h ⟨a,hh⟩
+    rw [(artinSchreier_kernel k _).mpr ha]
+    exact ((artinSchreier_kernel k (cubeB a 0)).mpr (Or.inl (by simp [cubeB]))).symm
+  obtain ⟨a,ha⟩ := he
+  exact ⟨a,reference_nonsingular_zero n (by omega) hcard k hk a 1 0 0
+    (fun h => ha (Or.inl h)) (fun h => ha (Or.inr h))⟩
+
+theorem constant_second_nonzero {V : Type*} [AddCommGroup V] [Fintype V]
+    (P : V → K) (u v : V)
+    (h : ∀ z, secondDifference P u v z=secondDifference P u v 0) :
+    signedCorrelation P u v≠0 := by
+  classical
+  have he : signedCorrelation P u v=
+      ∑ _z : V, bitSign (secondDifference P u v 0) :=
+    Finset.sum_congr rfl (fun z _ => congrArg bitSign (h z))
+  rw [he,Finset.sum_const,Finset.card_univ,nsmul_eq_mul]
+  apply mul_ne_zero
+  · exact_mod_cast (Fintype.card_pos : 0 < Fintype.card V).ne'
+  · unfold bitSign
+    split <;> norm_num
+
+theorem quadratic_candidate_excluded [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (P : (K × traceDual n k) → K)
+    (hq : ∀ u v z, secondDifference P u v z=secondDifference P u v 0) :
+    ¬ sameSignature P (referenceLift n k) := by
+  intro h
+  obtain ⟨a,ha⟩ := reference_zero_probe n hn hcard k hk
+  exact constant_second_nonzero P (a,0) (1,0) (hq _ _) ((h _ _).trans ha)
+
+def firstDifference {V : Type*} [AddCommGroup V] (P : V → K) (a z : V) : K :=
+  P (z+a)+P z
+
+theorem second_first_commute {V : Type*} [AddCommGroup V] (P : V → K) (a u v z : V) :
+    secondDifference (firstDifference P a) u v z=
+      secondDifference P u v (z+a)+secondDifference P u v z := by
+  unfold secondDifference firstDifference
+  rw [show z+u+v+a=z+a+u+v by abel,show z+u+a=z+a+u by abel,
+    show z+v+a=z+a+v by abel]
+  ring
+
+theorem saturated_first_vanish [Fintype K] (n : ℕ) (k : K)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (a u v : K × traceDual n k) (hs : saturatedPair n k u v)
+    (he : signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (z : K × traceDual n k) :
+    secondDifference (firstDifference P a) u v z=0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  rw [second_first_commute]
+  rcases hs with hp | hn
+  · have h := (signedCorrelation_pos_iff P u v).mp (he.trans hp)
+    rw [h,h,add_zero]
+  · have h := (signedCorrelation_neg_iff P hb u v).mp (he.trans hn)
+    rw [h,h]
+    linear_combination h2
+
+theorem cubic_contraction_mem [Fintype K] (n : ℕ) (k : K)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, saturatedPair n k u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (a : K × traceDual n k)
+    (hc : ∀ u v z, secondDifference (firstDifference P a) u v z=
+      secondDifference (firstDifference P a) u v 0) :
+    firstDifference P a ∈ saturatedOffsetGroup n k := by
+  have hf (z) : bit (firstDifference P a z) := bit_add _ _ (hb (z+a)) (hb z)
+  refine (saturatedOffset_mem_iff n k _ hf).mpr ⟨hc,?_⟩
+  exact fun u v hs => saturated_first_vanish n k P hb a u v hs (he u v hs) 0
+
+-- Only a generating set of wedges is needed to test a quadratic offset.
+theorem quadratic_vanish_span {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (S T : V → V → Prop) (hspan : wedgeSpan T ≤ wedgeSpan S)
+    (f : V → K) (hb : ∀ z, bit (f z))
+    (hq : ∀ u v z, secondDifference f u v z=secondDifference f u v 0)
+    (hs : ∀ u v, S u v → secondDifference f u v 0=0) :
+    ∀ u v, T u v → secondDifference f u v 0=0 := by
+  let A (u v : V) := secondDifference f u v 0
+  have hL := (secondDifference_constant_iff f).mp hq
+  have hR (u v w : V) : A u (v+w)=A u v+A u w := by
+    unfold A
+    rw [secondDifference_swap f u (v+w),hL,secondDifference_swap f v u,
+      secondDifference_swap f w u]
+  have ha (u : V) : A u u=0 := by
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have hu : u+u=0 := by
+      simpa only [two_smul] using ZModModule.char_nsmul_eq_zero 2 u
+    simp only [A,secondDifference,zero_add,hu]
+    linear_combination (f u+f 0)*h2
+  let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
+  obtain ⟨g,hg⟩ := readWedge_exists ι A (fun u v => secondDifference_bit f hb u v 0)
+    hL hR ha
+  have hm : g ∈ (wedgeSpan S).dualAnnihilator := by
+    apply (wedgeSpan_annihilator_iff S g).mpr
+    intro u v h
+    apply ι.injective
+    rw [map_zero]
+    change readWedge ι g u v=0
+    rw [hg]
+    exact hs u v h
+  have ht : g ∈ (wedgeSpan T).dualAnnihilator := by
+    rw [Submodule.mem_dualAnnihilator] at hm ⊢
+    exact fun z hz => hm z (hspan hz)
+  intro u v h
+  change A u v=0
+  rw [← hg]
+  unfold readWedge
+  rw [(wedgeSpan_annihilator_iff T g).mp ht u v h,map_zero]
+
+theorem cubic_contraction_of_spanning [Fintype K] (n : ℕ) (k : K)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hs : ∀ u v, S u v → saturatedPair n k u v)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (a : K × traceDual n k)
+    (hc : ∀ u v z, secondDifference (firstDifference P a) u v z=
+      secondDifference (firstDifference P a) u v 0) :
+    firstDifference P a ∈ saturatedOffsetGroup n k := by
+  letI := observationModule n k
+  have hf (z) : bit (firstDifference P a z) := bit_add _ _ (hb (z+a)) (hb z)
+  refine (saturatedOffset_mem_iff n k _ hf).mpr ⟨hc,?_⟩
+  apply quadratic_vanish_span S (saturatedPair n k) hspan _ hf hc
+  exact fun u v h => saturated_first_vanish n k P hb a u v (hs u v h) (he u v h) 0
 
 end
 end HackingMath.Paper002
@@ -2977,3 +3207,17 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.readWedge_exists
 #print axioms HackingMath.Paper002.saturatedWedge_annihilator_card
 #print axioms HackingMath.Paper002.saturatedWedge_rank
+#print axioms HackingMath.Paper002.saturated_agreement_iff
+#print axioms HackingMath.Paper002.secondDifference_split
+#print axioms HackingMath.Paper002.secondDifference_constant_iff
+#print axioms HackingMath.Paper002.saturatedOffset_mem_iff
+#print axioms HackingMath.Paper002.signature_iff_saturated_of_quadratic_offset
+#print axioms HackingMath.Paper002.reference_zero_probe
+#print axioms HackingMath.Paper002.constant_second_nonzero
+#print axioms HackingMath.Paper002.quadratic_candidate_excluded
+#print axioms HackingMath.Paper002.firstDifference
+#print axioms HackingMath.Paper002.second_first_commute
+#print axioms HackingMath.Paper002.saturated_first_vanish
+#print axioms HackingMath.Paper002.cubic_contraction_mem
+#print axioms HackingMath.Paper002.quadratic_vanish_span
+#print axioms HackingMath.Paper002.cubic_contraction_of_spanning
