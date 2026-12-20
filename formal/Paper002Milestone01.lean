@@ -4609,6 +4609,7 @@ theorem equal_cube_character [Fintype K] (d : ℕ) (hd : 0 < d)
     rw [div_pow,he,div_self (pow_ne_zero _ hb)]
   simp_rw [← mem_powers_iff_mem_zpowers] at hg
   obtain ⟨j,hj⟩ := hg v
+  change g^j=v at hj
   have hdvd : orderOf g ∣ j*d := by
     apply orderOf_dvd_iff_pow_eq_one.mpr
     rw [pow_mul,hj,hv]
@@ -4676,6 +4677,469 @@ theorem saturatedCertificate_odd_cases [Fintype K] (n m : ℕ)
     rw [mul_one,← pow_mul,ht,show 2*Fintype.card K-1=Fintype.card K+(Fintype.card K-1) by omega,
       pow_add,FiniteField.pow_card,FiniteField.pow_card_sub_one_eq_one k hk,mul_one]
   exact saturatedCertificate_scale n 1 k (k^t) (pow_ne_zero _ hk) hs m c
+
+-- The two nonidentity characters of the release representatives are
+-- distinguished by identities in the field itself.
+theorem saturatedCertificate_character_pair [Fintype K] (n m d : ℕ) (hd : 0 < d)
+    (hsize : Fintype.card K-1=3*d) (a b : K)
+    (hp : (a^d)^2+a^d+1=0 ∧ a^d+b^d=1)
+    (c1 : saturatedCertificate n (1:K) m)
+    (ca : saturatedCertificate n a m) (cb : saturatedCertificate n b m)
+    (k : K) (hk : k≠0) : saturatedCertificate n k m := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  obtain ⟨hu,hv⟩ := hp
+  have h0 : a^d≠0 := by
+    intro h
+    rw [h] at hu
+    simp at hu
+  have h1 : a^d≠1 := by
+    intro h
+    rw [h] at hu
+    apply (one_ne_zero : (1:K)≠0)
+    linear_combination hu - h2
+  have hb0 : b^d≠0 := by
+    intro h
+    rw [h,add_zero] at hv
+    exact h1 hv
+  have hb1 : b^d≠1 := by
+    intro h
+    rw [h] at hv
+    exact h0 (add_right_cancel (hv.trans (zero_add _).symm))
+  have hab : a^d≠b^d := by
+    intro h
+    rw [← h] at hv
+    apply (one_ne_zero : (1:K)≠0)
+    linear_combination a^d*h2 - hv
+  exact saturatedCertificate_three_reps n m d hd hsize a b
+    (fun h => h0 (by rw [h,zero_pow hd.ne'])) (fun h => hb0 (by rw [h,zero_pow hd.ne']))
+    h1 hb1 hab c1 ca cb k hk
+
+-- Release polynomials in the binary polynomial basis. Each reduction
+-- exhibits its multiples of the modulus and of 2 for the kernel to check.
+
+set_option maxHeartbeats 3000000 in
+theorem release_characters_8 (x : K) (hp : x^8+x^4+x^3+x+1=0) :
+    (x^85)^2+x^85+1=0 ∧ x^85+(x^2)^85=1 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have a10 : (x)^10=x^6+x^5+x^3+x^2 := by
+    linear_combination (x^2)*hp + (-x^6-x^5-x^3-x^2)*h2
+  have a21 : (x)^21=x^5+x^4+x^2+1 := by
+    rw [show (21 : ℕ)=10*2+1 by decide,pow_add (x) (10*2) 1,pow_mul (x) 10 2,a10,pow_one]
+    linear_combination (x^5+x^3+x+1)*hp + (x^12+x^10+x^9-x^5-2*x^4-x^3-x^2-x-1)*h2
+  have a42 : (x)^42=x^6+x^5+x^2+x := by
+    rw [show (42 : ℕ)=21*2 by decide,pow_mul (x) 21 2,a21]
+    linear_combination (x^2+1)*hp + (x^9+x^7+x^4-x^3-x)*h2
+  have a85 : (x)^85=x^7+x^5+x^4+x^3+x^2+1 := by
+    rw [show (85 : ℕ)=42*2+1 by decide,pow_add (x) (42*2) 1,pow_mul (x) 42 2,a42,pow_one]
+    linear_combination (x^5+x^3+x+1)*hp + (x^12+x^8-x^6-x^5-x^4-x^3-x^2-x-1)*h2
+  have b85 : (x^2)^85=x^7+x^5+x^4+x^3+x^2 := by
+    rw [← pow_mul,mul_comm 2 85,pow_mul,a85]
+    linear_combination (x^6+x+1)*hp + (x^12+x^11+x^10+x^9+x^8+2*x^7+x^6+x^5-x)*h2
+  rw [a85,b85]
+  constructor
+  · linear_combination (x^6+x+1)*hp + (x^12+x^11+x^10+x^9+x^8+3*x^7+x^6+2*x^5+x^4+x^3+x^2-x+1)*h2
+  · linear_combination (x^7+x^5+x^4+x^3+x^2)*h2
+
+set_option maxHeartbeats 3000000 in
+theorem release_characters_10 (x : K) (hp : x^10+x^3+1=0) :
+    (x^341)^2+x^341+1=0 ∧ x^341+(x+1)^341=1 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have a10 : (x)^10=x^3+1 := by
+    linear_combination (1)*hp + (-x^3-1)*h2
+  have a21 : (x)^21=x^7+x := by
+    rw [show (21 : ℕ)=10*2+1 by decide,pow_add (x) (10*2) 1,pow_mul (x) 10 2,a10,pow_one]
+    linear_combination (x^4)*h2
+  have a42 : (x)^42=x^7+x^4+x^2 := by
+    rw [show (42 : ℕ)=21*2 by decide,pow_mul (x) 21 2,a21]
+    linear_combination (x^4)*hp + (x^8-x^7-x^4)*h2
+  have a85 : (x)^85=x^9+x^8 := by
+    rw [show (85 : ℕ)=42*2+1 by decide,pow_add (x) (42*2) 1,pow_mul (x) 42 2,a42,pow_one]
+    linear_combination (x^5)*hp + (x^12+x^10-x^8+x^7)*h2
+  have a170 : (x)^170=x^9+x^8+x^6+x^4+x := by
+    rw [show (170 : ℕ)=85*2 by decide,pow_mul (x) 85 2,a85]
+    linear_combination (x^8+x^6+x)*hp + (x^17-x^11-x^9-x^8-x^6-x^4-x)*h2
+  have a341 : (x)^341=x^7+x^6+x^5+x^3+x^2+1 := by
+    rw [show (341 : ℕ)=170*2+1 by decide,pow_add (x) (170*2) 1,pow_mul (x) 170 2,a170,pow_one]
+    linear_combination (x^9+x^7+x^3+x^2+1)*hp + (x^18+x^16+x^15+x^14+x^13-x^12+2*x^11+x^8-x^7-x^5-x^3-x^2-1)*h2
+  have b2 : (x+1)^2=x^2+1 := by
+    linear_combination (x)*h2
+  have b5 : (x+1)^5=x^5+x^4+x+1 := by
+    rw [show (5 : ℕ)=2*2+1 by decide,pow_add (x+1) (2*2) 1,pow_mul (x+1) 2 2,b2,pow_one]
+    linear_combination (x^3+x^2)*h2
+  have b10 : (x+1)^10=x^8+x^3+x^2 := by
+    rw [show (10 : ℕ)=5*2 by decide,pow_mul (x+1) 5 2,b5]
+    linear_combination (1)*hp + (x^9+x^6+2*x^5+x^4-x^3+x)*h2
+  have b21 : (x+1)^21=x^9+x^5+x^4+x^3+1 := by
+    rw [show (21 : ℕ)=10*2+1 by decide,pow_add (x+1) (10*2) 1,pow_mul (x+1) 10 2,b10,pow_one]
+    linear_combination (x^7+x^6+1)*hp + (x^12+2*x^11-x^9+x^6+x^5-x^3-1)*h2
+  have b42 : (x+1)^42=x^6+x^4+x^3+x := by
+    rw [show (42 : ℕ)=21*2 by decide,pow_mul (x+1) 21 2,b21]
+    linear_combination (x^8+x+1)*hp + (x^14+x^13+x^12-x^11+2*x^9+x^8+x^7+x^5-x)*h2
+  have b85 : (x+1)^85=x^9+x^8+x^7+x^5 := by
+    rw [show (85 : ℕ)=42*2+1 by decide,pow_add (x+1) (42*2) 1,pow_mul (x+1) 42 2,b42,pow_one]
+    linear_combination (x^3+x^2)*hp + (x^11+2*x^10+x^9+2*x^8+2*x^7+x^6+x^5+x^4)*h2
+  have b170 : (x+1)^170=x^9+x^8+x^7+x^6+x^3+x+1 := by
+    rw [show (170 : ℕ)=85*2 by decide,pow_mul (x+1) 85 2,b85]
+    linear_combination (x^8+x^6+x^4+x+1)*hp + (x^17+x^16+x^15+x^14+x^13+x^12-x^11-x^9-x^8-x^7-x^6-x^4-x^3-x-1)*h2
+  have b341 : (x+1)^341=x^7+x^6+x^5+x^3+x^2 := by
+    rw [show (341 : ℕ)=170*2+1 by decide,pow_add (x+1) (170*2) 1,pow_mul (x+1) 170 2,b170,pow_one]
+    linear_combination (x^9+x^8+x^7+x^6+x^5+x^4+x^3+x+1)*hp + (x^18+2*x^17+3*x^16+3*x^15+2*x^14+2*x^13+2*x^12+2*x^11+4*x^10+4*x^9+3*x^8+2*x^7+x^4+x^2+x)*h2
+  rw [a341,b341]
+  constructor
+  · linear_combination (x^4+x^2+1)*hp + (x^13+x^12+x^11+x^10+2*x^9+2*x^8+2*x^7+2*x^6+2*x^5+x^3+x^2+1)*h2
+  · linear_combination (x^7+x^6+x^5+x^3+x^2)*h2
+
+set_option maxHeartbeats 3000000 in
+theorem release_characters_12 (x : K) (hp : x^12+x^6+x^4+x+1=0) :
+    (x^1365)^2+x^1365+1=0 ∧ x^1365+(x+1)^1365=1 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have a21 : (x)^21=x^10+x^5+x^4+x^3+x^2+x := by
+    linear_combination (x^9+x^3+x)*hp + (-x^15-x^13-x^10-x^9-x^7-x^5-x^4-x^3-x^2-x)*h2
+  have a42 : (x)^42=x^10+x^9+x^8+x^6+x^3+x+1 := by
+    rw [show (42 : ℕ)=21*2 by decide,pow_mul (x) 21 2,a21]
+    linear_combination (x^8+x^2+1)*hp + (x^15+x^13+x^11+2*x^7+x^6+2*x^5+x^4-x-1)*h2
+  have a85 : (x)^85=x^10+x^9+x^8+x^6+x^4+x^2 := by
+    rw [show (85 : ℕ)=42*2+1 by decide,pow_add (x) (42*2) 1,pow_mul (x) 42 2,a42,pow_one]
+    linear_combination (x^9+x^7+x^5+x^3+x)*hp + (x^20+x^19+x^18+x^17+x^16+x^14+2*x^12+x^11+2*x^10-x^9-x^6)*h2
+  have a170 : (x)^170=x^9+x^7+x^6+x^5+x^4+x^3+x^2+x+1 := by
+    rw [show (170 : ℕ)=85*2 by decide,pow_mul (x) 85 2,a85]
+    linear_combination (x^8+x^6+x^4+x^2+1)*hp + (x^19+x^18+x^17+x^16+x^15+x^14+x^13+x^12+x^11+x^10-x^9-x^7-x^6-x^5-x^4-x^3-x^2-x-1)*h2
+  have a341 : (x)^341=x^8+x^7+x^5+x^4+x := by
+    rw [show (341 : ℕ)=170*2+1 by decide,pow_add (x) (170*2) 1,pow_mul (x) 170 2,a170,pow_one]
+    linear_combination (x^7+x^3)*hp + (x^17+x^16+x^15+2*x^14+2*x^13+3*x^12+3*x^11+4*x^10+3*x^9+3*x^8+2*x^7+3*x^6+2*x^5+x^4+x^3+x^2)*h2
+  have a682 : (x)^682=x^8+x^6+x^5+x^4+x^3 := by
+    rw [show (682 : ℕ)=341*2 by decide,pow_mul (x) 341 2,a341]
+    linear_combination (x^4+x^2)*hp + (x^15+x^13+2*x^12+x^11+2*x^9-x^4-x^3)*h2
+  have a1365 : (x)^1365=x^6+x^2+x := by
+    rw [show (1365 : ℕ)=682*2+1 by decide,pow_add (x) (682*2) 1,pow_mul (x) 682 2,a682,pow_one]
+    linear_combination (x^5+x)*hp + (x^15+x^14+x^13+2*x^12+x^11+2*x^10+x^9+x^8-x^6-x^5-x^2-x)*h2
+  have b2 : (x+1)^2=x^2+1 := by
+    linear_combination (x)*h2
+  have b5 : (x+1)^5=x^5+x^4+x+1 := by
+    rw [show (5 : ℕ)=2*2+1 by decide,pow_add (x+1) (2*2) 1,pow_mul (x+1) 2 2,b2,pow_one]
+    linear_combination (x^3+x^2)*h2
+  have b10 : (x+1)^10=x^10+x^8+x^2+1 := by
+    rw [show (10 : ℕ)=5*2 by decide,pow_mul (x+1) 5 2,b5]
+    linear_combination (x^9+x^6+2*x^5+x^4+x)*h2
+  have b21 : (x+1)^21=x^11+x^8+x^6+x := by
+    rw [show (21 : ℕ)=10*2+1 by decide,pow_add (x+1) (10*2) 1,pow_mul (x+1) 10 2,b10,pow_one]
+    linear_combination (x^9+x^8+x^5+x^4+x^3+x^2+x+1)*hp + (x^19+x^18-x^15-x^14+x^11+x^10-x^9-x^8-x^7-2*x^6-x^5-x^4-x)*h2
+  have b42 : (x+1)^42=x^11+x^10+x^8+x^4+x^3+x+1 := by
+    rw [show (42 : ℕ)=21*2 by decide,pow_mul (x+1) 21 2,b21]
+    linear_combination (x^10+x^2+1)*hp + (x^19+x^17+x^12-x^11-x^10+x^9-x^8+x^7-x^6-x^4-x^3-x-1)*h2
+  have b85 : (x+1)^85=x^9+x^6+x^5+x^3+1 := by
+    rw [show (85 : ℕ)=42*2+1 by decide,pow_add (x+1) (42*2) 1,pow_mul (x+1) 42 2,b42,pow_one]
+    linear_combination (x^11+x^10+x^9+x^8+x)*hp + (x^22+x^21+x^20+2*x^19+x^18+x^16+2*x^15+2*x^14+2*x^13+4*x^12+3*x^11+x^10+x^9+2*x^8+x^7+x^6+2*x^5+3*x^4+x^3+x^2+x)*h2
+  have b170 : (x+1)^170=x^7+1 := by
+    rw [show (170 : ℕ)=85*2 by decide,pow_mul (x+1) 85 2,b85]
+    linear_combination (x^6)*hp + (x^15+x^14+x^12+x^11+2*x^9+x^8-x^7+x^6+x^5+x^3)*h2
+  have b341 : (x+1)^341=x^9+x^8+x^7+x^6+x^4+x^2+x+1 := by
+    rw [show (341 : ℕ)=170*2+1 by decide,pow_add (x+1) (170*2) 1,pow_mul (x+1) 170 2,b170,pow_one]
+    linear_combination (x^3+x^2)*hp + (-x^9-x^6-x^4-x^3-x^2)*h2
+  have b682 : (x+1)^682=x^8+x^7+x^5+x^3+1 := by
+    rw [show (682 : ℕ)=341*2 by decide,pow_mul (x+1) 341 2,b341]
+    linear_combination (x^6+x^4+x^2)*hp + (x^17+x^16+2*x^15+x^14+2*x^13+x^12+2*x^11+2*x^10+3*x^9+2*x^8+x^7+x^6+x^4+x^2+x)*h2
+  have b1365 : (x+1)^1365=x^6+x^2+x+1 := by
+    rw [show (1365 : ℕ)=682*2+1 by decide,pow_add (x+1) (682*2) 1,pow_mul (x+1) 682 2,b682,pow_one]
+    linear_combination (x^5+x^4+x^3+x^2)*hp + (x^16+x^15+x^14+2*x^13+2*x^12+2*x^11+x^10+x^9+2*x^8+x^7-x^2)*h2
+  rw [a1365,b1365]
+  constructor
+  · linear_combination (1)*hp + (x^8+x^7+x^3+x^2)*h2
+  · linear_combination (x^6+x^2+x)*h2
+
+theorem saturatedCertificate_release_8 [Fintype K] (m : ℕ)
+    (hcard : Fintype.card K=2^8) (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (c1 : saturatedCertificate 8 (1:K) m)
+    (ca : saturatedCertificate 8 x m) (cb : saturatedCertificate 8 (x^2) m)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k m :=
+  saturatedCertificate_character_pair 8 m 85 (by decide)
+    (by rw [hcard]; decide) x (x^2) (release_characters_8 x hp) c1 ca cb k hk
+
+theorem saturatedCertificate_release_10 [Fintype K] (m : ℕ)
+    (hcard : Fintype.card K=2^10) (x : K) (hp : x^10+x^3+1=0)
+    (c1 : saturatedCertificate 10 (1:K) m)
+    (ca : saturatedCertificate 10 x m) (cb : saturatedCertificate 10 (x+1) m)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k m :=
+  saturatedCertificate_character_pair 10 m 341 (by decide)
+    (by rw [hcard]; decide) x (x+1) (release_characters_10 x hp) c1 ca cb k hk
+
+theorem saturatedCertificate_release_12 [Fintype K] (m : ℕ)
+    (hcard : Fintype.card K=2^12) (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (c1 : saturatedCertificate 12 (1:K) m)
+    (ca : saturatedCertificate 12 x m) (cb : saturatedCertificate 12 (x+1) m)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k m :=
+  saturatedCertificate_character_pair 12 m 1365 (by decide)
+    (by rw [hcard]; decide) x (x+1) (release_characters_12 x hp) c1 ca cb k hk
+
+-- One packed row of u vᵀ + v uᵀ. Bit j is the coefficient of
+-- e_i ∧ e_j over F₂. Both orders are checked, including the zero diagonal.
+def binaryWedgeRow (i u v : ℕ) : ℕ :=
+  (if u.testBit i then v else 0) ^^^ (if v.testBit i then u else 0)
+
+theorem binaryWedgeRow_bit (i j u v : ℕ) :
+    (binaryWedgeRow i u v).testBit j =
+      ((u.testBit i && v.testBit j) ^^ (v.testBit i && u.testBit j)) := by
+  cases hu : u.testBit i <;> cases hv : v.testBit i <;>
+    simp [binaryWedgeRow,hu,hv,Nat.testBit_xor]
+
+theorem binaryWedgeRow_fold (rows : List (ℕ × ℕ × ℕ)) (i j s : ℕ) :
+    (rows.foldl (fun a r => a ^^^ binaryWedgeRow i r.1 r.2.1) s).testBit j =
+      rows.foldl (fun b r => b ^^
+        ((r.1.testBit i && r.2.1.testBit j) ^^ (r.2.1.testBit i && r.1.testBit j)))
+        (s.testBit j) := by
+  induction rows generalizing s with
+  | nil => rfl
+  | cons r rs ih =>
+    simp only [List.foldl_cons,ih,Nat.testBit_xor,binaryWedgeRow_bit]
+
+def packedRelationCheck (m : ℕ) (rows : List (ℕ × ℕ × ℕ)) : Bool :=
+  (rows.all (fun r => 0 < r.1 && r.1 < 2^m && 0 < r.2.1 && r.2.1 < 2^m &&
+    r.1 != r.2.1 && r.2.2 < 2) &&
+  (rows.foldl (fun s r => s ^^^ r.2.2) 0 == 1)) &&
+  (List.range m).all (fun i =>
+    rows.foldl (fun s r => s ^^^ binaryWedgeRow i r.1 r.2.1) 0 == 0)
+
+theorem packedRelationCheck_sound (m : ℕ) (rows : List (ℕ × ℕ × ℕ))
+    (h : packedRelationCheck m rows=true) :
+    rows.foldl (fun s r => s ^^^ r.2.2) 0=1 ∧
+    ∀ i < m, ∀ j : ℕ, rows.foldl (fun b r => b ^^
+      ((r.1.testBit i && r.2.1.testBit j) ^^ (r.2.1.testBit i && r.1.testBit j)))
+      false=false := by
+  simp only [packedRelationCheck,Bool.and_eq_true,List.all_eq_true,
+    List.mem_range,beq_iff_eq] at h
+  refine ⟨h.1.2,?_⟩
+  intro i hi j
+  have hb := congrArg (fun z : ℕ => z.testBit j) (h.2 i hi)
+  simpa only [binaryWedgeRow_fold,Nat.zero_testBit] using hb
+
+-- Data below are selected from the archived bases plus their extra probe.
+-- The finite replay checks each triple against the archived directions and
+-- the recomputed sign. The Lean kernel checks every displayed relation.
+
+def releaseRows_7_1 : List (ℕ × ℕ × ℕ) :=
+  [(128,2048,0),(128,4096,0),(256,512,0),(256,2048,0),(256,4096,0),
+   (1024,2048,0),(7432,2115,0),(264,4163,0),(6153,224,0),(137,352,0),
+   (6411,246,1),(4619,374,0),(1291,1142,0),(5771,118,1),(6414,211,1),
+   (4878,339,0),(5390,1107,0),(7182,2131,1),(5134,4179,0),(3726,83,1),
+   (15,34,0),(1551,290,1),(2063,1058,1),(2959,34,1),(25,107,0),
+   (1433,363,1)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_7_1 : packedRelationCheck 13 releaseRows_7_1=true := by
+  decide +kernel
+
+def releaseRows_8_1 : List (ℕ × ℕ × ℕ) :=
+  [(256,512,0),(256,4096,0),(256,8192,0),(512,2048,0),(512,8192,0),
+   (1024,16384,0),(2048,4096,0),(2048,8192,0),(2048,16384,0),(4096,16384,0),
+   (1,188,0),(16385,700,0),(10242,437,1),(10242,693,1),(16898,1205,0),
+   (4098,2229,1),(4866,4277,0),(23042,8373,1),(4,248,0),(28932,1272,0),
+   (27652,8440,1),(7684,248,0),(6,16,0),(9734,272,1),(26630,528,1),
+   (20998,1040,1),(6150,8208,0),(24326,16,0),(11,85,0),(23307,16469,1),
+   (26636,469,1),(12300,213,0),(13,39,0),(22541,551,1)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_8_1 : packedRelationCheck 15 releaseRows_8_1=true := by
+  decide +kernel
+
+def releaseRows_8_2 : List (ℕ × ℕ × ℕ) :=
+  [(256,2048,0),(256,4096,0),(256,8192,0),(512,16384,0),(1024,2048,0),
+   (1024,4096,0),(1024,8192,0),(2048,16384,0),(4096,16384,0),(8192,16384,0),
+   (1,42,0),(12801,298,0),(25345,2090,0),(18945,4138,0),(13057,8234,1),
+   (18945,16426,0),(5,40,0),(20229,552,0),(9,180,0),(4873,8372,1),
+   (2569,16564,0),(9225,180,0),(10,181,0),(14346,1205,1),(24842,16565,1),
+   (25610,181,0),(18699,464,1),(14603,720,1),(12555,2256,0),(27659,208,0),
+   (12,243,0),(11532,755,1)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_8_2 : packedRelationCheck 15 releaseRows_8_2=true := by
+  decide +kernel
+
+def releaseRows_8_4 : List (ℕ × ℕ × ℕ) :=
+  [(256,512,0),(256,1024,0),(256,2048,0),(256,4096,0),(512,2048,0),
+   (512,4096,0),(512,16384,0),(1024,8192,0),(2048,4096,0),(2048,8192,0),
+   (4096,8192,0),(4096,16384,0),(8192,16384,0),(1,40,0),(27649,296,1),
+   (26625,552,1),(24833,4136,1),(24582,712,1),(21766,200,0),(15626,1078,1),
+   (27914,8246,0),(11,225,0),(267,737,0),(18699,1249,0),(11275,4321,1),
+   (29707,8417,0),(9483,16609,0),(12,21,0),(20492,533,1)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_8_4 : packedRelationCheck 15 releaseRows_8_4=true := by
+  decide +kernel
+
+def releaseRows_9_1 : List (ℕ × ℕ × ℕ) :=
+  [(512,1024,0),(512,2048,0),(512,32768,0),(1024,2048,0),(1024,4096,0),
+   (1024,16384,0),(1024,32768,0),(2048,32768,0),(4096,8192,0),(8192,16384,0),
+   (8192,65536,0),(16384,65536,0),(32768,65536,0),(2,233,0),(1026,8425,0),
+   (14338,65769,1),(108034,233,1),(4,218,0),(104452,1242,1),(16388,2266,1),
+   (5124,4314,1),(89092,8410,1),(5636,218,1),(123910,771,0),(57350,1283,0),
+   (34310,33027,0),(4102,259,1),(11,470,0),(19467,8662,0),(116235,16854,0),
+   (68619,66006,1),(92173,758,1),(123405,4342,1),(57357,8438,1),(10765,33014,1),
+   (21518,1280,0),(45582,4352,0),(57358,65792,1),(51214,256,1),(16,493,0),
+   (121360,16877,0)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_9_1 : packedRelationCheck 17 releaseRows_9_1=true := by
+  decide +kernel
+
+def releaseRows_10_1 : List (ℕ × ℕ × ℕ) :=
+  [(1024,4096,0),(1024,16384,0),(1024,32768,0),(2048,16384,0),(2048,65536,0),
+   (4096,8192,0),(4096,32768,0),(4096,65536,0),(4096,262144,0),(8192,16384,0),
+   (8192,32768,0),(8192,65536,0),(8192,131072,0),(16384,32768,0),(16384,65536,0),
+   (16384,131072,0),(16384,262144,0),(32768,65536,0),(32768,131072,0),(65536,131072,0),
+   (65536,262144,0),(143361,1260,0),(21505,2284,0),(169985,16620,0),(265217,131308,0),
+   (5,619,0),(82949,1643,1),(299013,2667,0),(303109,4715,0),(69637,17003,1),
+   (253957,33387,0),(259077,66155,0),(205829,131691,0),(446469,262763,0),(321541,619,0),
+   (81926,1882,1),(28678,2906,0),(307206,4954,0),(254982,9050,0),(221190,33626,0),
+   (184326,263002,0),(73735,4946,0),(98311,17234,0),(37895,33618,1),(78855,66386,1),
+   (508935,131922,1),(69639,262994,1),(11,609,0),(380939,2657,0),(155659,131681,0),
+   (449547,609,0),(13,982,0),(431117,3030,1),(295949,17366,1),(450573,982,0),
+   (14,822,0),(323598,2870,0)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_10_1 : packedRelationCheck 19 releaseRows_10_1=true := by
+  decide +kernel
+
+def releaseRows_10_2 : List (ℕ × ℕ × ℕ) :=
+  [(1024,2048,0),(1024,8192,0),(1024,16384,0),(1024,32768,0),(1024,65536,0),
+   (1024,131072,0),(1024,262144,0),(2048,8192,0),(2048,16384,0),(2048,32768,0),
+   (2048,65536,0),(4096,16384,0),(4096,65536,0),(4096,131072,0),(8192,16384,0),
+   (8192,32768,0),(8192,131072,0),(16384,32768,0),(16384,131072,0),(32768,65536,0),
+   (65536,131072,0),(65536,262144,0),(131072,262144,0),(163841,2182,1),(479233,4230,1),
+   (325633,8326,1),(204801,16518,0),(1,65670,0),(210945,131206,1),(51201,262278,0),
+   (72705,134,0),(2,44,0),(2,1068,0),(38914,8236,0),(356354,16428,1),
+   (45058,65580,0),(87042,44,0),(4,843,0),(376836,1867,1),(81924,2891,1),
+   (376836,4939,1),(317444,9035,0),(167940,17227,0),(223236,66379,0),(430084,131915,1),
+   (157700,262987,0),(349188,843,0),(5,386,0),(348165,8578,1),(249861,16770,0),
+   (393221,65922,0),(333829,131458,0),(45061,262530,0),(296967,5027,1),(133127,9123,0),
+   (149511,17315,0),(54279,33699,1),(333831,263075,1),(122887,931,0),(8,694,0),
+   (442376,2742,0),(241672,4790,1),(108552,8886,0),(430088,17078,1),(483336,66230,0),
+   (409609,1079,1),(337929,2103,1),(10249,16439,1),(493577,32823,1),(28681,65591,0),
+   (358409,262199,1),(268298,4161,0),(235530,8257,1),(112650,16449,0),(122890,65601,0),
+   (380938,262209,1),(508938,65,0),(12,22,0),(321548,1046,1)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_10_2 : packedRelationCheck 19 releaseRows_10_2=true := by
+  decide +kernel
+
+def releaseRows_10_3 : List (ℕ × ℕ × ℕ) :=
+  [(1024,2048,0),(1024,32768,0),(2048,8192,0),(2048,16384,0),(4096,8192,0),
+   (4096,16384,0),(4096,32768,0),(4096,131072,0),(8192,131072,0),(8192,262144,0),
+   (16384,65536,0),(16384,131072,0),(16384,262144,0),(32768,65536,0),(1,106,0),
+   (1,65642,0),(176129,262250,0),(215041,106,0),(5,1001,0),(396293,3049,1),
+   (303109,9193,0),(117765,66537,0),(100357,263145,0),(20485,1001,0),(396295,1265,1),
+   (33799,4337,0),(313351,65777,0),(73735,131313,1),(284685,1990,0),(40973,9158,0),
+   (421901,17350,1),(106509,33734,0),(229389,132038,1),(441357,966,0),(432142,4228,0),
+   (251918,8324,0),(256014,32900,1),(454670,65668,0),(49166,131204,1),(81934,262276,0),
+   (17,98,0),(380945,1122,0),(196625,4194,1),(59409,131170,0),(323601,262242,1),
+   (326673,98,0),(399378,1796,0),(167954,2820,0),(436242,4868,0),(389138,8964,1),
+   (321554,17156,0),(466962,66308,1),(518162,262916,0),(482322,772,0),(20,169,0),
+   (398356,2217,0)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_10_3 : packedRelationCheck 19 releaseRows_10_3=true := by
+  decide +kernel
+
+def releaseRows_11_1 : List (ℕ × ℕ × ℕ) :=
+  [(2048,4096,0),(2048,8192,0),(2048,65536,0),(2048,131072,0),(2048,262144,0),
+   (2048,1048576,0),(4096,8192,0),(4096,16384,0),(4096,65536,0),(4096,131072,0),
+   (4096,262144,0),(4096,524288,0),(8192,32768,0),(8192,65536,0),(8192,131072,0),
+   (8192,524288,0),(16384,32768,0),(16384,65536,0),(16384,131072,0),(16384,1048576,0),
+   (32768,131072,0),(32768,262144,0),(32768,1048576,0),(65536,131072,0),(65536,262144,0),
+   (65536,1048576,0),(131072,262144,0),(131072,524288,0),(262144,524288,0),(262144,1048576,0),
+   (524288,1048576,0),(536579,2972,1),(1798147,5020,0),(573443,66460,1),(1159171,263068,1),
+   (4,419,0),(65540,2467,1),(1720324,4515,0),(1304580,8611,1),(4,65955,1),
+   (1851396,262563,0),(1105925,9048,1),(876549,17240,0),(1943557,33624,1),(616453,131928,0),
+   (57349,1049432,1),(454661,856,1),(7,217,0),(1146887,2265,0),(49159,4313,1),
+   (417799,8409,1),(528391,131289,1),(124935,217,1),(626696,17874,1),(1411080,34258,0),
+   (1017864,132562,1),(1511432,1050066,1),(10,519,0),(1507338,2567,0),(153610,8711,1),
+   (1409034,131591,0),(299018,1049095,0),(1318922,519,1),(13,1205,0),(1087501,3253,0),
+   (1185805,5301,0),(382989,9397,1),(1196045,66741,0),(1806349,132277,0),(1542157,525493,0),
+   (1630221,1205,1),(16,1165,0),(16,3213,1),(1228816,5261,1),(1499152,9357,0),
+   (483344,17549,1),(1114128,33933,0),(544784,132237,1),(1204240,263309,0),(1454096,525453,1),
+   (1777680,1049741,0),(17,874,0),(1378321,9066,1)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_11_1 : packedRelationCheck 21 releaseRows_11_1=true := by
+  decide +kernel
+
+def releaseRows_12_1 : List (ℕ × ℕ × ℕ) :=
+  [(4096,8192,0),(4096,32768,0),(4096,65536,0),(4096,131072,0),(8192,65536,0),
+   (8192,524288,0),(16384,131072,0),(16384,524288,0),(16384,1048576,0),(16384,4194304,0),
+   (32768,131072,0),(32768,1048576,0),(32768,2097152,0),(32768,4194304,0),(65536,131072,0),
+   (65536,1048576,0),(131072,262144,0),(131072,524288,0),(131072,1048576,0),(131072,2097152,0),
+   (262144,1048576,0),(1048576,2097152,0),(1048576,4194304,0),(2097152,4194304,0),(2490369,4166,0),
+   (2686977,8262,0),(4009985,16454,0),(2043905,65606,0),(1966081,1048646,0),(1753089,2097222,0),
+   (1,4194374,0),(4194305,70,0),(5038083,68753,1),(2842627,265361,0),(6029315,527505,0),
+   (1871875,3217,0),(5,2603,0),(2019333,18987,0),(2768901,133675,0),(2265093,264747,1),
+   (6344709,526891,0),(6881285,1051179,1),(4022280,10834,1),(1040392,19026,1),(6160392,264786,0),
+   (7880712,1051218,1),(8118280,2099794,1),(5169160,4196946,1),(10,503,0),(5103626,4599,1),
+   (6062090,8695,0),(6307850,16887,1),(4956170,33271,0),(6537226,66039,0),(5513226,262647,0),
+   (4816906,1049079,0),(794634,2097655,0),(3670026,4194807,1),(12,1280,0),(2744332,9472,1),
+   (7995404,17664,0),(3285004,66816,1),(475148,263424,1),(1753100,525568,0),(3014668,2098432,1),
+   (4931596,4195584,0),(13,1969,0),(2924557,6065,0),(7315469,10161,0),(475149,133041,1),
+   (4210701,526257,0),(851981,1050545,0),(6348813,2099121,1),(4726797,4196273,0),(14,4006,0),
+   (868366,8102,0),(3956750,20390,0),(2334734,36774,1),(4866062,2101158,0),(1097742,4198310,0),
+   (17,2218,0),(4636689,10410,1),(7028753,67754,1),(3645457,526506,0),(7643153,4196522,1),
+   (5279761,2218,0),(4497426,7690,0),(73746,19978,0),(8167442,36362,1),(1343506,134666,1),
+   (1703954,265738,0),(6602770,527882,1),(7512082,1052170,1),(5165074,3594,0),(19,1647,0),
+   (3719187,9839,0)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_12_1 : packedRelationCheck 23 releaseRows_12_1=true := by
+  decide +kernel
+
+def releaseRows_12_2 : List (ℕ × ℕ × ℕ) :=
+  [(4096,8192,0),(4096,32768,0),(4096,524288,0),(4096,1048576,0),(4096,4194304,0),
+   (8192,16384,0),(8192,32768,0),(8192,131072,0),(8192,262144,0),(8192,524288,0),
+   (8192,1048576,0),(8192,2097152,0),(16384,1048576,0),(16384,4194304,0),(32768,65536,0),
+   (32768,262144,0),(32768,524288,0),(65536,131072,0),(65536,4194304,0),(131072,262144,0),
+   (131072,524288,0),(131072,4194304,0),(262144,524288,0),(262144,1048576,0),(262144,2097152,0),
+   (262144,4194304,0),(524288,1048576,0),(524288,4194304,0),(1048576,4194304,0),(1,294,0),
+   (2293761,4390,1),(4308993,8486,0),(7933953,65830,1),(315393,262438,1),(4788225,1048870,0),
+   (1,4194598,0),(1777665,294,0),(3149828,526059,1),(2293764,1050347,1),(6455300,4196075,1),
+   (3973124,1771,0),(8339461,11737,1),(3932165,19929,0),(253957,36313,1),(5816325,527833,1),
+   (4276229,2100697,0),(364549,3545,0),(2756617,65588,1),(4423689,131124,1),(5853193,262196,1),
+   (5885961,1048628,1),(4636681,2097204,1),(5984265,4194356,1),(2834443,10128,0),(4931595,34704,0),
+   (1875979,67472,1),(8364043,133008,0),(3801099,1050512,0),(4448267,2099088,0),(4055051,4196240,1),
+   (1798155,1936,0),(5246989,7173,0),(2461709,68613,0),(6590477,134149,0),(2441229,265221,1),
+   (3280909,1051653,1),(2822157,2100229,0),(802829,4197381,0),(7086093,3077,0),(6004750,19062,1),
+   (6537230,35446,1),(4890638,526966,0),(6504462,1051254,1),(15,385,0),(2117647,4481,1),
+   (2699279,8577,0),(3145743,16769,0),(1867791,33153,0),(5816335,131457,1),(3747855,524673,1),
+   (4751375,1048961,0),(7454735,2097537,1),(5611535,4194689,1),(6098961,4513,1),(4792337,16801,0),
+   (2007057,33185,0),(339985,65953,1),(4657169,262561,0),(6238225,2097569,1),(2326545,4194721,0),
+   (5357585,417,0),(18,1957,0),(49170,6053,1)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_12_2 : packedRelationCheck 23 releaseRows_12_2=true := by
+  decide +kernel
+
+def releaseRows_12_3 : List (ℕ × ℕ × ℕ) :=
+  [(4096,16384,0),(4096,32768,0),(4096,131072,0),(4096,524288,0),(4096,1048576,0),
+   (4096,4194304,0),(8192,16384,0),(8192,32768,0),(8192,65536,0),(8192,262144,0),
+   (8192,524288,0),(8192,1048576,0),(8192,2097152,0),(8192,4194304,0),(16384,65536,0),
+   (16384,2097152,0),(16384,4194304,0),(32768,65536,0),(32768,131072,0),(32768,262144,0),
+   (32768,524288,0),(32768,1048576,0),(32768,2097152,0),(65536,131072,0),(65536,262144,0),
+   (65536,1048576,0),(65536,2097152,0),(65536,4194304,0),(131072,524288,0),(131072,2097152,0),
+   (262144,524288,0),(262144,1048576,0),(262144,2097152,0),(262144,4194304,0),(524288,1048576,0),
+   (524288,2097152,0),(1048576,2097152,0),(6946817,4448,0),(3825665,8544,0),(4468737,16736,1),
+   (581633,131424,0),(7512065,1048928,0),(4194305,2097504,0),(5103618,6285,0),(6250498,18573,0),
+   (4612098,34957,1),(6520834,264333,0),(7700482,526477,0),(2031618,1050765,1),(4669442,4196493,0),
+   (3862530,2189,0),(2039813,6130,0),(253957,10226,1),(4317189,18418,0),(4341765,34802,1),
+   (1589253,133106,1),(1638405,1050610,0),(6,2499,0),(7839750,18883,0),(3514374,4196803,1),
+   (3993606,2499,0),(7213063,7648,0),(7028743,11744,0),(2392071,134624,0),(5193735,1052128,1),
+   (12,3201,0),(2895884,7297,0),(2822156,19585,1),(6782988,35969,1),(4816908,68737,1),
+   (7569420,134273,1),(2752524,527489,1),(7778316,1051777,1),(4304908,2100353,1),(7835660,4197505,0),
+   (13,2996,0),(5160973,11188,1),(4653069,35764,1),(4456461,68532,0),(1114125,265140,1),
+   (6848525,1051572,0),(1490957,4197300,0),(3973133,2996,0),(14,1488,0),(4227086,1050064,0),
+   (16,323,0),(495632,4419,1),(7929872,8515,1),(1642512,16707,0),(5705744,65859,1),
+   (8134672,131395,1),(4325392,262467,1),(5578768,1048899,1),(6357008,2097475,1),(5914640,323,0),
+   (5750801,6411,1),(6836241,10507,1),(4849681,18699,0),(3543057,67851,0),(1966097,133387,0),
+   (4636689,264459,1),(1146897,1050891,1),(4767761,2099467,1),(1769489,4196619,1),(499729,2315,0),
+   (18,2479,0),(4227090,35247,0)]
+
+set_option maxHeartbeats 3000000 in
+theorem releaseRelation_12_3 : packedRelationCheck 23 releaseRows_12_3=true := by
+  decide +kernel
 
 end
 end HackingMath.Paper002
@@ -4936,3 +5400,39 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.cube_character_trichotomy
 #print axioms HackingMath.Paper002.saturatedCertificate_three_reps
 #print axioms HackingMath.Paper002.saturatedCertificate_odd_cases
+#print axioms HackingMath.Paper002.saturatedCertificate_character_pair
+#print axioms HackingMath.Paper002.release_characters_8
+#print axioms HackingMath.Paper002.release_characters_10
+#print axioms HackingMath.Paper002.release_characters_12
+#print axioms HackingMath.Paper002.saturatedCertificate_release_8
+#print axioms HackingMath.Paper002.saturatedCertificate_release_10
+#print axioms HackingMath.Paper002.saturatedCertificate_release_12
+#print axioms HackingMath.Paper002.binaryWedgeRow
+#print axioms HackingMath.Paper002.binaryWedgeRow_bit
+#print axioms HackingMath.Paper002.binaryWedgeRow_fold
+#print axioms HackingMath.Paper002.packedRelationCheck
+#print axioms HackingMath.Paper002.packedRelationCheck_sound
+#print axioms HackingMath.Paper002.releaseRows_7_1
+#print axioms HackingMath.Paper002.releaseRelation_7_1
+#print axioms HackingMath.Paper002.releaseRows_8_1
+#print axioms HackingMath.Paper002.releaseRelation_8_1
+#print axioms HackingMath.Paper002.releaseRows_8_2
+#print axioms HackingMath.Paper002.releaseRelation_8_2
+#print axioms HackingMath.Paper002.releaseRows_8_4
+#print axioms HackingMath.Paper002.releaseRelation_8_4
+#print axioms HackingMath.Paper002.releaseRows_9_1
+#print axioms HackingMath.Paper002.releaseRelation_9_1
+#print axioms HackingMath.Paper002.releaseRows_10_1
+#print axioms HackingMath.Paper002.releaseRelation_10_1
+#print axioms HackingMath.Paper002.releaseRows_10_2
+#print axioms HackingMath.Paper002.releaseRelation_10_2
+#print axioms HackingMath.Paper002.releaseRows_10_3
+#print axioms HackingMath.Paper002.releaseRelation_10_3
+#print axioms HackingMath.Paper002.releaseRows_11_1
+#print axioms HackingMath.Paper002.releaseRelation_11_1
+#print axioms HackingMath.Paper002.releaseRows_12_1
+#print axioms HackingMath.Paper002.releaseRelation_12_1
+#print axioms HackingMath.Paper002.releaseRows_12_2
+#print axioms HackingMath.Paper002.releaseRelation_12_2
+#print axioms HackingMath.Paper002.releaseRows_12_3
+#print axioms HackingMath.Paper002.releaseRelation_12_3

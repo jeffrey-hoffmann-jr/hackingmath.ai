@@ -145,6 +145,23 @@ def coverage(cases):
     return covered
 
 
+
+def check_lean_inputs(cases, results):
+    """Bind each literal Lean row list and its dimension to the release data."""
+    source = Path(__file__).with_name("Paper002Milestone01.lean").read_text()
+    for case, result in zip(cases, results, strict=True):
+        n, k = case["n"], case["k"]
+        pairs = case["selected"] + [case["extra_saturated"]]
+        signs = case["signs"] + [result["extra_sign_bit"]]
+        rows = [f"({pairs[i][0]},{pairs[i][1]},{signs[i]})" for i in result["odd_relation"]]
+        lines = [",".join(rows[i:i+5]) for i in range(0, len(rows), 5)]
+        name = f"releaseRows_{n}_{k}"
+        block = (f"def {name} : List (ℕ × ℕ × ℕ) :=\n  [" + ",\n   ".join(lines) +
+                 "]\n\nset_option maxHeartbeats 3000000 in\n" +
+                 f"theorem releaseRelation_{n}_{k} : packedRelationCheck {2*n-1} {name}=true :=")
+        assert source.count(block) == 1, (n, k, "Lean inputs diverge from archive")
+
+
 if __name__ == "__main__":
     replay()
     data = (ROOT / CERT).read_bytes()
@@ -153,4 +170,5 @@ if __name__ == "__main__":
     report = dict(certificate_sha256=hashlib.sha256(data).hexdigest(),
                   covered_nonzero_parameters=coverage(cases),
                   cases=[check_case(c) for c in cases])
+    check_lean_inputs(cases, report["cases"])
     print(json.dumps(report, indent=2))

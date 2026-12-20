@@ -403,3 +403,30 @@ k = 1. For a field of order 3d + 1, equal d-th powers imply that the ratio
 is a cube. Three distinct character values therefore suffice. The transport
 proof does not require Hypothesis Q, or any formal assertion about Python.
 The representative certificates themselves still require separate checks.
+
+Run 50665894421 stopped at the generator power equality in equal_cube_character. Expose the power expression after unpacking membership in the power submonoid, so both rewrites use the same normal form.
+
+## Section 6 supplement — release characters and packed relations
+
+At n = 8 the three encoded parameters 1, 2, 4 represent 1, x, x².
+At n = 10 and 12 the parameters 1, 2, 3 represent 1, x, x+1.
+For any root x of the corresponding binary modulus in the given field,
+the release_characters lemmas reduce the two nontrivial character values
+by explicit polynomial identities. They satisfy u²+u+1 = 0 and u+v = 1.
+The saturatedCertificate_release lemmas use this to extend certificates
+from those three representatives to every nonzero k. The odd cases only
+require the certificate at 1. These implications take the representative
+certificates as premises.
+
+For each archived case, releaseRows contains the direction and sign triples
+on the reported dependency, in the original packed binary coordinates.
+check_paper002_finite.py checks that each list and dimension match the
+regenerated evidence. The releaseRelation declarations compute all rows
+of the symmetric binary matrix sum and the parity of its signs by kernel
+reduction. These computations do not use native_decide. The matrix entry
+at (i,j) sums the coefficients u_i v_j + v_i u_j over the selected pairs.
+
+The link from the packed integers to the abstract exterior algebra, the
+signs as evaluations of the reference, and the rank computations still
+require separate formal proofs. The Python replay remains necessary. The
+twelve packed calculations do not by themselves prove Theorem 3.
