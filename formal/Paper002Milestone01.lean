@@ -3029,13 +3029,11 @@ theorem cubic_contraction_mem [Fintype K] (n : ℕ) (k : K)
   refine (saturatedOffset_mem_iff n k _ hf).mpr ⟨hc,?_⟩
   exact fun u v hs => saturated_first_vanish n k P hb a u v hs (he u v hs) 0
 
--- Only a generating set of wedges is needed to test a quadratic offset.
-theorem quadratic_vanish_span {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
-    (S T : V → V → Prop) (hspan : wedgeSpan T ≤ wedgeSpan S)
-    (f : V → K) (hb : ∀ z, bit (f z))
-    (hq : ∀ u v z, secondDifference f u v z=secondDifference f u v 0)
-    (hs : ∀ u v, S u v → secondDifference f u v 0=0) :
-    ∀ u v, T u v → secondDifference f u v 0=0 := by
+theorem quadratic_wedge_representation {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (ι : ZMod 2 →+* K) (f : V → K) (hb : ∀ z, bit (f z))
+    (hq : ∀ u v z, secondDifference f u v z=secondDifference f u v 0) :
+    ∃ g : Module.Dual (ZMod 2) (ExteriorAlgebra.exteriorPower (ZMod 2) 2 V),
+      readWedge ι g=fun u v => secondDifference f u v 0 := by
   let A (u v : V) := secondDifference f u v 0
   have hL := (secondDifference_constant_iff f).mp hq
   have hR (u v w : V) : A u (v+w)=A u v+A u w := by
@@ -3048,9 +3046,19 @@ theorem quadratic_vanish_span {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
       simpa only [two_smul] using ZModModule.char_nsmul_eq_zero 2 u
     simp only [A,secondDifference,zero_add,hu]
     linear_combination (f u+f 0)*h2
+  exact readWedge_exists ι A (fun u v => secondDifference_bit f hb u v 0) hL hR ha
+
+-- Only a generating set of wedges is needed to test a quadratic offset.
+theorem quadratic_vanish_span {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (S T : V → V → Prop) (hspan : wedgeSpan T ≤ wedgeSpan S)
+    (f : V → K) (hb : ∀ z, bit (f z))
+    (hq : ∀ u v z, secondDifference f u v z=secondDifference f u v 0)
+    (hs : ∀ u v, S u v → secondDifference f u v 0=0) :
+    ∀ u v, T u v → secondDifference f u v 0=0 := by
+  let A (u v : V) := secondDifference f u v 0
   let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
-  obtain ⟨g,hg⟩ := readWedge_exists ι A (fun u v => secondDifference_bit f hb u v 0)
-    hL hR ha
+  obtain ⟨g,hg⟩ := quadratic_wedge_representation ι f hb hq
+  change readWedge ι g=A at hg
   have hm : g ∈ (wedgeSpan S).dualAnnihilator := by
     apply (wedgeSpan_annihilator_iff S g).mpr
     intro u v h
@@ -3449,9 +3457,7 @@ theorem thirdAtZero_add {V : Type*} [AddCommGroup V] (P Q : V → K) (u v w : V)
   unfold thirdAtZero secondDifference firstDifference
   ring
 
--- The hypotheses explicitly require degree at most three. Removing
--- this condition needs the higher-degree exclusion step.
-theorem cubic_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem signature_of_matching_third [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
     (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
     (hs : ∀ u v, S u v → saturatedPair n k u v)
@@ -3459,16 +3465,12 @@ theorem cubic_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
     (he : ∀ u v, S u v →
       signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
-    (a b : K × traceDual n k) (hz : signedCorrelation P a b=0)
-    (hc : ∀ t u v z, secondDifference (firstDifference P t) u v z=
-      secondDifference (firstDifference P t) u v 0) :
+    (h : thirdAtZero P=thirdAtZero (referenceLift n k)) :
     (fun z => referenceLift n k z+P z) ∈ saturatedOffsetGroup n k ∧
       sameSignature P (referenceLift n k) := by
   have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
   let f := fun z => referenceLift n k z+P z
   have hf (z) : bit (f z) := bit_add _ _ (referenceLift_bit n hcard k z) (hb z)
-  rcases thirdAtZero_of_spanning n hn hcard k hk S hs hspan P hb he hc with h | h
-  · exact (constant_second_nonzero P a b ((thirdAtZero_eq_zero_iff P).mp h a b) hz).elim
   have hq : thirdAtZero f=0 := by
     funext u v w
     change thirdAtZero (fun z => referenceLift n k z+P z) u v w=0
@@ -3491,6 +3493,25 @@ theorem cubic_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     linear_combination referenceLift n k z*h2
   have hh := saturatedOffset_compatible n hn hcard k hk f hm
   rwa [hP] at hh
+
+-- The hypotheses explicitly require degree at most three. Removing
+-- this condition needs the higher-degree exclusion step.
+theorem cubic_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hs : ∀ u v, S u v → saturatedPair n k u v)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (a b : K × traceDual n k) (hz : signedCorrelation P a b=0)
+    (hc : ∀ t u v z, secondDifference (firstDifference P t) u v z=
+      secondDifference (firstDifference P t) u v 0) :
+    (fun z => referenceLift n k z+P z) ∈ saturatedOffsetGroup n k ∧
+      sameSignature P (referenceLift n k) := by
+  rcases thirdAtZero_of_spanning n hn hcard k hk S hs hspan P hb he hc with h | h
+  · exact (constant_second_nonzero P a b ((thirdAtZero_eq_zero_iff P).mp h a b) hz).elim
+  exact signature_of_matching_third n hn hcard k hk S hs hspan P hb he h
 
 -- The reference third difference has zero radical. This lets us
 -- exclude higher degrees by induction on the number of nonperiods.
@@ -4410,6 +4431,77 @@ theorem signatureFiber_explicit_iff [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       exact ⟨p,rfl⟩
     exact ⟨⟨_,hf⟩,funext (fun z => (hp z).symm)⟩
 
+-- Section 6. A dependency among wedges gives the same dependency
+-- among the second differences of every binary quadratic function.
+theorem quadratic_wedge_relation {V I : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (P : V → K) (hb : ∀ z, bit (P z))
+    (hq : ∀ u v z, secondDifference P u v z=secondDifference P u v 0)
+    (p : I → V × V) (t : Finset I)
+    (hw : (∑ i ∈ t, wedgePair (p i).1 (p i).2)=0) :
+    (∑ i ∈ t, secondDifference P (p i).1 (p i).2 0)=0 := by
+  let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
+  obtain ⟨g,hg⟩ := quadratic_wedge_representation ι P hb hq
+  calc
+    _ = ∑ i ∈ t, ι (g (wedgePair (p i).1 (p i).2)) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      exact (congrFun (congrFun hg (p i).1) (p i).2).symm
+    _ = 0 := by rw [← map_sum,← map_sum,hw,map_zero,map_zero]
+
+-- The augmented rank test can be witnessed by an explicit subset t.
+-- The wedge rows sum to zero, but the reference parity bits sum to one.
+set_option maxHeartbeats 1600000 in
+theorem saturated_certificate_of_odd_relation [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) {I : Type*}
+    (p : I → (K × traceDual n k) × (K × traceDual n k))
+    (hs : ∀ i, saturatedPair n k (p i).1 (p i).2)
+    (hrank : letI := observationModule n k
+             Module.finrank (ZMod 2) (wedgeSpan (fun u v => ∃ i, p i=(u,v))) =
+               Nat.choose (2*n-1) 2 - 2*n)
+    (t : Finset I)
+    (hw : letI := observationModule n k
+          (∑ i ∈ t, wedgePair (p i).1 (p i).2)=0)
+    (ho : (∑ i ∈ t, secondDifference (referenceLift n k) (p i).1 (p i).2 0)=1) :
+    probeCertifies n k p := by
+  letI := observationModule n k
+  let S := fun u v => ∃ i, p i=(u,v)
+  have hs' : ∀ u v, S u v → saturatedPair n k u v := by
+    rintro u v ⟨i,h⟩
+    simpa only [h] using hs i
+  have hle : wedgeSpan S ≤ wedgeSpan (saturatedPair n k) := by
+    apply Submodule.span_mono
+    rintro _ ⟨u,v,h,rfl⟩
+    exact ⟨u,v,hs' u v h,rfl⟩
+  have hspan : wedgeSpan (saturatedPair n k) ≤ wedgeSpan S := by
+    have hr : Module.finrank (ZMod 2) (wedgeSpan (saturatedPair n k)) =
+        Nat.choose (2*n-1) 2 - 2*n := saturatedWedge_rank n hn hcard k hk
+    have hr' : Module.finrank (ZMod 2) (wedgeSpan S) =
+        Nat.choose (2*n-1) 2 - 2*n := hrank
+    exact (Submodule.eq_of_le_of_finrank_eq hle (hr'.trans hr.symm)).ge
+  intro P hb he
+  have he' : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v := by
+    rintro u v ⟨i,h⟩
+    simpa only [h] using he i
+  have hc : ∀ a u v z, secondDifference (firstDifference P a) u v z=
+      secondDifference (firstDifference P a) u v 0 := by
+    apply spanning_degree_bound n hn hcard k hk S hspan P hb
+    intro u v h z
+    rcases hs' u v h with hpos | hneg
+    · have hp := (signedCorrelation_pos_iff P u v).mp ((he' u v h).trans hpos)
+      exact (hp z).trans (hp 0).symm
+    · have hp := (signedCorrelation_neg_iff P hb u v).mp ((he' u v h).trans hneg)
+      exact (hp z).trans (hp 0).symm
+  rcases thirdAtZero_of_spanning n hn hcard k hk S hs' hspan P hb he' hc with h | h
+  · have hz := quadratic_wedge_relation P hb ((thirdAtZero_eq_zero_iff P).mp h) p t hw
+    have heq : (∑ i ∈ t, secondDifference P (p i).1 (p i).2 0) =
+        ∑ i ∈ t, secondDifference (referenceLift n k) (p i).1 (p i).2 0 := by
+      apply Finset.sum_congr rfl
+      intro i _
+      exact (saturated_agreement_iff n hcard k P hb _ _ (hs i)).mp (he i) 0
+    exact (zero_ne_one (hz.symm.trans (heq.trans ho))).elim
+  · exact (signature_of_matching_third n hn hcard k hk S hs' hspan P hb he' h).2
+
 end
 end HackingMath.Paper002
 
@@ -4655,3 +4747,7 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.saturatedPair
 #print axioms HackingMath.Paper002.artinAdj
 #print axioms HackingMath.Paper002.jointWitnessD
+#print axioms HackingMath.Paper002.quadratic_wedge_representation
+#print axioms HackingMath.Paper002.signature_of_matching_third
+#print axioms HackingMath.Paper002.quadratic_wedge_relation
+#print axioms HackingMath.Paper002.saturated_certificate_of_odd_relation

@@ -2,7 +2,7 @@ name: Paper 002 formal verification
 on:
   push:
     branches: ['formal/paper002-*']
-    paths: ['formal/Paper002*.lean', 'formal/check_paper002_axioms.py', '.github/workflows/paper002-formal.yml']
+    paths: ['formal/Paper002*.lean', 'formal/check_paper002_axioms.py', 'formal/check_paper002_finite.py', 'formal/paper002-odd-relations.json', 'content/reproduce/**', '.github/workflows/paper002-formal.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +15,11 @@ jobs:
         working-directory: formal
     steps:
       - uses: actions/checkout@v4
+      - name: Replay the finite certificates and check the signed dependencies
+        run: |
+          set -euo pipefail
+          python3 -I check_paper002_finite.py > finite-replay.json
+          diff -u paper002-odd-relations.json finite-replay.json
       - name: Install Elan
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
@@ -43,6 +48,7 @@ jobs:
         with:
           name: paper002-verification-evidence
           path: |
+            formal/finite-replay.json
             formal/lean-check.log
             formal/bridge-check.log
             formal/paper002-check.log

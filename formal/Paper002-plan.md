@@ -348,3 +348,44 @@ both workflows to pass on this commit.
 The finite computations of Theorem 3, Appendix A, individual parity and
 truth-table query bounds, historical priority and independent review
 remain outside this verification. No production or manuscript change.
+
+## Section 6 supplement — finite replay and the saturated certificate criterion
+
+The original four milestones passed at 3483d754fcd4402d0312c998dd439e828e57671b
+in runs 50504811424 and 50504811390. The following supplement separates
+the finite data from the general proof.
+
+* `quadratic_wedge_relation` proves that a zero sum of wedges forces a
+  zero sum of the corresponding second differences of any binary quadratic.
+* `saturated_certificate_of_odd_relation` takes saturated probes of the
+  required rank and a subset with zero wedge sum and reference parity sum
+  one. No quadratic can match the probes. The degree bound and third
+  difference classification then imply exact membership for arbitrary
+  binary candidates. This implication uses the general classification.
+* The Python replay separately runs the original generator in a temporary
+  directory and compares every certificate byte. It executes the separate
+  release verifier, including its cubic nullity check, against the archived
+  file. It then identifies each packed dual basis vector by its trace
+  character, reevaluates the affine information sets and tracks each pivot's
+  support in the trace coordinates. The two sums are checked again on
+  the recovered support. The full field coordinates embed the trace
+  hyperplane injectively, so they preserve the wedge dependencies.
+* The coverage check enumerates the sets of all s³k for nonzero s and
+  checks disjointness and exhaustion for each n. Replacing k by s³k
+  carries (x,y) to (sx,s⁻³y), preserving both the trace constraint and
+  reference value. Only the coset representatives undergo the rank checks.
+
+Run from the repository root with Python 3.10 or later.
+
+```sh
+python3 -I formal/check_paper002_finite.py > /tmp/paper002-replay.json
+diff -u formal/paper002-odd-relations.json /tmp/paper002-replay.json
+```
+
+In each report row, `odd_relation` indexes the release case's `selected`
+array followed by `extra_saturated`, starting at zero. The last index is
+the extra probe. A sign bit of one denotes negative saturation. The
+report covers 12 representatives for 8,058 nonzero parameters over the
+six fields. The finite computations, coordinate conversion and transport
+are outside the Lean kernel. This is not a Lean proof of the independent
+finite argument of Theorem 3.
