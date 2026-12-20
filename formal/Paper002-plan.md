@@ -430,3 +430,18 @@ The link from the packed integers to the abstract exterior algebra, the
 signs as evaluations of the reference, and the rank computations still
 require separate formal proofs. The Python replay remains necessary. The
 twelve packed calculations do not by themselves prove Theorem 3.
+
+## Section 6 supplement — interpreting the packed relations
+
+Run 50666835735 at b081203 passed all 278 reports. The next step connects
+the kernel computations to the abstract exterior algebra. Decode words
+by adding the selected coordinate vectors. Each new coordinate contributes
+exactly one packed matrix row to the wedge sum. Induction over the word
+width therefore transports a vanishing binary matrix to a vanishing
+exterior sum, for any choice of coordinate vectors. A functional
+representing a quadratic polar must respect that relation. Its values
+cannot agree with sign bits whose XOR is one.
+
+The decoding lemma does not assume that the supplied coordinates form
+a basis. The numerical signs and saturation of the corresponding
+reference probes remain separate proof obligations.

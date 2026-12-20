@@ -5141,6 +5141,173 @@ set_option maxHeartbeats 3000000 in
 theorem releaseRelation_12_3 : packedRelationCheck 23 releaseRows_12_3=true := by
   decide +kernel
 
+-- Section 6. Interpret a packed word in any binary coordinate system.
+-- Only the first m coordinates of b are used. Injectivity is unnecessary
+-- for transporting the zero relation.
+section PackedDirections
+
+variable {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+
+def unpackDirection (b : ℕ → V) (u : ℕ) : ℕ → V
+  | 0 => 0
+  | m+1 => unpackDirection b u m + if u.testBit m then b m else 0
+
+theorem unpackDirection_zero (b : ℕ → V) (m : ℕ) : unpackDirection b 0 m=0 := by
+  induction m with
+  | zero => rfl
+  | succ m ih => simp [unpackDirection,ih]
+
+theorem unpackDirection_xor (b : ℕ → V) (u v m : ℕ) :
+    unpackDirection b (u ^^^ v) m=unpackDirection b u m+unpackDirection b v m := by
+  induction m with
+  | zero => simp [unpackDirection]
+  | succ m ih =>
+    have hd : b m+b m=0 := by
+      simpa only [two_smul] using ZModModule.char_nsmul_eq_zero 2 (b m)
+    have h : (if (u.testBit m ^^ v.testBit m) then b m else 0) =
+        (if u.testBit m then b m else 0)+(if v.testBit m then b m else 0) := by
+      cases u.testBit m <;> cases v.testBit m <;> simp [hd]
+    simp only [unpackDirection,ih,Nat.testBit_xor,h]
+    abel
+
+theorem wedgePair_add_left (u v w : V) :
+    wedgePair (u+v) w=wedgePair u w+wedgePair v w := by
+  have he (x : V) : Function.update ![u,w] (0 : Fin 2) x= ![x,w] := by
+    funext i
+    fin_cases i <;> simp
+  have hx := (exteriorPower.ιMulti (ZMod 2) 2).map_update_add ![u,w] 0 u v
+  rw [he,he,he] at hx
+  exact hx
+
+theorem wedgePair_add_right (u v w : V) :
+    wedgePair u (v+w)=wedgePair u v+wedgePair u w := by
+  have he (x : V) : Function.update ![u,v] (1 : Fin 2) x= ![u,x] := by
+    funext i
+    fin_cases i <;> simp
+  have hx := (exteriorPower.ιMulti (ZMod 2) 2).map_update_add ![u,v] 1 v w
+  rw [he,he,he] at hx
+  exact hx
+
+theorem wedgePair_diag (u : V) : wedgePair u u=0 :=
+  (exteriorPower.ιMulti (ZMod 2) 2).map_eq_zero_of_eq ![u,u]
+    (i:=0) (j:=1) rfl (by decide)
+
+theorem wedgePair_right_zero (u : V) : wedgePair u 0=0 :=
+  (exteriorPower.ιMulti (ZMod 2) 2).map_coord_zero (m := ![u,0]) 1 rfl
+
+theorem wedgePair_swap (u v : V) : wedgePair u v=wedgePair v u := by
+  have hh := wedgePair_diag (u+v)
+  rw [wedgePair_add_left,wedgePair_add_right,wedgePair_add_right,
+    wedgePair_diag,wedgePair_diag,zero_add,add_zero] at hh
+  have hd : wedgePair v u+wedgePair v u=0 := by
+    simpa only [two_smul] using ZModModule.char_nsmul_eq_zero 2 (wedgePair v u)
+  exact add_right_cancel (hh.trans hd.symm)
+
+-- Appending coordinate m adds exactly the cross terms in row m.
+theorem unpackDirection_wedge_step (b : ℕ → V) (m u v : ℕ) :
+    wedgePair (unpackDirection b u (m+1)) (unpackDirection b v (m+1)) =
+      wedgePair (unpackDirection b u m) (unpackDirection b v m) +
+      wedgePair (b m) (unpackDirection b (binaryWedgeRow m u v) m) := by
+  unfold binaryWedgeRow
+  rw [unpackDirection_xor]
+  cases hu : u.testBit m <;> cases hv : v.testBit m <;>
+    simp [unpackDirection,hu,hv,
+      unpackDirection_zero,add_zero,zero_add,wedgePair_add_left,wedgePair_add_right,
+      wedgePair_diag,wedgePair_right_zero,wedgePair_swap (unpackDirection b u m) (b m)] <;>
+    abel
+
+set_option maxHeartbeats 900000 in
+theorem packed_wedge_sum_step (b : ℕ → V) (m : ℕ) (rows : List (ℕ × ℕ × ℕ)) (s : ℕ) :
+    (rows.map (fun r => wedgePair (unpackDirection b r.1 (m+1))
+        (unpackDirection b r.2.1 (m+1)))).sum + wedgePair (b m) (unpackDirection b s m) =
+    (rows.map (fun r => wedgePair (unpackDirection b r.1 m)
+        (unpackDirection b r.2.1 m))).sum +
+      wedgePair (b m) (unpackDirection b
+        (rows.foldl (fun a r => a ^^^ binaryWedgeRow m r.1 r.2.1) s) m) := by
+  induction rows generalizing s with
+  | nil => rfl
+  | cons r rs ih =>
+    have hx := ih (s ^^^ binaryWedgeRow m r.1 r.2.1)
+    rw [unpackDirection_xor b s,wedgePair_add_right] at hx
+    simp only [List.map_cons,List.sum_cons,List.foldl_cons]
+    rw [unpackDirection_wedge_step]
+    have shuffle {W : Type*} [AddCommGroup W] (a c y d z t : W)
+        (he : y+(d+c)=z+t) : a+c+y+d=a+z+t := by
+      rw [add_assoc a z,← he]
+      abel
+    exact shuffle _ _ _ _ _ _ hx
+
+theorem packed_wedge_sum_zero (b : ℕ → V) (m : ℕ) (rows : List (ℕ × ℕ × ℕ))
+    (h : ∀ i < m, rows.foldl (fun a r => a ^^^ binaryWedgeRow i r.1 r.2.1) 0=0) :
+    (rows.map (fun r => wedgePair (unpackDirection b r.1 m)
+      (unpackDirection b r.2.1 m))).sum=0 := by
+  induction m with
+  | zero =>
+    clear h
+    induction rows with
+    | nil => rfl
+    | cons r rs ih =>
+      simp only [List.map_cons,List.sum_cons,unpackDirection,wedgePair_diag,zero_add]
+      exact ih
+  | succ m ih =>
+    have hx := packed_wedge_sum_step b m rows 0
+    rw [h m (by omega),ih (fun i hi => h i (by omega))] at hx
+    exact add_right_cancel hx
+
+theorem packedRelationCheck_wedge (b : ℕ → V) (m : ℕ) (rows : List (ℕ × ℕ × ℕ))
+    (h : packedRelationCheck m rows=true) :
+    (rows.map (fun r => wedgePair (unpackDirection b r.1 m)
+      (unpackDirection b r.2.1 m))).sum=0 := by
+  apply packed_wedge_sum_zero
+  simp only [packedRelationCheck,Bool.and_eq_true,List.all_eq_true,List.mem_range,beq_iff_eq] at h
+  exact h.2
+
+end PackedDirections
+
+-- Interpret the low bit of a sign as a scalar in the ambient field.
+def packedParity (K : Type*) [Field K] (s : ℕ) : K :=
+  if s.testBit 0 then 1 else 0
+
+theorem packedParity_xor (u v : ℕ) :
+    packedParity K (u ^^^ v)=packedParity K u+packedParity K v := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  unfold packedParity
+  rw [Nat.testBit_xor]
+  cases u.testBit 0 <;> cases v.testBit 0 <;> simp [one_add_one_eq_two,h2]
+
+theorem packedRelationCheck_obstruction {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (b : ℕ → V) (m : ℕ) (rows : List (ℕ × ℕ × ℕ))
+    (h : packedRelationCheck m rows=true)
+    (Q : V → K) (hb : ∀ z, bit (Q z))
+    (hq : ∀ u v z, secondDifference Q u v z=secondDifference Q u v 0)
+    (he : ∀ r ∈ rows, secondDifference Q (unpackDirection b r.1 m)
+      (unpackDirection b r.2.1 m) 0=packedParity K r.2.2) : False := by
+  let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
+  obtain ⟨g,hg⟩ := quadratic_wedge_representation ι Q hb hq
+  let w (r : ℕ × ℕ × ℕ) := wedgePair (unpackDirection b r.1 m) (unpackDirection b r.2.1 m)
+  have hw : (rows.map w).sum=0 := packedRelationCheck_wedge b m rows h
+  have haux (rs : List (ℕ × ℕ × ℕ)) (s : ℕ)
+      (hr : ∀ r ∈ rs, ι (g (w r))=packedParity K r.2.2) :
+      ι (g (rs.map w).sum)+packedParity K s=
+        packedParity K (rs.foldl (fun a r => a ^^^ r.2.2) s) := by
+    induction rs generalizing s with
+    | nil => simp
+    | cons r rs ih =>
+      have ht := ih (s ^^^ r.2.2) (fun x hx => hr x (List.mem_cons_of_mem _ hx))
+      rw [List.map_cons,List.sum_cons,map_add,map_add,hr r List.mem_cons_self,
+        List.foldl_cons,← ht,packedParity_xor]
+      abel
+  have hval := haux rows 0 (by
+    intro r hr
+    exact (congrFun (congrFun hg (unpackDirection b r.1 m))
+      (unpackDirection b r.2.1 m)).trans (he r hr))
+  rw [hw,map_zero,map_zero,zero_add,(packedRelationCheck_sound m rows h).1] at hval
+  have hz : packedParity K 0=0 := by simp [packedParity]
+  have ho : packedParity K 1=1 := by
+    unfold packedParity
+    rw [if_pos (by decide)]
+  exact zero_ne_one (hz.symm.trans (hval.trans ho))
+
 end
 end HackingMath.Paper002
 
@@ -5436,3 +5603,18 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.releaseRelation_12_2
 #print axioms HackingMath.Paper002.releaseRows_12_3
 #print axioms HackingMath.Paper002.releaseRelation_12_3
+#print axioms HackingMath.Paper002.unpackDirection
+#print axioms HackingMath.Paper002.unpackDirection_zero
+#print axioms HackingMath.Paper002.unpackDirection_xor
+#print axioms HackingMath.Paper002.wedgePair_add_left
+#print axioms HackingMath.Paper002.wedgePair_add_right
+#print axioms HackingMath.Paper002.wedgePair_diag
+#print axioms HackingMath.Paper002.wedgePair_right_zero
+#print axioms HackingMath.Paper002.wedgePair_swap
+#print axioms HackingMath.Paper002.unpackDirection_wedge_step
+#print axioms HackingMath.Paper002.packed_wedge_sum_step
+#print axioms HackingMath.Paper002.packed_wedge_sum_zero
+#print axioms HackingMath.Paper002.packedRelationCheck_wedge
+#print axioms HackingMath.Paper002.packedParity
+#print axioms HackingMath.Paper002.packedParity_xor
+#print axioms HackingMath.Paper002.packedRelationCheck_obstruction
