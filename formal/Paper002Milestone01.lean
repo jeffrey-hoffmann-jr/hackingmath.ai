@@ -4502,6 +4502,181 @@ theorem saturated_certificate_of_odd_relation [Fintype K] (n : ℕ) (hn : 7 ≤ 
     exact (zero_ne_one (hz.symm.trans (heq.trans ho))).elim
   · exact (signature_of_matching_third n hn hcard k hk S hs' hspan P hb he' h).2
 
+-- Section 6. The quotient dual changes contragrediently under scaling.
+def cubeScale (n : ℕ) (k l s : K) (hs : s ≠ 0) (hl : l=s^3*k) :
+    (K × traceDual n k) ≃+ (K × traceDual n l) where
+  toFun z := (s*z.1, ⟨(z.2:K)/s^3, by
+    change traceF n (((z.2:K)/s^3)*l)=0
+    rw [hl,← mul_assoc,div_mul_cancel₀ _ (pow_ne_zero _ hs)]
+    exact z.2.property⟩)
+  invFun z := (z.1/s, ⟨(z.2:K)*s^3, by
+    change traceF n ((z.2:K)*s^3*k)=0
+    rw [mul_assoc,← hl]
+    exact z.2.property⟩)
+  left_inv z := by
+    apply Prod.ext
+    · change s*z.1/s=z.1
+      field_simp
+    · apply Subtype.ext
+      exact div_mul_cancel₀ (z.2:K) (pow_ne_zero 3 hs)
+  right_inv z := by
+    apply Prod.ext
+    · change s*(z.1/s)=z.1
+      field_simp
+    · apply Subtype.ext
+      change (z.2:K)*s^3/s^3=(z.2:K)
+      field_simp
+  map_add' z w := by
+    apply Prod.ext
+    · exact mul_add s z.1 w.1
+    · apply Subtype.ext
+      exact add_div (z.2:K) (w.2:K) (s^3)
+
+theorem cubeScale_reference (n : ℕ) (k l s : K) (hs : s ≠ 0) (hl : l=s^3*k)
+    (z : K × traceDual n k) :
+    referenceLift n l (cubeScale n k l s hs hl z)=referenceLift n k z := by
+  change traceF n (((z.2:K)/s^3)*(s*z.1)^3)=traceF n ((z.2:K)*z.1^3)
+  rw [mul_pow,← mul_assoc,div_mul_cancel₀ _ (pow_ne_zero _ hs)]
+
+theorem correlation_pullback {V W : Type*} [AddCommGroup V] [AddCommGroup W]
+    [Fintype V] [Fintype W] (e : V ≃+ W) (P : W → K) (u v : V) :
+    signedCorrelation (fun z => P (e z)) u v=signedCorrelation P (e u) (e v) := by
+  unfold signedCorrelation
+  let f := fun z => bitSign (secondDifference P (e u) (e v) z)
+  calc
+    _ = ∑ z : V, f (e z) := by
+      apply Finset.sum_congr rfl
+      intro z _
+      simp only [f,secondDifference,map_add]
+    _ = _ := Equiv.sum_comp e.toEquiv f
+
+theorem cubeScale_correlation [Fintype K] (n : ℕ) (k l s : K) (hs : s ≠ 0)
+    (hl : l=s^3*k) (u v : K × traceDual n k) :
+    signedCorrelation (referenceLift n l) (cubeScale n k l s hs hl u)
+      (cubeScale n k l s hs hl v)=signedCorrelation (referenceLift n k) u v := by
+  rw [← correlation_pullback]
+  simp only [cubeScale_reference]
+
+-- The index set is preserved. No new query, including a zero probe, is added.
+def saturatedCertificate [Fintype K] (n : ℕ) (k : K) (m : ℕ) : Prop :=
+  ∃ p : Fin m → (K × traceDual n k) × (K × traceDual n k),
+    (∀ i, independentProbe (p i).1 (p i).2) ∧
+    (∀ i, saturatedPair n k (p i).1 (p i).2) ∧ probeCertifies n k p
+
+theorem saturatedCertificate_scale [Fintype K] (n : ℕ) (k l s : K)
+    (hs : s ≠ 0) (hl : l=s^3*k) (m : ℕ) (hc : saturatedCertificate n k m) :
+    saturatedCertificate n l m := by
+  obtain ⟨p,hi,ht,hp⟩ := hc
+  let e := cubeScale n k l s hs hl
+  have hr (u v) : signedCorrelation (referenceLift n l) (e u) (e v)=
+      signedCorrelation (referenceLift n k) u v := cubeScale_correlation n k l s hs hl u v
+  refine ⟨fun i => (e (p i).1,e (p i).2),?_,?_,?_⟩
+  · intro i
+    obtain ⟨ha,hb,hd⟩ := hi i
+    exact ⟨fun h => ha (e.injective (h.trans (map_zero e).symm)),
+      fun h => hb (e.injective (h.trans (map_zero e).symm)),
+      fun h => hd (e.injective h)⟩
+  · intro i
+    change saturatedPair n l (e (p i).1) (e (p i).2)
+    unfold saturatedPair
+    rw [hr,← Fintype.card_congr e.toEquiv]
+    exact ht i
+  · intro P hb he
+    have he' : sameSignature (fun z => P (e z)) (referenceLift n k) := by
+      apply hp _ (fun z => hb (e z))
+      intro i
+      rw [correlation_pullback]
+      exact (he i).trans (hr _ _)
+    intro a b
+    obtain ⟨u,rfl⟩ := e.surjective a
+    obtain ⟨v,rfl⟩ := e.surjective b
+    rw [hr,← correlation_pullback]
+    exact he' u v
+
+-- A character equality suffices for transport when the field has 3*d units.
+theorem equal_cube_character [Fintype K] (d : ℕ) (hd : 0 < d)
+    (hsize : Fintype.card K-1=3*d) (a b : K) (ha : a≠0) (hb : b≠0)
+    (he : a^d=b^d) : ∃ s : K, s≠0 ∧ a=s^3*b := by
+  obtain ⟨g,hg⟩ := IsCyclic.exists_generator (α := Kˣ)
+  have ho : orderOf g=3*d := by
+    rw [orderOf_eq_card_of_forall_mem_zpowers hg,Nat.card_units,Nat.card_eq_fintype_card]
+    exact hsize
+  let v := Units.mk0 (a/b) (div_ne_zero ha hb)
+  have hv : v^d=1 := by
+    apply Units.ext
+    rw [Units.val_pow_eq_pow_val,Units.val_one]
+    change (a/b)^d=1
+    rw [div_pow,he,div_self (pow_ne_zero _ hb)]
+  simp_rw [← mem_powers_iff_mem_zpowers] at hg
+  obtain ⟨j,hj⟩ := hg v
+  have hdvd : orderOf g ∣ j*d := by
+    apply orderOf_dvd_iff_pow_eq_one.mpr
+    rw [pow_mul,hj,hv]
+  rw [ho] at hdvd
+  obtain ⟨t,ht⟩ := hdvd
+  have hj' : j=t*3 := by
+    apply Nat.mul_right_cancel hd
+    rw [ht]
+    ring
+  refine ⟨↑(g^t),(g^t).ne_zero,?_⟩
+  have hv' : (g^t)^3=v := by rw [← pow_mul,← hj',hj]
+  have he' := congrArg (fun x : Kˣ => (x : K)) hv'
+  change (↑((g^t)^3) : K)=a/b at he'
+  rw [Units.val_pow_eq_pow_val] at he'
+  rw [he',div_mul_cancel₀ _ hb]
+
+theorem cube_character_trichotomy (x a b : K)
+    (hx : x^3=1) (ha : a^3=1) (hb : b^3=1)
+    (ha1 : a≠1) (hb1 : b≠1) (hab : a≠b) : x=1 ∨ x=a ∨ x=b := by
+  have aux (u : K) (hu : u^3=1) (hne : u≠1) : u^2+u+1=0 := by
+    have h : (u-1)*(u^2+u+1)=0 := by linear_combination hu
+    exact (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hne)
+  by_cases h1 : x=1
+  · exact Or.inl h1
+  by_cases h2 : x=a
+  · exact Or.inr (Or.inl h2)
+  have diff (u : K) (hu : u^2+u+1=0) (hne : u≠a) : u+a+1=0 := by
+    have h : (u-a)*(u+a+1)=0 := by linear_combination hu - aux a ha ha1
+    exact (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hne)
+  have hxa := diff x (aux x hx h1) h2
+  have hba := diff b (aux b hb hb1) (Ne.symm hab)
+  exact Or.inr (Or.inr (by linear_combination hxa - hba))
+
+theorem saturatedCertificate_three_reps [Fintype K] (n m d : ℕ) (hd : 0 < d)
+    (hsize : Fintype.card K-1=3*d) (a b : K)
+    (ha : a≠0) (hb : b≠0) (ha1 : a^d≠1) (hb1 : b^d≠1) (hab : a^d≠b^d)
+    (c1 : saturatedCertificate n (1:K) m)
+    (ca : saturatedCertificate n a m) (cb : saturatedCertificate n b m)
+    (k : K) (hk : k≠0) : saturatedCertificate n k m := by
+  have hc (u : K) (hu : u≠0) : (u^d)^3=1 := by
+    rw [← pow_mul,mul_comm d,← hsize]
+    exact FiniteField.pow_card_sub_one_eq_one u hu
+  have move (u : K) (hu : u≠0) (he : k^d=u^d) (c : saturatedCertificate n u m) :
+      saturatedCertificate n k m := by
+    obtain ⟨s,hs,heq⟩ := equal_cube_character d hd hsize k u hk hu he
+    exact saturatedCertificate_scale n u k s hs heq m c
+  rcases cube_character_trichotomy _ _ _ (hc k hk) (hc a ha) (hc b hb) ha1 hb1 hab with h|h|h
+  · exact move 1 one_ne_zero (h.trans (one_pow d).symm) c1
+  · exact move a ha h ca
+  · exact move b hb h cb
+
+theorem saturatedCertificate_odd_cases [Fintype K] (n m : ℕ)
+    (hn : n=7 ∨ n=9 ∨ n=11) (hcard : Fintype.card K=2^n)
+    (c : saturatedCertificate n (1:K) m) (k : K) (hk : k≠0) :
+    saturatedCertificate n k m := by
+  have hex : ∃ t : ℕ, t*3=2*Fintype.card K-1 := by
+    rw [hcard]
+    rcases hn with rfl|rfl|rfl
+    · exact ⟨85,by decide⟩
+    · exact ⟨341,by decide⟩
+    · exact ⟨1365,by decide⟩
+  obtain ⟨t,ht⟩ := hex
+  have hs : k=(k^t)^3*1 := by
+    have hpos : 0 < Fintype.card K := Fintype.card_pos
+    rw [mul_one,← pow_mul,ht,show 2*Fintype.card K-1=Fintype.card K+(Fintype.card K-1) by omega,
+      pow_add,FiniteField.pow_card,FiniteField.pow_card_sub_one_eq_one k hk,mul_one]
+  exact saturatedCertificate_scale n 1 k (k^t) (pow_ne_zero _ hk) hs m c
+
 end
 end HackingMath.Paper002
 
@@ -4751,3 +4926,13 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.signature_of_matching_third
 #print axioms HackingMath.Paper002.quadratic_wedge_relation
 #print axioms HackingMath.Paper002.saturated_certificate_of_odd_relation
+#print axioms HackingMath.Paper002.cubeScale
+#print axioms HackingMath.Paper002.cubeScale_reference
+#print axioms HackingMath.Paper002.correlation_pullback
+#print axioms HackingMath.Paper002.cubeScale_correlation
+#print axioms HackingMath.Paper002.saturatedCertificate
+#print axioms HackingMath.Paper002.saturatedCertificate_scale
+#print axioms HackingMath.Paper002.equal_cube_character
+#print axioms HackingMath.Paper002.cube_character_trichotomy
+#print axioms HackingMath.Paper002.saturatedCertificate_three_reps
+#print axioms HackingMath.Paper002.saturatedCertificate_odd_cases

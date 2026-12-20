@@ -389,3 +389,17 @@ report covers 12 representatives for 8,058 nonzero parameters over the
 six fields. The finite computations, coordinate conversion and transport
 are outside the Lean kernel. This is not a Lean proof of the independent
 finite argument of Theorem 3.
+
+## Section 6 supplement — transport between parameters
+
+The finite replay and 232-declaration audit passed at b2846e0 (run
+50588398959). The scaling map now acts directly on the trace dual in Lean.
+It is additive and bijective and preserves the reference. Pulling back any
+binary candidate preserves all labelled signed correlations, so a saturated
+certificate transfers with exactly the same number of probes.
+
+For dimensions 7, 9 and 11 an explicit inverse to cubing reduces the proof to
+k = 1. For a field of order 3d + 1, equal d-th powers imply that the ratio
+is a cube. Three distinct character values therefore suffice. The transport
+proof does not require Hypothesis Q, or any formal assertion about Python.
+The representative certificates themselves still require separate checks.
