@@ -445,3 +445,30 @@ cannot agree with sign bits whose XOR is one.
 The decoding lemma does not assume that the supplied coordinates form
 a basis. The numerical signs and saturation of the corresponding
 reference probes remain separate proof obligations.
+
+In run 50670684099 the induction step used a fresh universe for a local addition identity and the base case simplified the goal alone. Specialize the identity to the exterior square and normalize both sides of the base case.
+
+## Section 6 supplement — from packed relations to the certificate size
+
+The general theorem `saturatedCertificate_of_obstruction` selects a basis
+using the general saturated rank already proved in Lean. If a quadratic
+candidate fits that basis, all quadratic candidates fitting it agree on
+every saturated pair. A single extra saturated probe therefore excludes
+them all. The packed relations supply this obstruction once the
+reference evaluations are established.
+
+The reference second difference is affine in the basepoint.
+`reference_affine_samples` proves that checking zero and the chosen
+spanning directions suffices. Each `releaseSamples_certificate_N`
+uses the actual kernel-checked row relations for dimension N. Its
+remaining sample hypotheses ask for coordinate vectors covering the
+observation space and the stated second differences on that affine
+information set. In even dimensions, the supplied field element must
+satisfy the release modulus. Parameter transport handles the other k.
+
+The replay separately checks coordinate rank, trace membership and all
+15,392 such evaluations for the 733 rows. These checks are still in
+Python. The conditional Lean results use the general classification to
+derive the rank and the degree bound. They do not verify the ranks of
+the specific archived bases or the independent computational route
+of Theorem 3.

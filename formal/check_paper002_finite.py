@@ -162,6 +162,35 @@ def check_lean_inputs(cases, results):
         assert source.count(block) == 1, (n, k, "Lean inputs diverge from archive")
 
 
+
+def check_release_samples(cases, results):
+    """Check the hypotheses of releaseSamples in the polynomial-basis field."""
+    count = 0
+    for case, result in zip(cases, results, strict=True):
+        n, k, m, modulus = (case[key] for key in ("n", "k", "m", "modulus"))
+        trace, dual = trace_basis(n, k, modulus)
+        basis = [1 << i for i in range(n)] + [dual[1 << i] << n for i in range(n-1)]
+        assert field["rank"](basis) == m
+        # All m directions belong to the m-dimensional observation domain.
+        assert all(trace[mul(z >> n, k, modulus)] == 0 for z in basis)
+
+        def decode(word):
+            return reduce(xor, (b for i, b in enumerate(basis) if word >> i & 1), 0)
+
+        def reference(z):
+            return trace[mul(z >> n, power(z & ((1 << n)-1), 3, modulus), modulus)]
+
+        pairs = case["selected"] + [case["extra_saturated"]]
+        signs = case["signs"] + [result["extra_sign_bit"]]
+        for index in result["odd_relation"]:
+            u, v = map(decode, pairs[index])
+            for z in [0] + basis:
+                value = reference(z ^ u ^ v) ^ reference(z ^ u) ^ reference(z ^ v) ^ reference(z)
+                assert value == signs[index], (n, k, index, z, "decoded reference parity")
+                count += 1
+    print(f"PASS: {count} decoded reference parities for the Lean sample hypotheses.", file=sys.stderr)
+
+
 if __name__ == "__main__":
     replay()
     data = (ROOT / CERT).read_bytes()
@@ -171,4 +200,5 @@ if __name__ == "__main__":
                   covered_nonzero_parameters=coverage(cases),
                   cases=[check_case(c) for c in cases])
     check_lean_inputs(cases, report["cases"])
+    check_release_samples(cases, report["cases"])
     print(json.dumps(report, indent=2))

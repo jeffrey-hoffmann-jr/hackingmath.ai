@@ -5231,7 +5231,7 @@ theorem packed_wedge_sum_step (b : ℕ → V) (m : ℕ) (rows : List (ℕ × ℕ
     rw [unpackDirection_xor b s,wedgePair_add_right] at hx
     simp only [List.map_cons,List.sum_cons,List.foldl_cons]
     rw [unpackDirection_wedge_step]
-    have shuffle {W : Type*} [AddCommGroup W] (a c y d z t : W)
+    have shuffle (a c y d z t : ExteriorAlgebra.exteriorPower (ZMod 2) 2 V)
         (he : y+(d+c)=z+t) : a+c+y+d=a+z+t := by
       rw [add_assoc a z,← he]
       abel
@@ -5247,8 +5247,7 @@ theorem packed_wedge_sum_zero (b : ℕ → V) (m : ℕ) (rows : List (ℕ × ℕ
     induction rows with
     | nil => rfl
     | cons r rs ih =>
-      simp only [List.map_cons,List.sum_cons,unpackDirection,wedgePair_diag,zero_add]
-      exact ih
+      simpa only [List.map_cons,List.sum_cons,unpackDirection,wedgePair_diag,zero_add] using ih
   | succ m ih =>
     have hx := packed_wedge_sum_step b m rows 0
     rw [h m (by omega),ih (fun i hi => h i (by omega))] at hx
@@ -5307,6 +5306,340 @@ theorem packedRelationCheck_obstruction {V : Type*} [AddCommGroup V] [Module (ZM
     unfold packedParity
     rw [if_pos (by decide)]
   exact zero_ne_one (hz.symm.trans (hval.trans ho))
+
+-- Any two quadratic candidates fitting a generating family must give
+-- the same second differences on every saturated pair.
+theorem quadratic_agreement_span {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (S T : V → V → Prop) (hspan : wedgeSpan T ≤ wedgeSpan S)
+    (P Q : V → K) (hp : ∀ z, bit (P z)) (hq : ∀ z, bit (Q z))
+    (cp : ∀ u v z, secondDifference P u v z=secondDifference P u v 0)
+    (cq : ∀ u v z, secondDifference Q u v z=secondDifference Q u v 0)
+    (he : ∀ u v, S u v → secondDifference P u v 0=secondDifference Q u v 0) :
+    ∀ u v, T u v → secondDifference P u v 0=secondDifference Q u v 0 := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have hz := quadratic_vanish_span S T hspan (fun z => P z+Q z)
+    (fun z => bit_add _ _ (hp z) (hq z))
+    (by
+      intro u v z
+      rw [secondDifference_add,secondDifference_add,cp u v z,cq u v z])
+    (by
+      intro u v h
+      rw [secondDifference_add,he u v h]
+      linear_combination secondDifference Q u v 0*h2)
+  intro u v h
+  have hh := hz u v h
+  rw [secondDifference_add] at hh
+  linear_combination hh-secondDifference Q u v 0*h2
+
+theorem secondDifference_distinguishes_independent {V : Type*} [AddCommGroup V]
+    [Module (ZMod 2) V] (P Q : V → K) (u v : V)
+    (h : secondDifference P u v 0≠secondDifference Q u v 0) : independentProbe u v := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  refine ⟨?_,?_,?_⟩
+  · intro hu
+    apply h
+    simp only [secondDifference,hu,zero_add]
+    linear_combination (P v+P 0-Q v-Q 0)*h2
+  · intro hv
+    apply h
+    simp only [secondDifference,hv,zero_add,add_zero]
+    linear_combination (P u+P 0-Q u-Q 0)*h2
+  · intro he
+    apply h
+    have hd : v+v=0 := by
+      simpa only [two_smul] using ZModModule.char_nsmul_eq_zero 2 v
+    simp only [secondDifference,he,zero_add,hd]
+    linear_combination (P v+P 0-Q v-Q 0)*h2
+
+theorem common_separating_probe {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (S T : V → V → Prop) (hspan : wedgeSpan T ≤ wedgeSpan S) (R : V → K)
+    (hbad : ∀ Q : V → K, (∀ z, bit (Q z)) →
+      (∀ u v z, secondDifference Q u v z=secondDifference Q u v 0) →
+      ∃ u v, T u v ∧ secondDifference Q u v 0≠secondDifference R u v 0) :
+    ∃ a b, independentProbe a b ∧ T a b ∧
+      ∀ Q : V → K, (∀ z, bit (Q z)) →
+        (∀ u v z, secondDifference Q u v z=secondDifference Q u v 0) →
+        (∀ u v, S u v → secondDifference Q u v 0=secondDifference R u v 0) →
+        secondDifference Q a b 0≠secondDifference R a b 0 := by
+  classical
+  by_cases hex : ∃ P : V → K, (∀ z, bit (P z)) ∧
+      (∀ u v z, secondDifference P u v z=secondDifference P u v 0) ∧
+      (∀ u v, S u v → secondDifference P u v 0=secondDifference R u v 0)
+  · obtain ⟨P,hp,cp,ep⟩ := hex
+    obtain ⟨a,b,ht,hd⟩ := hbad P hp cp
+    refine ⟨a,b,secondDifference_distinguishes_independent P R a b hd,ht,?_⟩
+    intro Q hq cq eq he
+    have hab := quadratic_agreement_span S T hspan P Q hp hq cp cq
+      (fun u v h => (ep u v h).trans (eq u v h).symm) a b ht
+    exact hd (hab.trans he)
+  · obtain ⟨a,b,ht,hd⟩ := hbad (fun _ => 0) (fun _ => Or.inl rfl) (fun _ _ _ => rfl)
+    refine ⟨a,b,secondDifference_distinguishes_independent _ R a b hd,ht,?_⟩
+    intro Q hq cq eq
+    exact (hex ⟨Q,hq,cq,eq⟩).elim
+
+-- This existence argument uses the audited general rank. It does not
+-- assert that a particular archived list of R basis probes is independent.
+set_option maxHeartbeats 2400000 in
+theorem saturatedCertificate_of_obstruction [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hbad : ∀ Q : (K × traceDual n k) → K, (∀ z, bit (Q z)) →
+      (∀ u v z, secondDifference Q u v z=secondDifference Q u v 0) →
+      ∃ u v, saturatedPair n k u v ∧
+        secondDifference Q u v 0≠secondDifference (referenceLift n k) u v 0) :
+    saturatedCertificate n k (2*n^2-5*n+2) := by
+  classical
+  letI := observationModule n k
+  let r := Nat.choose (2*n-1) 2 - 2*n
+  obtain ⟨q,hs,hi,hspan⟩ := wedge_basis_probes (saturatedPair n k) r
+    (saturatedWedge_rank n hn hcard k hk)
+  let S (u v : K × traceDual n k) := ∃ i, q i=(u,v)
+  obtain ⟨a,b,hab,ht,hex⟩ := common_separating_probe S (saturatedPair n k) hspan
+    (referenceLift n k) hbad
+  let p (i : Option (Fin r)) := Option.elim i (a,b) q
+  have hp : probeCertifies n k p := by
+    intro P hb he
+    have hs' : ∀ u v, S u v → saturatedPair n k u v := by
+      rintro u v ⟨i,h⟩
+      simpa only [h] using hs i
+    have he' : ∀ u v, S u v →
+        signedCorrelation P u v=signedCorrelation (referenceLift n k) u v := by
+      rintro u v ⟨i,h⟩
+      have hi' : signedCorrelation P (q i).1 (q i).2=
+          signedCorrelation (referenceLift n k) (q i).1 (q i).2 := he (some i)
+      simpa only [h] using hi'
+    have hc : ∀ t u v z, secondDifference (firstDifference P t) u v z=
+        secondDifference (firstDifference P t) u v 0 := by
+      apply spanning_degree_bound n hn hcard k hk S hspan P hb
+      intro u v h z
+      rcases hs' u v h with hpos | hneg
+      · have hh := (signedCorrelation_pos_iff P u v).mp ((he' u v h).trans hpos)
+        exact (hh z).trans (hh 0).symm
+      · have hh := (signedCorrelation_neg_iff P hb u v).mp ((he' u v h).trans hneg)
+        exact (hh z).trans (hh 0).symm
+    rcases thirdAtZero_of_spanning n hn hcard k hk S hs' hspan P hb he' hc with h|h
+    · have hq := (thirdAtZero_eq_zero_iff P).mp h
+      have hh := hex P hb hq (fun u v huv =>
+        (saturated_agreement_iff n hcard k P hb u v (hs' u v huv)).mp (he' u v huv) 0)
+      exact (hh ((saturated_agreement_iff n hcard k P hb a b ht).mp (he none) 0)).elim
+    · exact (signature_of_matching_third n hn hcard k hk S hs' hspan P hb he' h).2
+  have hsize : Fintype.card (Option (Fin r))=2*n^2-5*n+2 := by
+    rw [Fintype.card_option,Fintype.card_fin]
+    exact aggregate_probe_count n hn
+  let e := Fintype.equivFinOfCardEq hsize
+  have hv (i) : independentProbe (p i).1 (p i).2 ∧ saturatedPair n k (p i).1 (p i).2 := by
+    cases i with
+    | none => exact ⟨hab,ht⟩
+    | some j => exact ⟨hi j,hs j⟩
+  refine ⟨fun i => p (e.symm i),fun i => (hv (e.symm i)).1,fun i => (hv (e.symm i)).2,?_⟩
+  intro P hb he
+  apply hp P hb
+  intro i
+  simpa only [Equiv.symm_apply_apply] using he (e i)
+
+-- The remaining input for a release relation is a coordinate assignment
+-- realizing its constant parities on the actual reference lift.
+def realizesPackedRows (n : ℕ) (k : K) (rows : List (ℕ × ℕ × ℕ)) : Prop :=
+  ∃ b : ℕ → K × traceDual n k, ∀ r ∈ rows, ∀ z,
+    secondDifference (referenceLift n k) (unpackDirection b r.1 (2*n-1))
+      (unpackDirection b r.2.1 (2*n-1)) z=packedParity K r.2.2
+
+set_option maxHeartbeats 1200000 in
+theorem saturatedCertificate_of_packed [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (rows : List (ℕ × ℕ × ℕ))
+    (hcheck : packedRelationCheck (2*n-1) rows=true)
+    (hreal : realizesPackedRows n k rows) :
+    saturatedCertificate n k (2*n^2-5*n+2) := by
+  letI := observationModule n k
+  obtain ⟨b,hb⟩ := hreal
+  apply saturatedCertificate_of_obstruction n hn hcard k hk
+  intro Q hQ hq
+  by_contra h
+  apply packedRelationCheck_obstruction b (2*n-1) rows hcheck Q hQ hq
+  intro r hr
+  let u := unpackDirection b r.1 (2*n-1)
+  let v := unpackDirection b r.2.1 (2*n-1)
+  have hd (z) : secondDifference (referenceLift n k) u v z=packedParity K r.2.2 :=
+    hb r hr z
+  have hs : saturatedPair n k u v := by
+    by_cases hbit : r.2.2.testBit 0=true
+    · apply Or.inr
+      apply (signedCorrelation_neg_iff _ (referenceLift_bit n hcard k) u v).mpr
+      intro z
+      rw [hd]
+      simp [packedParity,hbit]
+    · apply Or.inl
+      apply (signedCorrelation_pos_iff _ u v).mpr
+      intro z
+      rw [hd]
+      simp [packedParity,hbit]
+  have he : secondDifference Q u v 0=secondDifference (referenceLift n k) u v 0 := by
+    by_contra hn'
+    exact h ⟨u,v,hs,hn'⟩
+  exact he.trans (hd 0)
+
+theorem reference_third_add_left (n : ℕ) (k : K) (u v a b : K × traceDual n k) :
+    thirdAtZero (referenceLift n k) (a+b) u v=
+      thirdAtZero (referenceLift n k) a u v+thirdAtZero (referenceLift n k) b u v := by
+  rcases a with ⟨a,c⟩
+  rcases b with ⟨b,d⟩
+  rcases u with ⟨x,y⟩
+  rcases v with ⟨w,t⟩
+  change thirdAtZero (referenceLift n k) (a+b,c+d) (x,y) (w,t)=_
+  rw [reference_third,reference_third,reference_third]
+  change traceF n ((t:K)*cubeB x (a+b))+traceF n ((y:K)*cubeB w (a+b))+
+    traceF n (((c:K)+(d:K))*cubeB w x)=_
+  simp only [cubeB_add_right,mul_add,add_mul,traceF_add (CharP.cast_eq_zero K 2)]
+  ring
+
+-- The reference has affine second differences. One value at zero and
+-- one per spanning direction determine each entire signed observation.
+theorem reference_affine_samples (n : ℕ) (k : K) (b : ℕ → K × traceDual n k)
+    (m : ℕ) (hcover : ∀ z, ∃ w, unpackDirection b w m=z)
+    (u v : K × traceDual n k) (c : K)
+    (hz : secondDifference (referenceLift n k) u v 0=c)
+    (hs : ∀ i < m, secondDifference (referenceLift n k) u v (b i)=c) :
+    ∀ z, secondDifference (referenceLift n k) u v z=c := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have he (z) : thirdAtZero (referenceLift n k) z u v=0 ↔
+      secondDifference (referenceLift n k) u v z=c := by
+    unfold thirdAtZero
+    rw [second_first_commute,zero_add,hz]
+    constructor
+    · intro h
+      linear_combination h-c*h2
+    · intro h
+      rw [h]
+      linear_combination c*h2
+  have h0 := (he 0).mpr hz
+  intro z
+  obtain ⟨w,rfl⟩ := hcover z
+  apply (he _).mp
+  suffices aux : ∀ j ≤ m, thirdAtZero (referenceLift n k) (unpackDirection b w j) u v=0 by
+    exact aux m le_rfl
+  intro j
+  induction j with
+  | zero => intro _; exact h0
+  | succ j ih =>
+    intro hj
+    rw [unpackDirection,reference_third_add_left,ih (by omega),zero_add]
+    split
+    · exact (he _).mpr (hs j (by omega))
+    · exact h0
+
+def releaseSamples (n : ℕ) (k : K) (rows : List (ℕ × ℕ × ℕ)) : Prop :=
+  ∃ b : ℕ → K × traceDual n k,
+    (∀ z, ∃ w, unpackDirection b w (2*n-1)=z) ∧
+    ∀ r ∈ rows, ∀ z, (z=0 ∨ ∃ i < 2*n-1, z=b i) →
+      secondDifference (referenceLift n k) (unpackDirection b r.1 (2*n-1))
+        (unpackDirection b r.2.1 (2*n-1)) z=packedParity K r.2.2
+
+theorem releaseSamples_realize (n : ℕ) (k : K) (rows : List (ℕ × ℕ × ℕ))
+    (hs : releaseSamples n k rows) : realizesPackedRows n k rows := by
+  obtain ⟨b,hc,he⟩ := hs
+  refine ⟨b,?_⟩
+  intro r hr
+  exact reference_affine_samples n k b (2*n-1) hc _ _ _
+    (he r hr 0 (Or.inl rfl)) (fun i hi => he r hr (b i) (Or.inr ⟨i,hi,rfl⟩))
+
+theorem saturatedCertificate_of_samples [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (rows : List (ℕ × ℕ × ℕ))
+    (hcheck : packedRelationCheck (2*n-1) rows=true)
+    (hs : releaseSamples n k rows) :
+    saturatedCertificate n k (2*n^2-5*n+2) :=
+  saturatedCertificate_of_packed n hn hcard k hk rows hcheck
+    (releaseSamples_realize n k rows hs)
+
+theorem releaseSamples_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (h1 : releaseSamples 7 (1:K) releaseRows_7_1)
+    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
+  have c1 := saturatedCertificate_of_samples 7 (by decide) hcard (1:K) one_ne_zero
+    releaseRows_7_1 releaseRelation_7_1 h1
+  exact saturatedCertificate_odd_cases 7 65 (by decide) hcard c1 k hk
+
+theorem releaseSamples_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (h1 : releaseSamples 8 (1:K) releaseRows_8_1)
+    (ha : releaseSamples 8 x releaseRows_8_2)
+    (hb : releaseSamples 8 (x^2) releaseRows_8_4)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
+  have c1 := saturatedCertificate_of_samples 8 (by decide) hcard (1:K) one_ne_zero
+    releaseRows_8_1 releaseRelation_8_1 h1
+  have hx : x≠0 := by
+    intro hz
+    rw [hz] at hp
+    simp at hp
+  have hy : x^2≠0 := pow_ne_zero 2 hx
+  have ca := saturatedCertificate_of_samples 8 (by decide) hcard x hx
+    releaseRows_8_2 releaseRelation_8_2 ha
+  have cb := saturatedCertificate_of_samples 8 (by decide) hcard (x^2) hy
+    releaseRows_8_4 releaseRelation_8_4 hb
+  exact saturatedCertificate_release_8 90 hcard x hp c1 ca cb k hk
+
+theorem releaseSamples_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (h1 : releaseSamples 9 (1:K) releaseRows_9_1)
+    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
+  have c1 := saturatedCertificate_of_samples 9 (by decide) hcard (1:K) one_ne_zero
+    releaseRows_9_1 releaseRelation_9_1 h1
+  exact saturatedCertificate_odd_cases 9 119 (by decide) hcard c1 k hk
+
+theorem releaseSamples_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (x : K) (hp : x^10+x^3+1=0)
+    (h1 : releaseSamples 10 (1:K) releaseRows_10_1)
+    (ha : releaseSamples 10 x releaseRows_10_2)
+    (hb : releaseSamples 10 (x+1) releaseRows_10_3)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
+  have c1 := saturatedCertificate_of_samples 10 (by decide) hcard (1:K) one_ne_zero
+    releaseRows_10_1 releaseRelation_10_1 h1
+  have hx : x≠0 := by
+    intro hz
+    rw [hz] at hp
+    simp at hp
+  have hy : x+1≠0 := by
+    intro hz
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have he : x=1 := by linear_combination hz-h2
+    rw [he] at hp
+    simp only [one_pow] at hp
+    apply (one_ne_zero : (1:K)≠0)
+    linear_combination hp-h2
+  have ca := saturatedCertificate_of_samples 10 (by decide) hcard x hx
+    releaseRows_10_2 releaseRelation_10_2 ha
+  have cb := saturatedCertificate_of_samples 10 (by decide) hcard (x+1) hy
+    releaseRows_10_3 releaseRelation_10_3 hb
+  exact saturatedCertificate_release_10 152 hcard x hp c1 ca cb k hk
+
+theorem releaseSamples_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (h1 : releaseSamples 11 (1:K) releaseRows_11_1)
+    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
+  have c1 := saturatedCertificate_of_samples 11 (by decide) hcard (1:K) one_ne_zero
+    releaseRows_11_1 releaseRelation_11_1 h1
+  exact saturatedCertificate_odd_cases 11 189 (by decide) hcard c1 k hk
+
+theorem releaseSamples_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (h1 : releaseSamples 12 (1:K) releaseRows_12_1)
+    (ha : releaseSamples 12 x releaseRows_12_2)
+    (hb : releaseSamples 12 (x+1) releaseRows_12_3)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
+  have c1 := saturatedCertificate_of_samples 12 (by decide) hcard (1:K) one_ne_zero
+    releaseRows_12_1 releaseRelation_12_1 h1
+  have hx : x≠0 := by
+    intro hz
+    rw [hz] at hp
+    simp at hp
+  have hy : x+1≠0 := by
+    intro hz
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have he : x=1 := by linear_combination hz-h2
+    rw [he] at hp
+    simp only [one_pow] at hp
+    apply (one_ne_zero : (1:K)≠0)
+    linear_combination hp-2*h2
+  have ca := saturatedCertificate_of_samples 12 (by decide) hcard x hx
+    releaseRows_12_2 releaseRelation_12_2 ha
+  have cb := saturatedCertificate_of_samples 12 (by decide) hcard (x+1) hy
+    releaseRows_12_3 releaseRelation_12_3 hb
+  exact saturatedCertificate_release_12 230 hcard x hp c1 ca cb k hk
 
 end
 end HackingMath.Paper002
@@ -5618,3 +5951,20 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.packedParity
 #print axioms HackingMath.Paper002.packedParity_xor
 #print axioms HackingMath.Paper002.packedRelationCheck_obstruction
+#print axioms HackingMath.Paper002.quadratic_agreement_span
+#print axioms HackingMath.Paper002.secondDifference_distinguishes_independent
+#print axioms HackingMath.Paper002.common_separating_probe
+#print axioms HackingMath.Paper002.saturatedCertificate_of_obstruction
+#print axioms HackingMath.Paper002.realizesPackedRows
+#print axioms HackingMath.Paper002.saturatedCertificate_of_packed
+#print axioms HackingMath.Paper002.reference_third_add_left
+#print axioms HackingMath.Paper002.reference_affine_samples
+#print axioms HackingMath.Paper002.releaseSamples
+#print axioms HackingMath.Paper002.releaseSamples_realize
+#print axioms HackingMath.Paper002.saturatedCertificate_of_samples
+#print axioms HackingMath.Paper002.releaseSamples_certificate_7
+#print axioms HackingMath.Paper002.releaseSamples_certificate_8
+#print axioms HackingMath.Paper002.releaseSamples_certificate_9
+#print axioms HackingMath.Paper002.releaseSamples_certificate_10
+#print axioms HackingMath.Paper002.releaseSamples_certificate_11
+#print axioms HackingMath.Paper002.releaseSamples_certificate_12
