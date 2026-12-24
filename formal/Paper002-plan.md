@@ -526,3 +526,13 @@ certificates of sizes 65, 90, 119, 152, 189 and 230 for dimensions
 7 through 12. They use the general classification for the rank and
 degree arguments. The independent finite proof and the exact ranks
 of the archived bases remain separate from these statements.
+
+## Section 6 — a separate finite elimination check
+
+For each released case rankRows lists a permutation of every selected
+probe with its sign and 2n extra coordinate pairs tagged 2. Only the
+former are measurements. rankPivot checks the entire ordered list for
+strict descending binary pivots with no missing column. rankSamples
+checks the affine sample parities of the observed rows. The finite
+replay checks the exact signed multiset against the release archive.
+The rank predicate is separate from the general classification.

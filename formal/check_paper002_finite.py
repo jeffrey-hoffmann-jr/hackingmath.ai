@@ -161,6 +161,17 @@ def check_lean_inputs(cases, results):
                  f"theorem releaseRelation_{n}_{k} : packedRelationCheck {2*n-1} {name}=true :=")
         assert source.count(block) == 1, (n, k, "Lean inputs diverge from archive")
 
+        # Compare the complete signed input, including multiplicities.
+        import re
+        name = f"rankRows_{n}_{k}"
+        assert source.count(f"def {name} :") == 1
+        table = source.split(f"def {name} :", 1)[1].split(":=", 1)[1].split("\n\n", 1)[0]
+        entries = [tuple(map(int, z)) for z in re.findall(r"\((\d+),(\d+),(\d+)\)", table)]
+        assert "".join(table.split()) == "[" + ",".join(f"({a},{b},{s})" for a,b,s in entries) + "]"
+        assert len(entries) == comb(2*n - 1, 2)
+        observed = sorted(t for t in entries if t[2] != 2)
+        assert observed == sorted((a,b,s) for (a,b),s in zip(case["selected"], case["signs"], strict=True))
+
 
 
 def check_release_samples(cases, results):
