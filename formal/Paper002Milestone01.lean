@@ -7175,11 +7175,11 @@ theorem rankCheck_ext (b : ℕ → V) (m c : ℕ) (rs : List (ℕ × ℕ × ℕ)
     unfold P at hu hv ⊢
     simp only [rankDecode_xor,map_add,hu,hv]
   have hz : P 0 := by simp [P,rankDecode_zero]
-  have h := rankPivot_sound P hz hx _ _ (Bool.and_eq_true.mp hc).2 (by
+  simp only [rankCheck,Bool.and_eq_true] at hc
+  have h := rankPivot_sound P hz hx _ _ hc.2 (by
     intro x h
     obtain ⟨r,hr,rfl⟩ := List.mem_map.mp h
-    unfold P
-    rw [rankDecode_word]
+    simp only [P,rankDecode_word]
     exact he r hr)
   funext x y
   obtain ⟨u,rfl⟩ := hcover x
@@ -7217,7 +7217,10 @@ theorem rankBound_of_samples [Fintype K] (n : ℕ) (hcard : Fintype.card K=2^n)
       intro z
       rw [hd]
       simp [packedParity,hbit]
-  have hlen : (rankComplement rs).length=2*n := beq_iff_eq.mp (Bool.and_eq_true.mp hc).1
+  have hlen : (rankComplement rs).length=2*n := by
+    have h := hc
+    simp only [rankCheck,Bool.and_eq_true,beq_iff_eq] at h
+    exact h.1
   let read := fun (A : saturatedPolars n k) (i : Fin (rankComplement rs).length) =>
     decide (A.val (u ((rankComplement rs).get i)) (v ((rankComplement rs).get i))=1)
   suffices rankBound n k (rankComplement rs).length by rwa [hlen] at this
@@ -7249,9 +7252,9 @@ theorem rankBound_scale [Fintype K] (n : ℕ) (k l s : K)
     obtain ⟨hb,hL,hR,hsym,ha,hv⟩ := A.property
     refine ⟨fun a b => hb _ _,?_,?_,fun a b => hsym _ _,fun a => ha _,?_⟩
     · intro u v w
-      rw [map_add,hL]
+      simp only [map_add,hL]
     · intro u v w
-      rw [map_add,hR]
+      simp only [map_add,hR]
     · intro u v huv
       apply hv
       unfold saturatedPair at huv ⊢
@@ -8303,7 +8306,7 @@ run_cmd do
     unless todo.isEmpty do throwError "Dependency walk exceeded budget"
     for a in required do
       unless seen.contains a do throwError "Missing finite dependency {a} in {root}"
-    logInfo m!"Finite dependency audit passed for {root}"
+    Lean.logInfo ("Finite dependency audit passed for " ++ root.toString)
 
 end
 end HackingMath.Paper002
