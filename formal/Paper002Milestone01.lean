@@ -5641,6 +5641,153 @@ theorem releaseSamples_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
     releaseRows_12_3 releaseRelation_12_3 hb
   exact saturatedCertificate_release_12 230 hcard x hp c1 ca cb k hk
 
+-- Section 6 numerical replay. A word stores x in the low n bits and the
+-- quotient dual index in the next n-1 bits. p includes its monic term.
+def packedMulLoop (n p : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 0
+  | steps+1, a, b =>
+    let shifted := a <<< 1
+    let reduced := if shifted.testBit n then shifted ^^^ p else shifted
+    (if b.testBit 0 then a else 0) ^^^ packedMulLoop n p steps reduced (b >>> 1)
+
+def packedCube (n p x : ℕ) : ℕ :=
+  packedMulLoop n p n (packedMulLoop n p n x x) x
+
+-- Remove the pivot coordinate after clearing it with the output line.
+def packedProjection (k pivot x : ℕ) : ℕ :=
+  let u := if x.testBit pivot then x ^^^ k else x
+  (u &&& (2^pivot-1)) ||| ((u >>> (pivot+1)) <<< pivot)
+
+-- XOR folding gives the parity of the low 16 bits. The release uses
+-- at most 11 bits after projection.
+def packedParity16 (u : ℕ) : ℕ :=
+  let a := u ^^^ (u >>> 8)
+  let b := a ^^^ (a >>> 4)
+  let c := b ^^^ (b >>> 2)
+  (c ^^^ (c >>> 1)) &&& 1
+
+def packedReference (n p k pivot z : ℕ) : ℕ :=
+  let x := z &&& (2^n-1)
+  let y := z >>> n
+  packedParity16 (y &&& packedProjection k pivot (packedCube n p x))
+
+def packedFourPoint (f : ℕ → ℕ) (u v z : ℕ) : ℕ :=
+  ((f ((z ^^^ u) ^^^ v) ^^^ f (z ^^^ u)) ^^^ f (z ^^^ v)) ^^^ f z
+
+def packedSampleCheck (m : ℕ) (f : ℕ → ℕ) (rows : List (ℕ × ℕ × ℕ)) : Bool :=
+  rows.all fun r =>
+    (0 :: (List.range m).map (fun i => 2^i)).all fun z =>
+      packedFourPoint f r.1 r.2.1 z == r.2.2
+
+theorem unpackDirection_single {V : Type*} [AddCommGroup V]
+    (b : ℕ → V) (i m : ℕ) :
+    unpackDirection b (2^i) m=if i<m then b i else 0 := by
+  induction m with
+  | zero => simp [unpackDirection]
+  | succ m ih =>
+    rw [unpackDirection,ih,Nat.testBit_two_pow]
+    by_cases hi : i=m
+    · subst i
+      simp
+    · have ht : i<m+1 ↔ i<m := by omega
+      simp [hi,ht]
+
+-- A coordinate chart identifies the truth function once for the whole
+-- field. Its statement mentions neither a probe list nor its signs.
+def packedChart (n : ℕ) (k : K) (f : ℕ → ℕ) : Prop :=
+  ∃ b : ℕ → K × traceDual n k,
+    (∀ z, ∃ w, unpackDirection b w (2*n-1)=z) ∧
+    ∀ w, referenceLift n k (unpackDirection b w (2*n-1))=packedParity K (f w)
+
+theorem packedFourPoint_correct {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+    (b : ℕ → V) (m : ℕ) (P : V → K) (f : ℕ → ℕ)
+    (he : ∀ w, P (unpackDirection b w m)=packedParity K (f w))
+    (u v z : ℕ) :
+    secondDifference P (unpackDirection b u m) (unpackDirection b v m)
+      (unpackDirection b z m)=packedParity K (packedFourPoint f u v z) := by
+  unfold packedFourPoint
+  simp only [packedParity_xor,← he,unpackDirection_xor,secondDifference]
+
+theorem packedSampleCheck_realize (n : ℕ) (k : K) (f : ℕ → ℕ)
+    (rows : List (ℕ × ℕ × ℕ)) (hc : packedChart n k f)
+    (hs : packedSampleCheck (2*n-1) f rows=true) :
+    releaseSamples n k rows := by
+  letI := observationModule n k
+  obtain ⟨b,hcover,he⟩ := hc
+  refine ⟨b,hcover,?_⟩
+  intro r hr z hz
+  unfold packedSampleCheck at hs
+  have ha := List.all_eq_true.mp hs r hr
+  obtain ⟨w,hw,hz'⟩ : ∃ w ∈ (0 :: (List.range (2*n-1)).map (fun i => 2^i)),
+      unpackDirection b w (2*n-1)=z := by
+    rcases hz with rfl | ⟨i,hi,rfl⟩
+    · exact ⟨0,List.mem_cons_self,unpackDirection_zero b _⟩
+    · refine ⟨2^i,List.mem_cons_of_mem _ (List.mem_map.mpr ⟨i,List.mem_range.mpr hi,rfl⟩),?_⟩
+      rw [unpackDirection_single,if_pos hi]
+  have ht : packedFourPoint f r.1 r.2.1 w=r.2.2 :=
+    beq_iff_eq.mp (List.all_eq_true.mp ha w hw)
+  rw [← hz',packedFourPoint_correct b _ _ f he,ht]
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_7_1 :
+    packedSampleCheck 13 (packedReference 7 131 1 0) releaseRows_7_1=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_8_1 :
+    packedSampleCheck 15 (packedReference 8 283 1 0) releaseRows_8_1=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_8_2 :
+    packedSampleCheck 15 (packedReference 8 283 2 1) releaseRows_8_2=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_8_4 :
+    packedSampleCheck 15 (packedReference 8 283 4 2) releaseRows_8_4=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_9_1 :
+    packedSampleCheck 17 (packedReference 9 529 1 0) releaseRows_9_1=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_10_1 :
+    packedSampleCheck 19 (packedReference 10 1033 1 0) releaseRows_10_1=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_10_2 :
+    packedSampleCheck 19 (packedReference 10 1033 2 1) releaseRows_10_2=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_10_3 :
+    packedSampleCheck 19 (packedReference 10 1033 3 0) releaseRows_10_3=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_11_1 :
+    packedSampleCheck 21 (packedReference 11 2053 1 0) releaseRows_11_1=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_12_1 :
+    packedSampleCheck 23 (packedReference 12 4179 1 0) releaseRows_12_1=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_12_2 :
+    packedSampleCheck 23 (packedReference 12 4179 2 1) releaseRows_12_2=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseSampleCheck_12_3 :
+    packedSampleCheck 23 (packedReference 12 4179 3 0) releaseRows_12_3=true := by
+  decide +kernel
+
 end
 end HackingMath.Paper002
 
@@ -5968,3 +6115,26 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.releaseSamples_certificate_10
 #print axioms HackingMath.Paper002.releaseSamples_certificate_11
 #print axioms HackingMath.Paper002.releaseSamples_certificate_12
+#print axioms HackingMath.Paper002.packedMulLoop
+#print axioms HackingMath.Paper002.packedCube
+#print axioms HackingMath.Paper002.packedProjection
+#print axioms HackingMath.Paper002.packedParity16
+#print axioms HackingMath.Paper002.packedReference
+#print axioms HackingMath.Paper002.packedFourPoint
+#print axioms HackingMath.Paper002.packedSampleCheck
+#print axioms HackingMath.Paper002.unpackDirection_single
+#print axioms HackingMath.Paper002.packedChart
+#print axioms HackingMath.Paper002.packedFourPoint_correct
+#print axioms HackingMath.Paper002.packedSampleCheck_realize
+#print axioms HackingMath.Paper002.releaseSampleCheck_7_1
+#print axioms HackingMath.Paper002.releaseSampleCheck_8_1
+#print axioms HackingMath.Paper002.releaseSampleCheck_8_2
+#print axioms HackingMath.Paper002.releaseSampleCheck_8_4
+#print axioms HackingMath.Paper002.releaseSampleCheck_9_1
+#print axioms HackingMath.Paper002.releaseSampleCheck_10_1
+#print axioms HackingMath.Paper002.releaseSampleCheck_10_2
+#print axioms HackingMath.Paper002.releaseSampleCheck_10_3
+#print axioms HackingMath.Paper002.releaseSampleCheck_11_1
+#print axioms HackingMath.Paper002.releaseSampleCheck_12_1
+#print axioms HackingMath.Paper002.releaseSampleCheck_12_2
+#print axioms HackingMath.Paper002.releaseSampleCheck_12_3

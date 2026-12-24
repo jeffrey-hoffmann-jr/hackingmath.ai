@@ -472,3 +472,17 @@ Python. The conditional Lean results use the general classification to
 derive the rank and the degree bound. They do not verify the ranks of
 the specific archived bases or the independent computational route
 of Theorem 3.
+
+## Section 6 supplement — numerical replay in the Lean kernel
+
+Run 50671637138 at 660c686 verified the sample implications. The new
+releaseSampleCheck declarations recompute the packed polynomial-basis
+reference at the four points of each affine sample. The algorithm uses
+shift-and-reduce binary multiplication, cubing, pivot removal and a
+16-bit parity fold. It is intended here for the six release dimensions.
+The kernel evaluates all 12 lists by ordinary reduction.
+
+packedSampleCheck_realize transfers the finite checks to releaseSamples
+given a coordinate chart identifying the numerical reference with the
+abstract trace lift. Existence of that chart and the independent ranks
+are separate proof obligations.
