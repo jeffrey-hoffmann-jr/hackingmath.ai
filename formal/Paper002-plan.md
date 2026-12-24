@@ -486,3 +486,20 @@ packedSampleCheck_realize transfers the finite checks to releaseSamples
 given a coordinate chart identifying the numerical reference with the
 abstract trace lift. Existence of that chart and the independent ranks
 are separate proof obligations.
+
+Run 51474074058 elaborated all twelve packed computations but failed parsing the comparison in unpackDirection_single. Separate the less-than token from its operand. Retain all sample checks and the strict axiom policy.
+
+## Section 6 supplement — polynomial arithmetic and coordinate frames
+
+The packed calculation masks the word to its stated width. Its two
+projection blocks have disjoint support and combine by XOR. packedScalar
+evaluates a bit string at x. With a monic modulus vanishing at x,
+packedScalar_reduce proves the reduction step, packedMulLoop_correct
+proves multiplication and packedCube_correct proves cubing.
+
+A releaseFrame supplies spanning directions, the first coordinates and
+the single-bit trace pairing matrix. releaseFrame_chart extends these
+linear data to the packed reference function. The six releaseFrame_certificate
+theorems then use the kernel-checked samples, odd relations, general
+classification and transport. These implications assume the frame and
+a root of the stated modulus, and do not check the independent rank route.

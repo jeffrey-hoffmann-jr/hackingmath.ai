@@ -5656,7 +5656,7 @@ def packedCube (n p x : ℕ) : ℕ :=
 -- Remove the pivot coordinate after clearing it with the output line.
 def packedProjection (k pivot x : ℕ) : ℕ :=
   let u := if x.testBit pivot then x ^^^ k else x
-  (u &&& (2^pivot-1)) ||| ((u >>> (pivot+1)) <<< pivot)
+  (u &&& (2^pivot-1)) ^^^ ((u >>> (pivot+1)) <<< pivot)
 
 -- XOR folding gives the parity of the low 16 bits. The release uses
 -- at most 11 bits after projection.
@@ -5666,10 +5666,13 @@ def packedParity16 (u : ℕ) : ℕ :=
   let c := b ^^^ (b >>> 2)
   (c ^^^ (c >>> 1)) &&& 1
 
+def packedLow (n z : ℕ) : ℕ := z &&& (2^n-1)
+
+def packedDot (n k pivot w a : ℕ) : ℕ :=
+  packedParity16 ((w >>> n) &&& packedProjection k pivot a)
+
 def packedReference (n p k pivot z : ℕ) : ℕ :=
-  let x := z &&& (2^n-1)
-  let y := z >>> n
-  packedParity16 (y &&& packedProjection k pivot (packedCube n p x))
+  packedDot n k pivot (packedLow (2*n-1) z) (packedLow n (packedCube n p (packedLow n z)))
 
 def packedFourPoint (f : ℕ → ℕ) (u v z : ℕ) : ℕ :=
   ((f ((z ^^^ u) ^^^ v) ^^^ f (z ^^^ u)) ^^^ f (z ^^^ v)) ^^^ f z
@@ -5681,7 +5684,7 @@ def packedSampleCheck (m : ℕ) (f : ℕ → ℕ) (rows : List (ℕ × ℕ × �
 
 theorem unpackDirection_single {V : Type*} [AddCommGroup V]
     (b : ℕ → V) (i m : ℕ) :
-    unpackDirection b (2^i) m=if i<m then b i else 0 := by
+    unpackDirection b (2^i) m= if i < m then b i else 0 := by
   induction m with
   | zero => simp [unpackDirection]
   | succ m ih =>
@@ -5689,7 +5692,7 @@ theorem unpackDirection_single {V : Type*} [AddCommGroup V]
     by_cases hi : i=m
     · subst i
       simp
-    · have ht : i<m+1 ↔ i<m := by omega
+    · have ht : i < m+1 ↔ i < m := by omega
       simp [hi,ht]
 
 -- A coordinate chart identifies the truth function once for the whole
@@ -5787,6 +5790,320 @@ set_option maxHeartbeats 10000000 in
 theorem releaseSampleCheck_12_3 :
     packedSampleCheck 23 (packedReference 12 4179 3 0) releaseRows_12_3=true := by
   decide +kernel
+
+-- Binary polynomial evaluation, truncated at a specified width.
+def packedScalar (x : K) (n a : ℕ) : K :=
+  unpackDirection (fun i => x^i) a n
+
+theorem packedScalar_succ (x : K) (n a : ℕ) :
+    packedScalar x (n+1) a=packedScalar x n a+(if a.testBit n then x^n else 0) := rfl
+
+theorem packedScalar_zero (x : K) (n : ℕ) : packedScalar x n 0=0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [packedScalar_succ,ih]
+
+theorem packedScalar_xor (x : K) (n a b : ℕ) :
+    packedScalar x n (a ^^^ b)=packedScalar x n a+packedScalar x n b := by
+  letI : Module (ZMod 2) K := AddCommGroup.zmodModule (by
+    intro z
+    rw [two_smul]
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    linear_combination z*h2)
+  exact unpackDirection_xor (fun i => x^i) a b n
+
+theorem packedScalar_shift (x : K) (n a : ℕ) :
+    packedScalar x (n+1) (a <<< 1)=x*packedScalar x n a := by
+  induction n with
+  | zero => simp [packedScalar,unpackDirection,Nat.testBit_shiftLeft]
+  | succ n ih =>
+    rw [packedScalar_succ,ih,packedScalar_succ x n a]
+    simp only [Nat.testBit_shiftLeft,show decide (n+1 ≥ 1)=true by simp,
+      Bool.true_and,Nat.add_sub_cancel,pow_succ]
+    split <;> ring
+
+theorem packedScalar_tail (x : K) (n b : ℕ) :
+    packedScalar x (n+1) b=packedParity K b+x*packedScalar x n (b >>> 1) := by
+  induction n with
+  | zero => simp [packedScalar,unpackDirection,packedParity]
+  | succ n ih =>
+    rw [packedScalar_succ,ih,packedScalar_succ x n (b >>> 1),Nat.testBit_shiftRight,
+      Nat.add_comm 1 n,pow_succ]
+    split <;> ring
+
+theorem packedScalar_reduce (x : K) (n p : ℕ) (ht : p.testBit n=true)
+    (hp : packedScalar x (n+1) p=0) (a : ℕ) :
+    packedScalar x n (if (a <<< 1).testBit n then (a <<< 1) ^^^ p else (a <<< 1)) =
+      x*packedScalar x n a := by
+  rw [← packedScalar_shift x n a]
+  split
+  next h =>
+    have hz : ((a <<< 1) ^^^ p).testBit n=false := by simp [Nat.testBit_xor,h,ht]
+    have he := packedScalar_xor x (n+1) (a <<< 1) p
+    rw [hp,add_zero,packedScalar_succ x n ((a <<< 1) ^^^ p),hz] at he
+    simpa using he
+  next h =>
+    rw [packedScalar_succ,if_neg h,add_zero]
+
+theorem packedMulLoop_correct (x : K) (n p : ℕ) (ht : p.testBit n=true)
+    (hp : packedScalar x (n+1) p=0) (steps a b : ℕ) :
+    packedScalar x n (packedMulLoop n p steps a b)=
+      packedScalar x n a*packedScalar x steps b := by
+  induction steps generalizing a b with
+  | zero =>
+    have hz : packedScalar x n 0=0 := packedScalar_zero x n
+    rw [packedMulLoop,hz]
+    change 0=packedScalar x n a*0
+    rw [mul_zero]
+  | succ steps ih =>
+    have hbit : packedScalar x n (if b.testBit 0 then a else 0)=
+        packedScalar x n a*packedParity K b := by
+      have hz : packedScalar x n 0=0 := packedScalar_zero x n
+      unfold packedParity
+      split <;> simp [hz]
+    simp only [packedMulLoop]
+    rw [packedScalar_xor,hbit,ih,packedScalar_reduce x n p ht hp,packedScalar_tail x steps b]
+    ring
+
+theorem packedCube_correct (x : K) (n p : ℕ) (ht : p.testBit n=true)
+    (hp : packedScalar x (n+1) p=0) (a : ℕ) :
+    packedScalar x n (packedCube n p a)=(packedScalar x n a)^3 := by
+  unfold packedCube
+  rw [packedMulLoop_correct x n p ht hp,packedMulLoop_correct x n p ht hp]
+  ring
+
+-- Binary-linear coordinate identities.
+theorem packedLow_succ (m z : ℕ) : packedLow (m+1) z =
+    packedLow m z ^^^ (if z.testBit m then 2^m else 0) := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  unfold packedLow
+  by_cases hi : i=m
+  · subst i
+    cases hz : z.testBit m <;> simp [hz,Nat.testBit_two_pow,Nat.testBit_and]
+  · have ht : i < m+1 ↔ i < m := by omega
+    cases hz : z.testBit m <;> simp only [Nat.testBit_and,Nat.testBit_two_pow_sub_one,
+      Nat.testBit_xor,ht,hz] <;> simp [Nat.testBit_two_pow,Ne.symm hi]
+
+theorem packedLow_apply {W : Type*} [AddCommGroup W] (f : ℕ → W)
+    (hf : ∀ a b, f (a ^^^ b)=f a+f b) (m z : ℕ) :
+    f (packedLow m z)=unpackDirection (fun i => f (2^i)) z m := by
+  have h0 : f 0=0 := by
+    have hh := hf 0 0
+    rw [Nat.xor_zero] at hh
+    exact add_left_cancel (hh.symm.trans (add_zero _).symm)
+  induction m with
+  | zero => simp [packedLow,unpackDirection,h0]
+  | succ m ih =>
+    rw [packedLow_succ,hf,ih,unpackDirection]
+    split <;> simp [h0]
+
+theorem unpackDirection_apply {V W : Type*} [AddCommGroup V] [AddCommGroup W]
+    (f : V → W) (hf : ∀ a b, f (a+b)=f a+f b)
+    (b : ℕ → V) (c : ℕ → W) (z m : ℕ) (hc : ∀ i < m, f (b i)=c i) :
+    f (unpackDirection b z m)=unpackDirection c z m := by
+  have h0 : f 0=0 := by
+    have hh := hf 0 0
+    rw [add_zero] at hh
+    exact add_left_cancel (hh.symm.trans (add_zero _).symm)
+  induction m with
+  | zero => exact h0
+  | succ m ih =>
+    rw [unpackDirection,hf,ih (fun i hi => hc i (by omega)),unpackDirection c]
+    split
+    · rw [hc m (by omega)]
+    · rw [h0]
+
+theorem packedScalar_low (x : K) (n z : ℕ) :
+    packedScalar x n (packedLow n z)=packedScalar x n z := by
+  rw [packedLow_apply _ (packedScalar_xor x n)]
+  unfold packedScalar
+  refine unpackDirection_apply (fun a : K => a) (fun _ _ => rfl)
+    (fun i => unpackDirection (fun j => x^j) (2^i) n) (fun i => x^i) z n ?_
+  intro i hi
+  simp [unpackDirection_single,hi]
+
+theorem packedProjection_xor (k pivot u v : ℕ) :
+    packedProjection k pivot (u ^^^ v)=packedProjection k pivot u ^^^ packedProjection k pivot v := by
+  let clearBit := fun a : ℕ => if a.testBit pivot then a ^^^ k else a
+  have he : clearBit (u ^^^ v)=clearBit u ^^^ clearBit v := by
+    unfold clearBit
+    rw [Nat.testBit_xor]
+    cases u.testBit pivot <;> cases v.testBit pivot <;> simp
+    all_goals try ac_rfl
+    all_goals
+      rw [show u ^^^ k ^^^ (v ^^^ k) = u ^^^ v ^^^ (k ^^^ k) by ac_rfl]
+      simp
+  unfold packedProjection
+  unfold clearBit at he
+  rw [he,Nat.and_xor_distrib_right,Nat.shiftRight_xor_distrib,Nat.shiftLeft_xor_distrib]
+  ac_rfl
+
+theorem packedParity16_xor (u v : ℕ) :
+    packedParity16 (u ^^^ v)=packedParity16 u ^^^ packedParity16 v := by
+  have step (a b i : ℕ) : (a ^^^ b) ^^^ ((a ^^^ b) >>> i) =
+      (a ^^^ (a >>> i)) ^^^ (b ^^^ (b >>> i)) := by
+    rw [Nat.shiftRight_xor_distrib]
+    ac_rfl
+  unfold packedParity16
+  simp only [step,Nat.and_xor_distrib_right]
+
+theorem packedDot_left (n k pivot u v a : ℕ) :
+    packedDot n k pivot (u ^^^ v) a=packedDot n k pivot u a ^^^ packedDot n k pivot v a := by
+  unfold packedDot
+  rw [Nat.shiftRight_xor_distrib,Nat.and_xor_distrib_right,packedParity16_xor]
+
+theorem packedDot_right (n k pivot w a b : ℕ) :
+    packedDot n k pivot w (a ^^^ b)=packedDot n k pivot w a ^^^ packedDot n k pivot w b := by
+  unfold packedDot
+  rw [packedProjection_xor,Nat.and_xor_distrib_left,packedParity16_xor]
+
+-- It suffices to identify the coordinates on the basis and the trace
+-- pairing matrix. These conditions do not involve a cube or any probes.
+def releaseFrame (n : ℕ) (k x : K) (line pivot : ℕ) : Prop :=
+  ∃ b : ℕ → K × traceDual n k,
+    (∀ z, ∃ w, unpackDirection b w (2*n-1)=z) ∧
+    (∀ i < 2*n-1, (b i).1= if i < n then x^i else 0) ∧
+    (∀ i < 2*n-1, ∀ j < n, traceF n (((b i).2:K)*x^j)=
+      packedParity K (packedDot n line pivot (2^i) (2^j)))
+
+theorem packedScalar_extend (x : K) (n z m : ℕ) (hn : n ≤ m) :
+    unpackDirection (fun i => if i < n then x^i else 0) z m=packedScalar x n z := by
+  induction m, hn using Nat.le_induction with
+  | base =>
+    unfold packedScalar
+    exact unpackDirection_apply (fun a : K => a) (fun _ _ => rfl)
+      (fun i => if i < n then x^i else 0) (fun i => x^i) z n (by intro i hi; simp [hi])
+  | succ m hm ih =>
+    rw [unpackDirection,ih]
+    simp [Nat.not_lt.mpr hm]
+
+set_option maxHeartbeats 1500000 in
+theorem releaseFrame_chart (n : ℕ) (k x : K) (p line pivot : ℕ)
+    (ht : p.testBit n=true) (hp : packedScalar x (n+1) p=0)
+    (hf : releaseFrame n k x line pivot) :
+    packedChart n k (packedReference n p line pivot) := by
+  obtain ⟨b,hc,hx,hy⟩ := hf
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  have he (i) (hi : i < 2*n-1) (a : ℕ) :
+      traceF n (((b i).2:K)*packedScalar x n a)=
+      packedParity K (packedDot n line pivot (2^i) (packedLow n a)) := by
+    let f := fun v : ℕ => packedParity K (packedDot n line pivot (2^i) v)
+    have hadd (u v : ℕ) : f (u ^^^ v)=f u+f v := by
+      unfold f
+      rw [packedDot_right,packedParity_xor]
+    change _=f (packedLow n a)
+    rw [packedLow_apply f hadd]
+    exact unpackDirection_apply (fun t : K => traceF n (((b i).2:K)*t))
+      (by intro u v; rw [mul_add,traceF_add h2]) (fun j => x^j) _ a n (hy i hi)
+  have hy' (w a : ℕ) :
+      traceF n (((unpackDirection b w (2*n-1)).2:K)*packedScalar x n a)=
+      packedParity K (packedDot n line pivot (packedLow (2*n-1) w) (packedLow n a)) := by
+    let f := fun u : ℕ => packedParity K (packedDot n line pivot u (packedLow n a))
+    have hadd (u v : ℕ) : f (u ^^^ v)=f u+f v := by
+      unfold f
+      rw [packedDot_left,packedParity_xor]
+    change _=f (packedLow (2*n-1) w)
+    rw [packedLow_apply f hadd]
+    refine unpackDirection_apply
+      (fun t : K × traceDual n k => traceF n ((t.2:K)*packedScalar x n a))
+      ?_ b _ w (2*n-1) (fun i hi => he i hi a)
+    intro u v
+    change traceF n (((u.2:K)+(v.2:K))*packedScalar x n a)=_
+    rw [add_mul,traceF_add h2]
+  refine ⟨b,hc,?_⟩
+  intro w
+  have hx' : (unpackDirection b w (2*n-1)).1=packedScalar x n w := by
+    rw [← packedScalar_extend x n w (2*n-1) (by omega)]
+    exact unpackDirection_apply (fun t : K × traceDual n k => t.1)
+      (fun _ _ => rfl) b _ w _ hx
+  simp only [referenceLift,packedReference]
+  rw [hx',← hy',packedCube_correct x n p ht hp,packedScalar_low]
+
+theorem releaseFrame_samples (n : ℕ) (k x : K) (p line pivot : ℕ)
+    (ht : p.testBit n=true) (hp : packedScalar x (n+1) p=0)
+    (hf : releaseFrame n k x line pivot) (rows : List (ℕ × ℕ × ℕ))
+    (hs : packedSampleCheck (2*n-1) (packedReference n p line pivot) rows=true) :
+    releaseSamples n k rows :=
+  packedSampleCheck_realize n k _ rows (releaseFrame_chart n k x p line pivot ht hp hf) hs
+
+theorem releaseFrame_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (x : K) (hp : x^7+x+1=0)
+    (h1 : releaseFrame 7 (1:K) x 1 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
+  have hpoly : packedScalar x (7+1) 131=0 := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+x^7=0
+    linear_combination hp
+  exact releaseSamples_certificate_7 hcard
+    (releaseFrame_samples 7 (1:K) x 131 1 0 (by decide) hpoly h1 _ releaseSampleCheck_7_1)
+    k hk
+
+theorem releaseFrame_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (h1 : releaseFrame 8 (1:K) x 1 0)
+    (ha : releaseFrame 8 x x 2 1)
+    (hb : releaseFrame 8 (x^2) x 4 2)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
+  have hpoly : packedScalar x (8+1) 283=0 := by
+    change (0:K)+x^0+x^1+0+x^3+x^4+0+0+0+x^8=0
+    linear_combination hp
+  exact releaseSamples_certificate_8 hcard x hp
+    (releaseFrame_samples 8 (1:K) x 283 1 0 (by decide) hpoly h1 _ releaseSampleCheck_8_1)
+    (releaseFrame_samples 8 x x 283 2 1 (by decide) hpoly ha _ releaseSampleCheck_8_2)
+    (releaseFrame_samples 8 (x^2) x 283 4 2 (by decide) hpoly hb _ releaseSampleCheck_8_4)
+    k hk
+
+theorem releaseFrame_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (x : K) (hp : x^9+x^4+1=0)
+    (h1 : releaseFrame 9 (1:K) x 1 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
+  have hpoly : packedScalar x (9+1) 529=0 := by
+    change (0:K)+x^0+0+0+0+x^4+0+0+0+0+x^9=0
+    linear_combination hp
+  exact releaseSamples_certificate_9 hcard
+    (releaseFrame_samples 9 (1:K) x 529 1 0 (by decide) hpoly h1 _ releaseSampleCheck_9_1)
+    k hk
+
+theorem releaseFrame_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (x : K) (hp : x^10+x^3+1=0)
+    (h1 : releaseFrame 10 (1:K) x 1 0)
+    (ha : releaseFrame 10 x x 2 1)
+    (hb : releaseFrame 10 (x+1) x 3 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
+  have hpoly : packedScalar x (10+1) 1033=0 := by
+    change (0:K)+x^0+0+0+x^3+0+0+0+0+0+0+x^10=0
+    linear_combination hp
+  exact releaseSamples_certificate_10 hcard x hp
+    (releaseFrame_samples 10 (1:K) x 1033 1 0 (by decide) hpoly h1 _ releaseSampleCheck_10_1)
+    (releaseFrame_samples 10 x x 1033 2 1 (by decide) hpoly ha _ releaseSampleCheck_10_2)
+    (releaseFrame_samples 10 (x+1) x 1033 3 0 (by decide) hpoly hb _ releaseSampleCheck_10_3)
+    k hk
+
+theorem releaseFrame_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (x : K) (hp : x^11+x^2+1=0)
+    (h1 : releaseFrame 11 (1:K) x 1 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
+  have hpoly : packedScalar x (11+1) 2053=0 := by
+    change (0:K)+x^0+0+x^2+0+0+0+0+0+0+0+0+x^11=0
+    linear_combination hp
+  exact releaseSamples_certificate_11 hcard
+    (releaseFrame_samples 11 (1:K) x 2053 1 0 (by decide) hpoly h1 _ releaseSampleCheck_11_1)
+    k hk
+
+theorem releaseFrame_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (h1 : releaseFrame 12 (1:K) x 1 0)
+    (ha : releaseFrame 12 x x 2 1)
+    (hb : releaseFrame 12 (x+1) x 3 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
+  have hpoly : packedScalar x (12+1) 4179=0 := by
+    change (0:K)+x^0+x^1+0+0+x^4+0+x^6+0+0+0+0+0+x^12=0
+    linear_combination hp
+  exact releaseSamples_certificate_12 hcard x hp
+    (releaseFrame_samples 12 (1:K) x 4179 1 0 (by decide) hpoly h1 _ releaseSampleCheck_12_1)
+    (releaseFrame_samples 12 x x 4179 2 1 (by decide) hpoly ha _ releaseSampleCheck_12_2)
+    (releaseFrame_samples 12 (x+1) x 4179 3 0 (by decide) hpoly hb _ releaseSampleCheck_12_3)
+    k hk
 
 end
 end HackingMath.Paper002
@@ -6138,3 +6455,32 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.releaseSampleCheck_12_1
 #print axioms HackingMath.Paper002.releaseSampleCheck_12_2
 #print axioms HackingMath.Paper002.releaseSampleCheck_12_3
+#print axioms HackingMath.Paper002.packedScalar
+#print axioms HackingMath.Paper002.packedScalar_succ
+#print axioms HackingMath.Paper002.packedScalar_zero
+#print axioms HackingMath.Paper002.packedScalar_xor
+#print axioms HackingMath.Paper002.packedScalar_shift
+#print axioms HackingMath.Paper002.packedScalar_tail
+#print axioms HackingMath.Paper002.packedScalar_reduce
+#print axioms HackingMath.Paper002.packedMulLoop_correct
+#print axioms HackingMath.Paper002.packedCube_correct
+#print axioms HackingMath.Paper002.packedLow_succ
+#print axioms HackingMath.Paper002.packedLow_apply
+#print axioms HackingMath.Paper002.unpackDirection_apply
+#print axioms HackingMath.Paper002.packedScalar_low
+#print axioms HackingMath.Paper002.packedProjection_xor
+#print axioms HackingMath.Paper002.packedParity16_xor
+#print axioms HackingMath.Paper002.packedDot_left
+#print axioms HackingMath.Paper002.packedDot_right
+#print axioms HackingMath.Paper002.releaseFrame
+#print axioms HackingMath.Paper002.packedScalar_extend
+#print axioms HackingMath.Paper002.releaseFrame_chart
+#print axioms HackingMath.Paper002.releaseFrame_samples
+#print axioms HackingMath.Paper002.releaseFrame_certificate_7
+#print axioms HackingMath.Paper002.releaseFrame_certificate_8
+#print axioms HackingMath.Paper002.releaseFrame_certificate_9
+#print axioms HackingMath.Paper002.releaseFrame_certificate_10
+#print axioms HackingMath.Paper002.releaseFrame_certificate_11
+#print axioms HackingMath.Paper002.releaseFrame_certificate_12
+#print axioms HackingMath.Paper002.packedLow
+#print axioms HackingMath.Paper002.packedDot
