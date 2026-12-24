@@ -1,5 +1,11 @@
 # Revision history
 
+## Paper 002 v0.20 — 24 December 2026
+
+- Added the formal verification record for Theorems 1–3. Section 8 explains the two proof routes and the limits of the result.
+- Corrected the distinction between a sum and an average in the teaching materials and clarified notation. The measurement model and numerical results are unchanged.
+- The release preserves the v0.17 data, earlier downloads and Paper 001 v0.19.
+
 ## Paper 001 v0.19 — 16 December 2026
 
 - Editorial attribution revision: added the full-text ITW 2009 citation, equation (6) and Corollary 4; distinguished known existence from unrestricted completeness. Added the recent switching-neighbourhood reference and linked the dated literature comparison.

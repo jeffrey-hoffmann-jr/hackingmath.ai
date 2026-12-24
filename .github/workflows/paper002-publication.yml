@@ -1,0 +1,37 @@
+name: Check Paper 002 publication
+on:
+  push:
+    branches: ['publication/paper002-v020', main]
+    paths: ['docs/papers/002/**', 'content/papers/002/**', 'formal/paper002-verification.md', 'test_site.cjs', '.github/workflows/paper002-publication.yml']
+permissions:
+  contents: read
+jobs:
+  publication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify files, links and checksums
+        run: |
+          set -euo pipefail
+          (cd content && sha256sum -c SHA256SUMS.txt)
+          (cd docs/downloads/v0.20 && sha256sum -c SHA256SUMS.txt)
+          cmp content/papers/002/manuscript.pdf docs/papers/002/manuscript.pdf
+          cmp content/papers/002/manuscript.pdf docs/downloads/v0.20/papers/002/manuscript.pdf
+          unzip -t docs/downloads/hackingmath-paper002-v0.20.zip
+          grep -Fx 'hackingmath.ai' docs/CNAME
+          python3 -m py_compile build.py typeset.py
+          cp -a docs dist
+          python3 check_links.py
+          node test_demos.cjs
+      - name: Check the staged site at phone and desktop widths
+        run: |
+          set -euo pipefail
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory dist &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node test_site.cjs

@@ -15,6 +15,8 @@ These manuscripts seek critical, independent feedback from visitors. In particul
 
 **Paper 002**
 
+- Reproduce [the v0.20 Lean proof](https://hackingmath.ai/papers/002/verification/). Compare the signed sum, equivalence relation and reference transcript to the manuscript. Check the finite proof’s independence from Hypothesis Q and the input tables against the archive.
+
 - §2: Verify the signed derivative expansion and complete compatibility of the explicit 4n-dimensional family.
 - §3: Check the joint-image criterion for the projected cube, the bivariate coefficient comparison and trace constraint.
 - §4: Check the dimension-one cubic prolongation and the higher-degree reduction. Verify that the quotient uses translations and affine additions, not arbitrary coordinate changes.

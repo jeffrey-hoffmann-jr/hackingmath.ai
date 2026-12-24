@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../assets/favicon.svg"><link rel="canonical" href="https://hackingmath.ai/audit/"><title>Mathematical audit | hackingmath.ai</title><link rel="stylesheet" href="../assets/site.css"></head><body><a class="skip" href="#main">Skip to content</a><div class="shell"><header><a class="brand" href="../index.html">hackingmath.ai</a><nav aria-label="Main"><a href="../index.html">Papers</a><a href="../methodology/index.html">Methodology</a><a href="../review/index.html">Review</a><a href="../about/index.html">About</a></nav></header><main id="main" class="reading"><p class="notice"><strong>16 December 2026 — Paper 001:</strong> the unrestricted APN classification is machine-verified in Lean. Dimension and counting corollaries, Paper 002, independent review and historical originality are not certified. <a href="../papers/001/verification/index.html">Verification evidence and scope →</a></p><h1 id="experiment-033-release-audit-and-dependency-ledger">Experiment 033 — Release audit and dependency ledger</h1>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../assets/favicon.svg"><link rel="canonical" href="https://hackingmath.ai/audit/"><title>Mathematical audit | hackingmath.ai</title><link rel="stylesheet" href="../assets/site.css"></head><body><a class="skip" href="#main">Skip to content</a><div class="shell"><header><a class="brand" href="../index.html">hackingmath.ai</a><nav aria-label="Main"><a href="../index.html">Papers</a><a href="../methodology/index.html">Methodology</a><a href="../review/index.html">Review</a><a href="../about/index.html">About</a></nav></header><main id="main" class="reading"><p class="notice"><strong>Paper 002 · 24 December 2026</strong> · Lean verifies Theorems 1–3. <a href="../papers/002/verification/index.html">See the proof and its limits →</a></p><p class="notice"><strong>16 December 2026 — Paper 001:</strong> the unrestricted APN classification is machine-verified in Lean. The counting corollaries of Paper 001 are outside this proof. <a href="../papers/001/verification/index.html">Verification evidence and scope →</a></p><h1 id="experiment-033-release-audit-and-dependency-ledger">Experiment 033 — Release audit and dependency ledger</h1>
 <p>15 December 2026 · v0.15. Internal AI-assisted adversarial audit, not peer review.</p>
 <h2 id="scope-and-outcome">Scope and outcome</h2>
 <p>Reopened the two v0.14 manuscripts and examined their actual arguments. Preserved the core claims and made the dependency of the universal results explicit. No counterexample or fatal proof error was identified in this limited audit. This is not a guarantee of correctness. Narrowed the main equivalence discussion to proved upper bounds and previously known switched representatives; the separate geometric separation argument is not required for either public manuscript and is not included as a new claim. The finite theorem in paper 001 is now justified independently of its universal polynomial argument, not simply by agreement with expected values.</p>
@@ -9,49 +9,49 @@
 <col style="width: 33%" />
 </colgroup>
 <thead>
-<tr>
+<tr class="header">
 <th>Target</th>
 <th>Adversarial check</th>
 <th>Result / limitation</th>
 </tr>
 </thead>
 <tbody>
-<tr>
+<tr class="odd">
 <td>Scalar switching criterion</td>
 <td>Reduce derivative collisions to nonzero four-point differences; verify iff and arbitrary degree</td>
 <td>Matches established switching criterion</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Trace representation</td>
 <td>Check disjoint exponent orbits, midpoint subfield kernel, dimension count</td>
 <td>Hand audit; no discrepancy identified</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>Coefficient isolation</td>
 <td>Inspect cyclic carries including n=7,8; rerun unbounded QF_LIA SMT queries and separate modular exponent matching</td>
 <td>26 UNSAT, 4 SAT controls; 48,672 concrete carry checks; 1,161 independent target checks across 62 dimensions. Encodings and mathematical exhaustiveness remain review targets</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Higher-degree exclusion</td>
 <td>Check alternating cubic contractions, gap-three support and no-triangle logic</td>
 <td>No flaw found; finite cubic prolongation independently zero in 12 cases</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>Lift compatibility</td>
 <td>Evaluate actual reference and packed generators on affine information sets</td>
 <td>37,210 paired checks; all passed</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Joint image and linear map</td>
 <td>Review elimination using H0(z)=z²+kz; justify component integrability of alternating binary forms; compare exponent pairs</td>
 <td>No discrepancy identified; finite rank bypasses lemma</td>
 </tr>
-<tr>
+<tr class="odd">
 <td>Cubic prolongation and optimality</td>
 <td>Check alternating contractions, degree-four contradiction, independent saturated constraints, quadratic impostor</td>
 <td>Finite cubic nullity one, augmented rank R+1, and zero probe independently verified in every tested case</td>
 </tr>
-<tr>
+<tr class="even">
 <td>Prior literature</td>
 <td>Verify titles/identifiers and selected passages; add modern switching and flat-count context</td>
 <td>Bibliographic audit in REFERENCES.md; not exhaustive, some inaccessible records</td>

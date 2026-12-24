@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../../../assets/favicon.svg"><link rel="canonical" href="https://hackingmath.ai/papers/002/verification/"><title>Paper 002 — Formal verification | hackingmath.ai</title><link rel="stylesheet" href="../../../assets/site.css"></head><body><a class="skip" href="#main">Skip to content</a><div class="shell"><header><a class="brand" href="../../../index.html">hackingmath.ai</a><nav aria-label="Main"><a href="../../../index.html">Papers</a><a href="../../../methodology/index.html">Methodology</a><a href="../../../review/index.html">Review</a><a href="../../../about/index.html">About</a></nav></header><main id="main" class="reading"><h1 id="paper-002-verification">Paper 002 verification</h1>
+<p><strong>24 December 2026 · Manuscript v0.20 · Lean and Mathlib v4.36.0</strong></p>
+<p>For a fixed projected Gold lift, the complete collection of signed sums leaves two possibilities after translations and affine additions. For input dimension seven, exactly 65 measurements suffice to certify that a function belongs to the same family. The 65 answers do not identify one function within that family.</p>
+<p><a href="../manuscript/">Read the manuscript</a> · <a href="https://github.com/jeffrey-hoffmann-jr/hackingmath.ai/blob/d85d9e03b1d809abba945e47c1245671353e0d6d/formal/Paper002Milestone01.lean">Checked source</a> · <a href="https://github.com/jeffrey-hoffmann-jr/hackingmath.ai/actions/runs/51494573586">Verification run</a> · <a href="https://github.com/jeffrey-hoffmann-jr/hackingmath.ai/blob/d85d9e03b1d809abba945e47c1245671353e0d6d/.github/workflows/paper002-formal.yml">Proof instructions</a></p>
+<h2 id="what-lean-proved">What Lean proved</h2>
+<p>The model uses a field of size <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mi>n</mi></msup><annotation encoding="application/x-tex">2^n</annotation></semantics></math> with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>≥</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">n\ge 7</annotation></semantics></math> and a nonzero projection parameter <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>. The observation is the signed sum over every basepoint for a labelled pair of directions. Candidates may be arbitrary Boolean functions.</p>
+<h3 id="theorem-1-which-functions-give-the-same-answers">Theorem 1 · Which functions give the same answers?</h3>
+<p>The fiber has <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mrow><mn>4</mn><mi>n</mi></mrow></msup><annotation encoding="application/x-tex">2^{4n}</annotation></semantics></math> members. Translations and affine additions leave exactly two classes. The formalization uses the trace pairing to identify the dual of the quotient. It fixes a normalization for the affine parameters.</p>
+<p>Read <a href="../manuscript/#theorem-1">Theorem 1</a> alongside <code>signatureFiber_explicit_iff</code>, <code>signatureFiber_card</code>, <code>fiber_two_representatives</code> and <code>signatureFiber_quotient_card</code>.</p>
+<h3 id="theorem-2-how-many-measurements-suffice">Theorem 2 · How many measurements suffice?</h3>
+<p>The exact minimum is <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><msup><mi>n</mi><mn>2</mn></msup><mo>−</mo><mn>5</mn><mi>n</mi><mo>+</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">2n^2-5n+2</annotation></semantics></math>. The lower bound for deterministic adaptive procedures applies along the reference answers. A fixed schedule attains the bound. One measurement can still require a sum over the entire domain.</p>
+<p>Read <a href="../manuscript/#theorem-2">Theorem 2</a> alongside <code>exact_fixed_probe_minimum</code> and <code>exact_adaptive_probe_minimum</code>.</p>
+<h3 id="theorem-3-what-can-be-proved-independently-of-hypothesis-q">Theorem 3 · What can be proved independently of Hypothesis Q?</h3>
+<p>For dimensions 7 through 12 the same conclusions hold for every nonzero parameter. Optimal certificates can use only saturated measurements, where all signs agree. The proof checks 12 representative cases and transports the results by scaling.</p>
+<table>
+<thead>
+<tr class="header">
+<th style="text-align: right;">Dimension</th>
+<th style="text-align: right;">Independent wedges</th>
+<th style="text-align: right;">Minimum measurements</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">65</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">90</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">118</td>
+<td style="text-align: right;">119</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">151</td>
+<td style="text-align: right;">152</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">188</td>
+<td style="text-align: right;">189</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">229</td>
+<td style="text-align: right;">230</td>
+</tr>
+</tbody>
+</table>
+<p>Read <a href="../manuscript/#theorem-3">Theorem 3</a> alongside <code>finitePolars</code>, <code>finiteCubic</code>, <code>finiteSaturated</code> and <code>finiteTheorem3</code>.</p>
+<h2 id="how-the-two-routes-differ">How the two routes differ</h2>
+<p>The general proof derives Hypothesis Q from Paper 001’s quadratic coefficient lemmas. The finite proof uses 1,777 selected probes. It checks 36,976 evaluations on zero and the coordinate directions and proves the binary elimination procedure sound. Auxiliary coordinates complete each basis and do not count as measurements. Separate odd relations rule out quadratic candidates.</p>
+<p>The Python replay checks 37,210 evaluations, including the extra saturated probe in each case. It also recomputes the cubic ranks. Lean proves cubic rigidity using algebra after the finite rank calculation. Its dependency audit checks both finite conclusions for all 12 rank and sample tables and rejects dependencies on the general classification.</p>
+<h2 id="what-the-audit-covers">What the audit covers</h2>
+<p>The run checked 506 declarations in Paper 002 and 149 supporting declarations in Paper 001. The axiom audit permits only propositional extensionality, classical choice and quotient soundness.</p>
+<p>The optional general all-saturated argument in Appendix A and the individual parity and truth-table query claims in Section 5 are outside the formal proof. The manuscripts remain open for <a href="../../../review/">independent review</a>. No priority claim follows from verification.</p>
+<p><a href="../../../downloads/hackingmath-paper002-v0.20.zip">Download v0.20</a> · <a href="../../../downloads/v0.17/reproduce/projected_certificates.json">Download the original data</a> · <a href="../../../downloads/v0.17/reproduce/verify_release.py">See the independent verifier</a></p>
+</main><footer><span>AI-assisted open research drafts · <a href="../../../review/index.html">Independent review welcome</a></span><span><a href="../../../originality/index.html">Prior art</a> · <a href="../../../licenses/index.html">Licensing</a> · <a href="../../../versions/index.html">Versions</a></span></footer></div><script src="../../../assets/math.js" defer></script></body></html>

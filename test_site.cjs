@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 (async()=>{
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH || undefined});
  const pages=fs.readdirSync('dist',{recursive:true}).filter(p=>p.endsWith('index.html'));
  try{
   for(const width of [390,1280]){
@@ -40,6 +40,17 @@ const fs=require('node:fs'),path=require('node:path');
      assert(await toc.getAttribute('open')===null);
      await toc.locator('summary').click();
      assert(await toc.getAttribute('open')!==null);
+    }
+    if(file==='papers/002/manuscript/index.html'){
+     for(const id of ['theorem-1','theorem-2','theorem-3','section-8'])
+      assert.equal(await page.locator('#'+id).count(),1,'missing or duplicate '+id);
+     assert.equal(await page.locator('meta[name="citation_publication_date"]').getAttribute('content'),'2026/12/24');
+     assert(await page.locator('math').count()>0);
+    }
+    if(file==='papers/002/verification/index.html'){
+     assert.equal(await page.locator('tbody tr').count(),6);
+     assert((await page.locator('main').innerText()).includes('finiteTheorem3'));
+     assert.equal(await page.locator('a[href*="/actions/runs/51494573586"]').count(),1);
     }
     assert.deepEqual(errors,[],file+' browser errors');
     console.log('PASS browser',width,file);

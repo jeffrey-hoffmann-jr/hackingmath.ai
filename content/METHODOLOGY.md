@@ -30,7 +30,9 @@ Jeffrey Hoffmann is the human project initiator and editor of hackingmath.ai. He
 
 ## What the current release does and does not establish
 
-Both papers contain proposed general proofs. Paper 002's universal results depend on the quadratic classification in 001, not its unrestricted-degree extension. Separate exact finite certificates establish both classifications in dimensions 7–12, subject to the elementary finite-rank reasoning given in the manuscripts. The number of aggregate signed queries is not a measure of their computational evaluation cost. No new APN construction, cryptographic security guarantee, or connection to the Riemann hypothesis or ABC conjecture is asserted. General originality, external mathematical review and formal proof-assistant verification remain unresolved.
+Lean verifies the unrestricted classification in Paper 001 and Theorems 1–3 in Paper 002. The general result in Paper 002 uses the quadratic classification from Paper 001. Its finite proof for dimensions 7–12 uses separate rank certificates. See [Paper 001 verification](https://hackingmath.ai/papers/001/verification/) and [Paper 002 verification](https://hackingmath.ai/papers/002/verification/) for the precise statements and exclusions.
+
+An aggregate observation may take many evaluations. Neither paper provides a cryptographic security guarantee. Independent mathematical review and historical originality remain open.
 
 ## Public review and versioning
 

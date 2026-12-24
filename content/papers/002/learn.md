@@ -2,7 +2,7 @@
 
 ## 1. What does an observer measure?
 
-A parallelogram in a binary vector space consists of four points $z,z+u,z+v,z+u+v$. The XOR of the four function values is its parity. Average the sign of that parity over all basepoints:
+A parallelogram in a binary vector space consists of four points $z,z+u,z+v,z+u+v$. The XOR of the four function values is its parity. Add the signs of those parities over all basepoints. Each even parity contributes $+1$ and each odd parity contributes $-1$.
 
 $$A_P(u,v)=\sum_z(-1)^{P(z)+P(z+u)+P(z+v)+P(z+u+v)}.$$
 
@@ -14,7 +14,7 @@ Remove the output line spanned by $k$ from the Gold cube, leaving a quotient-val
 
 $$P_1(x,y)=P_0(x,y)+\operatorname{Tr}(k^{-3}x^9).$$
 
-These two distinct functions have identical signed parallelogram correlations in the labelled coordinates. The reason is cancellation over $y$ at nonsingular direction pairs, and vanishing of the added term's second derivative at singular pairs. The proposed classification asserts that, up to translations and affine additions, these are the only possibilities for this signature.
+These two distinct functions have identical signed parallelogram correlations in the labelled coordinates. The reason is cancellation over $y$ at nonsingular direction pairs, and vanishing of the added term's second derivative at singular pairs. The verified classification shows that, up to translations and affine additions, these are the only possibilities for this signature.
 
 ## 3. Why does a single extra measurement matter?
 
