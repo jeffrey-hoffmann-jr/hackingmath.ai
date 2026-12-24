@@ -5909,7 +5909,9 @@ theorem unpackDirection_apply {V W : Type*} [AddCommGroup V] [AddCommGroup W]
   induction m with
   | zero => exact h0
   | succ m ih =>
-    rw [unpackDirection,hf,ih (fun i hi => hc i (by omega)),unpackDirection c]
+    change f (unpackDirection b z m + if z.testBit m then b m else 0) =
+      unpackDirection c z m + if z.testBit m then c m else 0
+    rw [hf,ih (fun i hi => hc i (by omega))]
     split
     · rw [hc m (by omega)]
     · rw [h0]
@@ -5934,7 +5936,7 @@ theorem packedProjection_xor (k pivot u v : ℕ) :
     all_goals
       rw [show u ^^^ k ^^^ (v ^^^ k) = u ^^^ v ^^^ (k ^^^ k) by ac_rfl]
       simp
-  unfold packedProjection
+  simp only [packedProjection]
   unfold clearBit at he
   rw [he,Nat.and_xor_distrib_right,Nat.shiftRight_xor_distrib,Nat.shiftLeft_xor_distrib]
   ac_rfl
@@ -6104,6 +6106,550 @@ theorem releaseFrame_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
     (releaseFrame_samples 12 x x 4179 2 1 (by decide) hpoly ha _ releaseSampleCheck_12_2)
     (releaseFrame_samples 12 (x+1) x 4179 3 0 (by decide) hpoly hb _ releaseSampleCheck_12_3)
     k hk
+
+-- Trace tests and a left inverse for the release coordinates.
+def packedTraceLoop (n p : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | j+1, a => a ^^^ packedTraceLoop n p j (packedMulLoop n p n a a)
+
+theorem packedTraceLoop_correct (x : K) (n p : ℕ) (ht : p.testBit n=true)
+    (hp : packedScalar x (n+1) p=0) (j a : ℕ) :
+    packedScalar x n (packedTraceLoop n p j a)=traceF j (packedScalar x n a) := by
+  induction j generalizing a with
+  | zero => simp [packedTraceLoop,packedScalar_zero,traceF]
+  | succ j ih =>
+    rw [packedTraceLoop,packedScalar_xor,ih,packedMulLoop_correct x n p ht hp,
+      ← pow_two,add_comm,traceF_shift]
+    simp only [traceF,Finset.sum_range_succ]
+
+def packedTraceProduct (n p a b : ℕ) : ℕ :=
+  packedTraceLoop n p n (packedMulLoop n p n a b)
+
+theorem packedTraceProduct_correct (x : K) (n p : ℕ) (ht : p.testBit n=true)
+    (hp : packedScalar x (n+1) p=0) (a b : ℕ) :
+    traceF n (packedScalar x n a*packedScalar x n b)=
+      packedScalar x n (packedTraceProduct n p a b) := by
+  rw [packedTraceProduct,packedTraceLoop_correct x n p ht hp,packedMulLoop_correct x n p ht hp]
+
+theorem packedScalar_one (x : K) (n : ℕ) (hn : 0 < n) :
+    packedScalar x n 1=1 := by
+  have h := unpackDirection_single (fun i => x^i) 0 n
+  simpa [packedScalar,hn] using h
+
+theorem unpackDirection_coordinate (i w m : ℕ) :
+    unpackDirection (fun j => if i=j then (1:K) else 0) w m=
+      if i < m then (if w.testBit i then 1 else 0) else 0 := by
+  induction m with
+  | zero => simp [unpackDirection]
+  | succ m ih =>
+    rw [unpackDirection,ih]
+    by_cases hi : i=m
+    · subst i
+      simp
+    · have hl : i < m+1 ↔ i < m := by omega
+      simp [hi,hl]
+
+theorem unpackDirection_cover {V : Type*} [AddCommGroup V] [Fintype V]
+    (b : ℕ → V) (m : ℕ) (hc : Fintype.card V=2^m)
+    (f : ℕ → V → K) (hf : ∀ i u v, f i (u+v)=f i u+f i v)
+    (hb : ∀ i < m, ∀ j < m, f i (b j)=if i=j then 1 else 0) :
+    ∀ z, ∃ w, unpackDirection b w m=z := by
+  let g : Fin (2^m) → V := fun w => unpackDirection b w.val m
+  have he (w : Fin (2^m)) (i : ℕ) (hi : i < m) :
+      f i (g w)=if w.val.testBit i then 1 else 0 := by
+    unfold g
+    rw [unpackDirection_apply (f i) (hf i) b (fun j => if i=j then 1 else 0)
+      w.val m (hb i hi),unpackDirection_coordinate,if_pos hi]
+  have hinj : Function.Injective g := by
+    intro u v huv
+    apply Fin.ext
+    apply Nat.eq_of_testBit_eq
+    intro i
+    by_cases hi : i < m
+    · have h := congrArg (f i) huv
+      rw [he u i hi,he v i hi] at h
+      cases hu : u.val.testBit i <;> cases hv : v.val.testBit i <;> simp [hu,hv] at h ⊢
+    · have hl : (2:ℕ)^m ≤ 2^i := Nat.pow_le_pow_right (by decide) (by omega)
+      rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le u.isLt hl),
+          Nat.testBit_lt_two_pow (lt_of_lt_of_le v.isLt hl)]
+  have hbij := (Fintype.bijective_iff_injective_and_card g).mpr
+    ⟨hinj,by rw [Fintype.card_fin,hc]⟩
+  intro z
+  obtain ⟨w,hw⟩ := hbij.2 z
+  exact ⟨w.val,hw⟩
+
+def packedFrameX (n i : ℕ) : ℕ := if i < n then 2^i else 0
+
+def packedFrameY (n : ℕ) (d : List ℕ) (i : ℕ) : ℕ := if i < n then 0 else (d[i]?.getD 0)
+
+def packedFrameCheck (n p line pivot : ℕ) (d : List ℕ) : Bool :=
+  (packedTraceProduct n p (d[pivot]?.getD 0) line == 1) &&
+  (List.range (2*n-1)).all fun i =>
+    (packedTraceProduct n p (packedFrameY n d i) line == 0) &&
+    ((List.range n).all fun j =>
+      packedTraceProduct n p (packedFrameY n d i) (2^j) ==
+        (if (packedDot n line pivot (2^i) (2^j)).testBit 0 then 1 else 0)) &&
+    ((List.range (2*n-1)).all fun j =>
+      (if i < n then packedTraceProduct n p (d[i]?.getD 0) (packedFrameX n j) else
+        packedTraceProduct n p (packedFrameY n d j) (2^(if i-n < pivot then i-n else i-n+1))) ==
+        (if i=j then 1 else 0))
+
+set_option maxHeartbeats 2000000 in
+theorem packedFrameCheck_realize [Fintype K] (n : ℕ) (hn : 0 < n)
+    (hcard : Fintype.card K=2^n) (k x : K) (p line pivot : ℕ)
+    (ht : p.testBit n=true) (hp : packedScalar x (n+1) p=0)
+    (hl : packedScalar x n line=k) (d : List ℕ)
+    (hc : packedFrameCheck n p line pivot d=true) :
+    releaseFrame n k x line pivot := by
+  simp only [packedFrameCheck,Bool.and_eq_true,List.all_eq_true,List.mem_range,beq_iff_eq] at hc
+  have hprod := packedTraceProduct_correct x n p ht hp
+  have hline (a : ℕ) : traceF n (packedScalar x n a*k)=
+      packedScalar x n (packedTraceProduct n p a line) := by rw [← hl,hprod]
+  have hk : k≠0 := by
+    have h := hline (d[pivot]?.getD 0)
+    rw [hc.1,packedScalar_one x n hn] at h
+    intro hz
+    simp [hz,traceF] at h
+  have hy (i : ℕ) (hi : i < 2*n-1) : packedScalar x n (packedFrameY n d i) ∈ traceDual n k := by
+    change traceF n (packedScalar x n (packedFrameY n d i)*k)=0
+    rw [hline,(hc.2 i hi).1.1,packedScalar_zero]
+  let b : ℕ → K × traceDual n k := fun i =>
+    (packedScalar x n (packedFrameX n i),
+      if hi : i < 2*n-1 then ⟨packedScalar x n (packedFrameY n d i),hy i hi⟩ else 0)
+  have hb (i : ℕ) (hi : i < 2*n-1) : ((b i).2:K)=packedScalar x n (packedFrameY n d i) := by
+    simp [b,hi]
+  let f : ℕ → K × traceDual n k → K := fun i v =>
+    if i < n then traceF n (packedScalar x n (d[i]?.getD 0)*v.1)
+    else traceF n ((v.2:K)*packedScalar x n (2^(if i-n < pivot then i-n else i-n+1)))
+  have hf (i) (u v : K × traceDual n k) : f i (u+v)=f i u+f i v := by
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have hsum : ((u+v).2:K)=(u.2:K)+(v.2:K) := rfl
+    have hfst : (u+v).1=u.1+v.1 := rfl
+    unfold f
+    by_cases hi : i < n
+    · simp only [if_pos hi,hfst,mul_add,traceF_add h2]
+    · simp only [if_neg hi,hsum,add_mul,traceF_add h2]
+  have hleft (i) (hi : i < 2*n-1) (j) (hj : j < 2*n-1) :
+      f i (b j)=if i=j then 1 else 0 := by
+    have h := (hc.2 i hi).2 j hj
+    have he : (b j).1=packedScalar x n (packedFrameX n j) := rfl
+    unfold f
+    rw [he,hb j hj,hprod,hprod]
+    by_cases hi' : i < n
+    · rw [if_pos hi'] at h ⊢
+      rw [h]
+      split <;> simp [packedScalar_zero,packedScalar_one x n hn]
+    · rw [if_neg hi'] at h ⊢
+      rw [h]
+      split <;> simp [packedScalar_zero,packedScalar_one x n hn]
+  refine ⟨b,unpackDirection_cover b _ (observationDomain_card n hn hcard k hk) f hf hleft,?_,?_⟩
+  · intro i _
+    change packedScalar x n (packedFrameX n i)=_
+    by_cases hi : i < n
+    · simp [packedFrameX,hi,packedScalar,unpackDirection_single]
+    · simp [packedFrameX,hi,packedScalar_zero]
+  · intro i hi j hj
+    have hx : packedScalar x n (2^j)=x^j := by simp [packedScalar,unpackDirection_single,hj]
+    rw [hb i hi,← hx,hprod,(hc.2 i hi).1.2 j hj]
+    unfold packedParity
+    split <;> simp [packedScalar_zero,packedScalar_one x n hn]
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_7_1 :
+    packedFrameCheck 7 131 1 0
+      [1,64,32,16,8,4,2,64,32,16,8,4,2]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_8_1 :
+    packedFrameCheck 8 283 1 0
+      [41,176,88,5,166,83,164,82,176,88,5,166,83,164,82]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_8_2 :
+    packedFrameCheck 8 283 2 1
+      [41,176,88,5,166,83,164,82,41,88,5,166,83,164,82]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_8_4 :
+    packedFrameCheck 8 283 4 2
+      [41,176,88,5,166,83,164,82,41,176,5,166,83,164,82]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_9_1 :
+    packedFrameCheck 9 529 1 0
+      [281,388,194,97,33,280,140,70,35,388,194,97,33,280,140,70,35]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_10_1 :
+    packedFrameCheck 10 1033 1 0
+      [129,580,290,16,8,4,2,1,516,258,580,290,16,8,4,2,1,516,258]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_10_2 :
+    packedFrameCheck 10 1033 2 1
+      [129,580,290,16,8,4,2,1,516,258,129,290,16,8,4,2,1,516,258]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_10_3 :
+    packedFrameCheck 10 1033 3 0
+      [129,580,290,16,8,4,2,1,516,258,709,290,16,8,4,2,1,516,258]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_11_1 :
+    packedFrameCheck 11 2053 1 0
+      [1367,1705,513,1282,641,1346,673,1362,681,1366,683,1705,513,1282,641,1346,673,1362,681,1366,683]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_12_1 :
+    packedFrameCheck 12 4179 1 0
+      [2089,1044,522,261,130,65,32,16,8,4,2,1,1044,522,261,130,65,32,16,8,4,2,1]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_12_2 :
+    packedFrameCheck 12 4179 2 1
+      [2089,1044,522,261,130,65,32,16,8,4,2,1,2089,522,261,130,65,32,16,8,4,2,1]=true := by
+  decide +kernel
+
+set_option maxHeartbeats 10000000 in
+theorem releaseFrameCheck_12_3 :
+    packedFrameCheck 12 4179 3 0
+      [2089,1044,522,261,130,65,32,16,8,4,2,1,3133,522,261,130,65,32,16,8,4,2,1]=true := by
+  decide +kernel
+
+theorem releaseRoot_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (x : K) (hp : x^7+x+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
+  have hpoly : packedScalar x (7+1) 131=0 := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+x^7=0
+    linear_combination hp
+  have hl1 : packedScalar x 7 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 7 (by decide) hcard (1:K) x 131 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_7_1
+  exact releaseFrame_certificate_7 hcard x hp h1 k hk
+
+theorem releaseRoot_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
+  have hpoly : packedScalar x (8+1) 283=0 := by
+    change (0:K)+x^0+x^1+0+x^3+x^4+0+0+0+x^8=0
+    linear_combination hp
+  have hl1 : packedScalar x 8 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 8 (by decide) hcard (1:K) x 283 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_8_1
+  have hl2 : packedScalar x 8 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 8 (by decide) hcard x x 283 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_8_2
+  have hl4 : packedScalar x 8 4=(x^2) := by
+    change (0:K)+0+0+x^2+0+0+0+0+0=(x^2)
+    ring
+  have hb := packedFrameCheck_realize 8 (by decide) hcard (x^2) x 283 4 2
+    (by decide) hpoly hl4 _ releaseFrameCheck_8_4
+  exact releaseFrame_certificate_8 hcard x hp h1 ha hb k hk
+
+theorem releaseRoot_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (x : K) (hp : x^9+x^4+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
+  have hpoly : packedScalar x (9+1) 529=0 := by
+    change (0:K)+x^0+0+0+0+x^4+0+0+0+0+x^9=0
+    linear_combination hp
+  have hl1 : packedScalar x 9 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 9 (by decide) hcard (1:K) x 529 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_9_1
+  exact releaseFrame_certificate_9 hcard x hp h1 k hk
+
+theorem releaseRoot_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (x : K) (hp : x^10+x^3+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
+  have hpoly : packedScalar x (10+1) 1033=0 := by
+    change (0:K)+x^0+0+0+x^3+0+0+0+0+0+0+x^10=0
+    linear_combination hp
+  have hl1 : packedScalar x 10 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 10 (by decide) hcard (1:K) x 1033 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_10_1
+  have hl2 : packedScalar x 10 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 10 (by decide) hcard x x 1033 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_10_2
+  have hl3 : packedScalar x 10 3=(x+1) := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+0+0+0=(x+1)
+    ring
+  have hb := packedFrameCheck_realize 10 (by decide) hcard (x+1) x 1033 3 0
+    (by decide) hpoly hl3 _ releaseFrameCheck_10_3
+  exact releaseFrame_certificate_10 hcard x hp h1 ha hb k hk
+
+theorem releaseRoot_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (x : K) (hp : x^11+x^2+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
+  have hpoly : packedScalar x (11+1) 2053=0 := by
+    change (0:K)+x^0+0+x^2+0+0+0+0+0+0+0+0+x^11=0
+    linear_combination hp
+  have hl1 : packedScalar x 11 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 11 (by decide) hcard (1:K) x 2053 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_11_1
+  exact releaseFrame_certificate_11 hcard x hp h1 k hk
+
+theorem releaseRoot_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
+  have hpoly : packedScalar x (12+1) 4179=0 := by
+    change (0:K)+x^0+x^1+0+0+x^4+0+x^6+0+0+0+0+0+x^12=0
+    linear_combination hp
+  have hl1 : packedScalar x 12 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 12 (by decide) hcard (1:K) x 4179 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_12_1
+  have hl2 : packedScalar x 12 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 12 (by decide) hcard x x 4179 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_12_2
+  have hl3 : packedScalar x 12 3=(x+1) := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+0+0+0+0+0=(x+1)
+    ring
+  have hb := packedFrameCheck_realize 12 (by decide) hcard (x+1) x 4179 3 0
+    (by decide) hpoly hl3 _ releaseFrameCheck_12_3
+  exact releaseFrame_certificate_12 hcard x hp h1 ha hb k hk
+
+-- A root in the algebraic closure is fixed by the size-q Frobenius.
+def packedSquares (n p : ℕ) : ℕ → ℕ
+  | 0 => 2
+  | j+1 => packedMulLoop n p n (packedSquares n p j) (packedSquares n p j)
+
+theorem packedSquares_correct (x : K) (n p : ℕ) (hn : 1 < n)
+    (ht : p.testBit n=true) (hp : packedScalar x (n+1) p=0) (j : ℕ) :
+    packedScalar x n (packedSquares n p j)=x^(2^j) := by
+  induction j with
+  | zero =>
+    have h := unpackDirection_single (fun i => x^i) 1 n
+    simpa [packedSquares,packedScalar,hn] using h
+  | succ j ih =>
+    rw [packedSquares,packedMulLoop_correct x n p ht hp,ih,← pow_two,← pow_mul,pow_succ]
+
+open Polynomial in
+theorem packedRoot_descend [Fintype K] (n p : ℕ) (hn : 1 < n)
+    (hcard : Fintype.card K=2^n) (ht : p.testBit n=true)
+    (hs : packedSquares n p n=2)
+    (a : AlgebraicClosure K) (ha : packedScalar a (n+1) p=0) :
+    ∃ x : K, algebraMap K (AlgebraicClosure K) x=a := by
+  have hq : a^(Nat.card K)=a := by
+    rw [Nat.card_eq_fintype_card,hcard,← packedSquares_correct a n p hn ht ha n,hs]
+    have h := unpackDirection_single (fun i => a^i) 1 n
+    simpa [packedScalar,hn] using h
+  have hspl : Splits (X ^ Nat.card K - X : K[X]) := splits_X_pow_nat_card_sub_X
+  have hne : (X ^ Nat.card K - X : K[X]) ≠ 0 := by
+    rw [Nat.card_eq_fintype_card]
+    exact X_pow_sub_X_ne_zero Fintype.one_lt_card
+  have hr : ((X ^ Nat.card K - X : K[X]).map (algebraMap K (AlgebraicClosure K))).IsRoot a := by
+    rw [IsRoot.def,Polynomial.map_sub,Polynomial.map_pow,map_X,eval_sub,eval_pow,eval_X,hq,sub_self]
+  exact hspl.mem_range_of_isRoot hne hr
+
+open Polynomial in
+theorem releaseCertificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
+  have hd : degree (X^7+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^7 : (AlgebraicClosure K)[X])=7 := by simp
+    have hd1 : natDegree (X^7+X : (AlgebraicClosure K)[X])=7 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^7+X+1 : (AlgebraicClosure K)[X])=7 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^7+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (7+1) 131=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+0+0+0+0+a^7=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 7 131 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_7 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
+  have hd : degree (X^8+X^4+X^3+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^8 : (AlgebraicClosure K)[X])=8 := by simp
+    have hd1 : natDegree (X^8+X^4 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^8+X^4+X^3 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    have hd3 : natDegree (X^8+X^4+X^3+X : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd2]
+      rw [hd2]
+      norm_num
+    have hd4 : natDegree (X^8+X^4+X^3+X+1 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd3]
+      rw [hd3]
+      norm_num
+    intro hzero
+    have he := hd4
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^8+a^4+a^3+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (8+1) 283=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+a^3+a^4+0+0+0+a^8=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 8 283 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_8 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
+  have hd : degree (X^9+X^4+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^9 : (AlgebraicClosure K)[X])=9 := by simp
+    have hd1 : natDegree (X^9+X^4 : (AlgebraicClosure K)[X])=9 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^9+X^4+1 : (AlgebraicClosure K)[X])=9 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^9+a^4+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (9+1) 529=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+0+0+a^4+0+0+0+0+a^9=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 9 529 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_9 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
+  have hd : degree (X^10+X^3+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^10 : (AlgebraicClosure K)[X])=10 := by simp
+    have hd1 : natDegree (X^10+X^3 : (AlgebraicClosure K)[X])=10 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^10+X^3+1 : (AlgebraicClosure K)[X])=10 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^10+a^3+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (10+1) 1033=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+0+a^3+0+0+0+0+0+0+a^10=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 10 1033 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_10 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
+  have hd : degree (X^11+X^2+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^11 : (AlgebraicClosure K)[X])=11 := by simp
+    have hd1 : natDegree (X^11+X^2 : (AlgebraicClosure K)[X])=11 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^11+X^2+1 : (AlgebraicClosure K)[X])=11 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^11+a^2+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (11+1) 2053=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+a^2+0+0+0+0+0+0+0+0+a^11=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 11 2053 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_11 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
+  have hd : degree (X^12+X^6+X^4+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^12 : (AlgebraicClosure K)[X])=12 := by simp
+    have hd1 : natDegree (X^12+X^6 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^12+X^6+X^4 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    have hd3 : natDegree (X^12+X^6+X^4+X : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd2]
+      rw [hd2]
+      norm_num
+    have hd4 : natDegree (X^12+X^6+X^4+X+1 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd3]
+      rw [hd3]
+      norm_num
+    intro hzero
+    have he := hd4
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^12+a^6+a^4+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (12+1) 4179=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+0+a^4+0+a^6+0+0+0+0+0+a^12=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 12 4179 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_12 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
 
 end
 end HackingMath.Paper002
@@ -6484,3 +7030,41 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.releaseFrame_certificate_12
 #print axioms HackingMath.Paper002.packedLow
 #print axioms HackingMath.Paper002.packedDot
+#print axioms HackingMath.Paper002.packedTraceLoop
+#print axioms HackingMath.Paper002.packedTraceLoop_correct
+#print axioms HackingMath.Paper002.packedTraceProduct
+#print axioms HackingMath.Paper002.packedTraceProduct_correct
+#print axioms HackingMath.Paper002.packedScalar_one
+#print axioms HackingMath.Paper002.unpackDirection_coordinate
+#print axioms HackingMath.Paper002.unpackDirection_cover
+#print axioms HackingMath.Paper002.packedFrameX
+#print axioms HackingMath.Paper002.packedFrameY
+#print axioms HackingMath.Paper002.packedFrameCheck
+#print axioms HackingMath.Paper002.packedFrameCheck_realize
+#print axioms HackingMath.Paper002.releaseFrameCheck_7_1
+#print axioms HackingMath.Paper002.releaseFrameCheck_8_1
+#print axioms HackingMath.Paper002.releaseFrameCheck_8_2
+#print axioms HackingMath.Paper002.releaseFrameCheck_8_4
+#print axioms HackingMath.Paper002.releaseFrameCheck_9_1
+#print axioms HackingMath.Paper002.releaseFrameCheck_10_1
+#print axioms HackingMath.Paper002.releaseFrameCheck_10_2
+#print axioms HackingMath.Paper002.releaseFrameCheck_10_3
+#print axioms HackingMath.Paper002.releaseFrameCheck_11_1
+#print axioms HackingMath.Paper002.releaseFrameCheck_12_1
+#print axioms HackingMath.Paper002.releaseFrameCheck_12_2
+#print axioms HackingMath.Paper002.releaseFrameCheck_12_3
+#print axioms HackingMath.Paper002.releaseRoot_certificate_7
+#print axioms HackingMath.Paper002.releaseRoot_certificate_8
+#print axioms HackingMath.Paper002.releaseRoot_certificate_9
+#print axioms HackingMath.Paper002.releaseRoot_certificate_10
+#print axioms HackingMath.Paper002.releaseRoot_certificate_11
+#print axioms HackingMath.Paper002.releaseRoot_certificate_12
+#print axioms HackingMath.Paper002.packedSquares
+#print axioms HackingMath.Paper002.packedSquares_correct
+#print axioms HackingMath.Paper002.packedRoot_descend
+#print axioms HackingMath.Paper002.releaseCertificate_7
+#print axioms HackingMath.Paper002.releaseCertificate_8
+#print axioms HackingMath.Paper002.releaseCertificate_9
+#print axioms HackingMath.Paper002.releaseCertificate_10
+#print axioms HackingMath.Paper002.releaseCertificate_11
+#print axioms HackingMath.Paper002.releaseCertificate_12

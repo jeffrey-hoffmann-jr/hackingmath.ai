@@ -466,9 +466,9 @@ observation space and the stated second differences on that affine
 information set. In even dimensions, the supplied field element must
 satisfy the release modulus. Parameter transport handles the other k.
 
-The replay separately checks coordinate rank, trace membership and all
-15,392 such evaluations for the 733 rows. These checks are still in
-Python. The conditional Lean results use the general classification to
+The Python replay separately checks coordinate rank, trace membership and all
+15,392 such evaluations for the 733 rows. The supplements below describe
+the corresponding Lean work. The conditional Lean results use the general classification to
 derive the rank and the degree bound. They do not verify the ranks of
 the specific archived bases or the independent computational route
 of Theorem 3.
@@ -503,3 +503,26 @@ linear data to the packed reference function. The six releaseFrame_certificate
 theorems then use the kernel-checked samples, odd relations, general
 classification and transport. These implications assume the frame and
 a root of the stated modulus, and do not check the independent rank route.
+
+## Section 6 supplement — closing the coordinate and root hypotheses
+
+Each releaseFrameCheck supplies a trace-dual table. The first n entries
+pair with the power basis and the final n−1 entries give the second
+coordinates of the frame. The checker tests nonvanishing of the line
+by a trace witness, trace membership, the matrix of the projection,
+and a left inverse for the frame. Across the 12 representatives these
+include 222 membership tests, 2,233 projection entries and 4,244
+left-inverse entries. unpackDirection_cover converts the left inverse
+to coverage using the cardinality of the observation domain.
+
+Each releaseRoot_certificate uses only a root of the release polynomial
+in addition to the usual field and parameter hypotheses. For each of
+the six moduli, repeated squaring verifies the Frobenius identity for
+a root in an algebraic closure. The splitting of X^q − X over the
+field of q elements then gives a root in the field itself.
+
+The releaseCertificate_N statements assert existence of saturated
+certificates of sizes 65, 90, 119, 152, 189 and 230 for dimensions
+7 through 12. They use the general classification for the rank and
+degree arguments. The independent finite proof and the exact ranks
+of the archived bases remain separate from these statements.
