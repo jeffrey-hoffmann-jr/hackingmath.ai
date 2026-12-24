@@ -536,3 +536,27 @@ strict descending binary pivots with no missing column. rankSamples
 checks the affine sample parities of the observed rows. The finite
 replay checks the exact signed multiset against the release archive.
 The rank predicate is separate from the general classification.
+
+## Section 6 — finite proof independent of Hypothesis Q
+
+rankDecode_word relates the packed triangle to the exterior square.
+rankPivot_sound proves exhaustiveness by eliminating the highest bit.
+rankCheck_ext and rankBound_of_samples show that the 2n complementary
+bits determine any alternating binary form annihilating the saturated
+directions. The explicit family already supplies that many independent
+parameters. Counting proves the exact polar description. Cube scaling
+extends it from the 12 tables to every nonzero parameter.
+
+The lemmas ending in _fromPolars accept the description as an explicit
+argument. The general proof supplies it through the scalar classification.
+finiteTheorem3 supplies it through finitePolars instead, including in the
+all-saturated certificates. finiteCubic uses the same finite argument
+and the trace tensor lemma to rule out additional cubic directions.
+Thus the finite Lean proof shares elementary algebra and the rigidity
+argument, and does not need Hypothesis Q. The separate Python replay
+also checks the cubic matrix numerically. Lean does not implement a
+second row reduction of that matrix.
+
+A kernel dependency walk checks both finite endpoints for all 12 rank
+and sample witnesses and rejects classification dependencies. The
+axiom whitelist remains unchanged.

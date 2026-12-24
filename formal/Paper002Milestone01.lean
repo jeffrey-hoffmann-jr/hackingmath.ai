@@ -435,8 +435,6 @@ theorem signature_translated_family [Fintype K] (n : ℕ)
       signature_translation (fun z : K × traceDual n k => referenceLift n k z+h z.1) t u v
     _ = _ := signature_classified_xOffset n hn hcard k hk h hbit hc u v
 
-
-
 -- Section 2: exact reference values on mixed directions.
 def cubeB (a b : K) : K := a*b*(a+b)
 
@@ -599,8 +597,6 @@ theorem traceDual_card [Fintype K] (n : ℕ)
       _ = _ := pow_succ _ _
   rw [hcard,hpw] at he
   omega
-
-
 
 -- The observation domain has exactly the manuscript's 2^(2n-1) points.
 theorem observationDomain_card [Fintype K] (n : ℕ)
@@ -2170,8 +2166,13 @@ theorem explicitPolar_mem [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     simp only [explicitPolar,hc0,h9,mul_zero,hz,zero_add]
     linear_combination traceF n ((u.2:K)*cubeB u.1 p.2.2)*h2
   refine ⟨hbit,hL,hR,hsym,halt,?_⟩
-  apply (saturated_polar_classification_iff n hn hcard k hk _ hbit hL hR hsym halt).mpr
-  exact ⟨(p.1:K),(if p.2.1 then (1:K) else 0),p.2.2,p.1.property,he,fun _ _ _ _ => rfl⟩
+  rintro ⟨a,c⟩ ⟨b,d⟩ hsat
+  obtain ⟨hab,hm⟩ := (saturatedPair_iff n (by omega) hcard k hk a b c d).mp hsat
+  change traceF n ((p.1:K)*cubeB a b)+
+    (if p.2.1 then (1:K) else 0)*traceF n ((k⁻¹)^3*(a^8*b+a*b^8))+
+    traceF n ((d:K)*cubeB a p.2.2)+traceF n ((c:K)*cubeB b p.2.2)=0
+  rw [saturated_scalar_vanish n hcard k hk a b (p.1:K) _ p.1.property hab,zero_add,
+    ← mixedLinear_pairing n k a b p.2.2 c d,hm p.2.2]
 
 theorem saturatedPolars_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
@@ -2194,11 +2195,18 @@ theorem saturatedPolars_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   · rintro ⟨p,rfl⟩
     exact explicitPolar_mem n hn hcard k hk p
 
+theorem saturatedPolars_card_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
+    Nat.card (saturatedPolars n k)=2^(2*n) := by
+  rw [hpol]
+  exact explicitPolar_range_card n hn hcard k hk
+
 theorem saturatedPolars_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
     Nat.card (saturatedPolars n k)=2^(2*n) := by
-  rw [saturatedPolars_eq_range n hn hcard k hk]
-  exact explicitPolar_range_card n hn hcard k hk
+  exact saturatedPolars_card_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 def saturatedPolarGroup [Fintype K] (n : ℕ) (k : K) :
     AddSubgroup ((K × traceDual n k) → (K × traceDual n k) → K) where
@@ -2242,13 +2250,14 @@ def saturatedPolarModule [Fintype K] (n : ℕ) (k : K) :
     have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
     linear_combination (A.val u v)*h2)
 
-theorem saturatedPolar_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+theorem saturatedPolar_finrank_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     letI := saturatedPolarModule n k
     Module.finrank (ZMod 2) (saturatedPolarGroup n k)=2*n := by
   letI := saturatedPolarModule n k
   have hc : Nat.card (saturatedPolarGroup n k)=2^(2*n) :=
-    saturatedPolars_card n hn hcard k hk
+    saturatedPolars_card_fromPolars n hn hcard k hk hpol
   have hp : 2 ^ Module.finrank (ZMod 2) (saturatedPolarGroup n k) =
       (2:ℕ)^(2*n) := by
     have ht : Nat.card (saturatedPolarGroup n k) =
@@ -2257,6 +2266,13 @@ theorem saturatedPolar_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     rw [hc,Nat.card_eq_fintype_card,ZMod.card] at ht
     exact ht.symm
   exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective hp
+
+theorem saturatedPolar_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    letI := saturatedPolarModule n k
+    Module.finrank (ZMod 2) (saturatedPolarGroup n k)=2*n := by
+  exact saturatedPolar_finrank_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 -- A concrete primitive of each allowed polar.
 def quadraticPart (n : ℕ) (k : K) (p : traceDual n k × Bool × K)
@@ -2547,8 +2563,9 @@ theorem offsetLinear_exists [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   change L (a,0)+L (0,y)=L (a,y)
   rw [← map_add] <;> simp
 
-theorem saturatedOffset_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem saturatedOffset_eq_range_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (hw : traceF n (w*k)=1) :
     (saturatedOffsetGroup n k : Set ((K × traceDual n k) → K))=
       Set.range (explicitOffset n k w) := by
@@ -2557,7 +2574,7 @@ theorem saturatedOffset_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   constructor
   · rintro ⟨hf,hp⟩
     change (fun u v => secondDifference f u v 0) ∈ saturatedPolars n k at hp
-    rw [saturatedPolars_eq_range n hn hcard k hk] at hp
+    rw [hpol] at hp
     obtain ⟨p,hp⟩ := hp
     have he (u v : K × traceDual n k) :
         secondDifference f u v 0=secondDifference (quadraticPart n k p) u v 0 := by
@@ -2576,13 +2593,28 @@ theorem saturatedOffset_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     simp only [explicitOffset_polar]
     exact explicitPolar_mem n hn hcard k hk p.1
 
-theorem saturatedOffset_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+theorem saturatedOffset_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hw : traceF n (w*k)=1) :
+    (saturatedOffsetGroup n k : Set ((K × traceDual n k) → K))=
+      Set.range (explicitOffset n k w) := by
+  exact saturatedOffset_eq_range_fromPolars n hn hcard k w hk
+    (saturatedPolars_eq_range n hn hcard k hk) hw
+
+theorem saturatedOffset_card_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     Nat.card (saturatedOffsetGroup n k)=2^(4*n) := by
   obtain ⟨w,hw⟩ := trace_pairing_nonzero n (by omega) hcard k hk
   change Nat.card (↥(saturatedOffsetGroup n k : Set ((K × traceDual n k) → K)))=_
-  rw [saturatedOffset_eq_range n hn hcard k w hk hw]
+  rw [saturatedOffset_eq_range_fromPolars n hn hcard k w hk hpol hw]
   exact explicitOffset_range_card n hn hcard k w hk hw
+
+theorem saturatedOffset_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Nat.card (saturatedOffsetGroup n k)=2^(4*n) := by
+  exact saturatedOffset_card_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 def saturatedOffsetModule [Fintype K] (n : ℕ) (k : K) :
     Module (ZMod 2) (saturatedOffsetGroup n k) :=
@@ -2595,13 +2627,14 @@ def saturatedOffsetModule [Fintype K] (n : ℕ) (k : K) :
     have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
     linear_combination (A.val u)*h2)
 
-theorem saturatedOffset_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+theorem saturatedOffset_finrank_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     letI := saturatedOffsetModule n k
     Module.finrank (ZMod 2) (saturatedOffsetGroup n k)=4*n := by
   letI := saturatedOffsetModule n k
   have hc : Nat.card (saturatedOffsetGroup n k)=2^(4*n) :=
-    saturatedOffset_card n hn hcard k hk
+    saturatedOffset_card_fromPolars n hn hcard k hk hpol
   have hp : 2 ^ Module.finrank (ZMod 2) (saturatedOffsetGroup n k) =
       (2:ℕ)^(4*n) := by
     have ht : Nat.card (saturatedOffsetGroup n k) =
@@ -2611,15 +2644,12 @@ theorem saturatedOffset_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     exact ht.symm
   exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective hp
 
-theorem saturatedOffset_compatible [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
-    (f : (K × traceDual n k) → K) (hf : f ∈ saturatedOffsetGroup n k) :
-    sameSignature (fun z => referenceLift n k z+f z) (referenceLift n k) := by
-  obtain ⟨w,hw⟩ := trace_pairing_nonzero n (by omega) hcard k hk
-  change f ∈ (saturatedOffsetGroup n k : Set ((K × traceDual n k) → K)) at hf
-  rw [saturatedOffset_eq_range n hn hcard k w hk hw] at hf
-  obtain ⟨p,rfl⟩ := hf
-  exact explicitOffset_compatible n hn hcard k w hk p
+theorem saturatedOffset_finrank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    letI := saturatedOffsetModule n k
+    Module.finrank (ZMod 2) (saturatedOffsetGroup n k)=4*n := by
+  exact saturatedOffset_finrank_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 -- Equation (3): the wedge space uses the actual binary observation domain.
 def observationModule (n : ℕ) (k : K) : Module (ZMod 2) (K × traceDual n k) :=
@@ -2775,8 +2805,9 @@ end Wedges
 
 -- Pull the dual annihilator back along (u,v) ↦ u ∧ v. The bit in K
 -- is the image of its binary coefficient under the prime-field embedding.
-theorem saturatedWedge_annihilator_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem saturatedWedge_annihilator_card_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     [Module (ZMod 2) (K × traceDual n k)] :
     Nat.card (wedgeSpan (saturatedPair n k)).dualAnnihilator=2^(2*n) := by
   let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
@@ -2809,7 +2840,14 @@ theorem saturatedWedge_annihilator_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       exact hv u v h
     exact ⟨⟨f,hm⟩,Subtype.ext hf⟩
   exact (Nat.card_congr (Equiv.ofBijective F ⟨hi,hs⟩)).trans
-    (saturatedPolars_card n hn hcard k hk)
+    (saturatedPolars_card_fromPolars n hn hcard k hk hpol)
+
+theorem saturatedWedge_annihilator_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    [Module (ZMod 2) (K × traceDual n k)] :
+    Nat.card (wedgeSpan (saturatedPair n k)).dualAnnihilator=2^(2*n) := by
+  exact saturatedWedge_annihilator_card_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 -- Keep the generic dimension argument independent of the concrete
 -- exterior algebra and the choice of a trace-dual representation.
@@ -2836,8 +2874,9 @@ theorem binary_rank_of_annihilator_card {W : Type*} [AddCommGroup W]
   omega
 
 set_option maxHeartbeats 1200000 in
-theorem saturatedWedge_rank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+theorem saturatedWedge_rank_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     letI := observationModule n k
     Module.finrank (ZMod 2) (wedgeSpan (saturatedPair n k)) =
       Nat.choose (2*n-1) 2 - 2*n := by
@@ -2850,10 +2889,18 @@ theorem saturatedWedge_rank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     rw [observationDomain_card n (by omega) hcard k hk,ZMod.card] at ht
     exact (pow_right_strictMono₀ (by decide : (1:ℕ)<2)).injective ht.symm
   have hc : Nat.card U.dualAnnihilator=2^(2*n) :=
-    saturatedWedge_annihilator_card n hn hcard k hk
+    saturatedWedge_annihilator_card_fromPolars n hn hcard k hk hpol
   have he := binary_rank_of_annihilator_card U (2*n) hc
   rw [exteriorPower.finrank_eq,hd] at he
   exact he
+
+theorem saturatedWedge_rank [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    letI := observationModule n k
+    Module.finrank (ZMod 2) (wedgeSpan (saturatedPair n k)) =
+      Nat.choose (2*n-1) 2 - 2*n := by
+  exact saturatedWedge_rank_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 -- Section 4. In characteristic two the difference of two candidates is
 -- their sum. On saturated probes agreement of signs determines every
@@ -2919,6 +2966,32 @@ theorem saturatedOffset_mem_iff [Fintype K] (n : ℕ) (k : K)
       change secondDifference f u u 0=0
       simp only [secondDifference,zero_add,hu]
       linear_combination (f u+f 0)*h2
+
+theorem reference_zero_of_not_saturated [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (u v : K × traceDual n k) (h : ¬ saturatedPair n k u v) :
+    signedCorrelation (referenceLift n k) u v=0 := by
+  classical
+  rcases u with ⟨a,c⟩
+  rcases v with ⟨b,d⟩
+  rw [saturatedPair_iff n (by omega) hcard k hk] at h
+  rw [reference_correlation_formula n (by omega) hcard k hk]
+  unfold referenceExpected
+  rw [if_neg h]
+
+theorem saturatedOffset_compatible [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (f : (K × traceDual n k) → K) (hf : f ∈ saturatedOffsetGroup n k) :
+    sameSignature (fun z => referenceLift n k z+f z) (referenceLift n k) := by
+  intro u v
+  have hb : ∀ z, bit (f z) := hf.1
+  obtain ⟨hc,hv⟩ := (saturatedOffset_mem_iff n k f hb).mp hf
+  rw [signedCorrelation_const_shift _ _ (referenceLift_bit n hcard k) u v _
+    (secondDifference_bit f hb u v 0) (hc u v)]
+  by_cases hs : saturatedPair n k u v
+  · rw [hv u v hs]
+    simp [bitSign]
+  · rw [reference_zero_of_not_saturated n hn hcard k hk u v hs,mul_zero]
 
 -- Conditional converse: once the discrepancy has constant second
 -- differences, matching saturated signs already forces full agreement.
@@ -3095,8 +3168,9 @@ theorem cubic_contraction_of_spanning [Fintype K] (n : ℕ) (k : K)
 
 -- Section 4, mixed contractions. The mixed parameter is unique for each
 -- slice, so additivity of the slices forces additivity of the parameter.
-theorem mixed_contraction_parameter [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem mixed_contraction_parameter_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
     (hp : ∀ z, S z ∈ saturatedPolars n k)
     (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
@@ -3106,8 +3180,21 @@ theorem mixed_contraction_parameter [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       (∀ x, cubeB x (T x)=0 ∨ cubeB x (T x)=k) := by
   have h (x : K) : ∃! t : K, ∀ a (y : traceDual n k),
       S (x,0) (a,0) (0,y)=traceF n ((y:K)*cubeB a t) := by
-    obtain ⟨hb,hL,hR,hs,_,hv⟩ := hp (x,0)
-    exact saturated_cross_translation n hn hcard k hk _ hb hL hR hs hv
+    have hm := hp (x,0)
+    rw [hpol] at hm
+    obtain ⟨p,hp'⟩ := hm
+    have ht (a : K) (y : traceDual n k) :
+        S (x,0) (a,0) (0,y)=traceF n ((y:K)*cubeB a p.2.2) := by
+      rw [← hp']
+      have hz : traceF n (0:K)=0 := by simp [traceF]
+      simp [explicitPolar,cubeB,hz]
+    refine ⟨p.2.2,ht,?_⟩
+    intro t h
+    apply translation_parameter_injective n hn hcard k t p.2.2
+    intro a
+    apply (traceDual_rep_eq_iff n (by omega) hcard k _ _ hk).mp
+    intro y
+    exact (h a y).symm.trans (ht a y)
   choose t ht using fun x => (h x).exists
   have hadd (x z : K) : t (x+z)=t x+t z := by
     apply (h (x+z)).unique (ht (x+z))
@@ -3127,6 +3214,18 @@ theorem mixed_contraction_parameter [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   apply (traceDual_annihilator n (by omega) hcard k _ hk).mp
   intro y
   exact (ht x x y).symm.trans (ha (x,0) (0,y))
+
+theorem mixed_contraction_parameter [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (ha : ∀ u y, S u u y=0) :
+    ∃ T : K →+ K, (∀ x a (y : traceDual n k),
+      S (x,0) (a,0) (0,y)=traceF n ((y:K)*cubeB a (T x))) ∧
+      (∀ x, cubeB x (T x)=0 ∨ cubeB x (T x)=k) := by
+  exact mixed_contraction_parameter_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hp hl ha
 
 theorem cubeB_zero_right (a x : K) (ha : a≠0) (h : cubeB a x=0) :
     x=0 ∨ x=a := by
@@ -3290,8 +3389,9 @@ theorem mixed_parameter_dichotomy [Fintype K] (n : ℕ) (hn : 7 ≤ n)
 
 -- This is the mixed block of Section 4. No condition on the pure-x
 -- block other than the stated contraction hypotheses is used here.
-theorem cubic_mixed_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem cubic_mixed_block_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
     (hp : ∀ z, S z ∈ saturatedPolars n k)
     (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
@@ -3303,7 +3403,7 @@ theorem cubic_mixed_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   · intro z c d
     obtain ⟨_,_,_,_,_,hv⟩ := hp z
     exact hv _ _ (saturated_pure_y n hcard k c d)
-  · obtain ⟨T,hT,ht⟩ := mixed_contraction_parameter n hn hcard k hk S hp hl ha
+  · obtain ⟨T,hT,ht⟩ := mixed_contraction_parameter_fromPolars n hn hcard k hk hpol S hp hl ha
     rcases mixed_parameter_dichotomy n hn hcard k hk T ht with hz | hi
     · left
       intro x a y
@@ -3313,9 +3413,22 @@ theorem cubic_mixed_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       intro x a y
       rw [hT,hi]
 
--- Pull back the pure block to Paper 001's audited trace rigidity lemma.
-theorem cubic_pure_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem cubic_mixed_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (ha : ∀ u y, S u u y=0) :
+    (∀ z (c d : traceDual n k), S z (0,c) (0,d)=0) ∧
+    ((∀ x a (y : traceDual n k), S (x,0) (a,0) (0,y)=0) ∨
+     (∀ x a (y : traceDual n k), S (x,0) (a,0) (0,y)=traceF n ((y:K)*cubeB a x))) := by
+  exact cubic_mixed_block_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hp hl ha
+
+-- Pull back the pure block to Paper 001's audited trace rigidity lemma.
+theorem cubic_pure_block_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
     (hp : ∀ z, S z ∈ saturatedPolars n k)
     (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
@@ -3331,14 +3444,27 @@ theorem cubic_pure_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   apply CoefficientBridge.cubic_trace_rigidity n hn hcard k hk F
     (fun a b c => h12 (a,0) (b,0) (c,0)) h23 (fun a b => ha (a,0) (b,0)) hadd
   intro a
-  obtain ⟨hb,hL,hR,hs,halt,hv⟩ := hp (a,0)
-  obtain ⟨s,e,t,_,_,h⟩ := saturated_polar_classification_forward n hn hcard k hk
-    (S (a,0)) hb hL hR hs halt hv
-  refine ⟨s,e,?_⟩
+  have hm := hp (a,0)
+  rw [hpol] at hm
+  obtain ⟨p,hp'⟩ := hm
+  refine ⟨(p.1:K),if p.2.1 then 1 else 0,?_⟩
   intro b c
   have he : cubeB b c=b^2*c+b*c^2 := by unfold cubeB; ring
   have hz : traceF n (0:K)=0 := by simp [traceF]
-  simpa [F,he,hz] using h b c 0 0
+  unfold F
+  rw [← hp']
+  simp [explicitPolar,he,hz]
+
+theorem cubic_pure_block [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (h12 : ∀ u v w, S u v w=S v u w)
+    (ha : ∀ u y, S u u y=0) :
+    ∀ a b c : K, S (a,0) (b,0) (c,0)=0 := by
+  exact cubic_pure_block_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hp hl h12 ha
 
 def thirdAtZero {V : Type*} [AddCommGroup V] (P : V → K) (u v w : V) : K :=
   secondDifference (firstDifference P u) v w 0
@@ -3361,16 +3487,17 @@ theorem reference_third (n : ℕ) (k a b x : K) (c d y : traceDual n k) :
   have hy := cube_polar h2 x a b
   linear_combination (d:K)*hd+(y:K)*hy
 
-theorem cubic_tensor_rigidity [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem cubic_tensor_rigidity_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
     (hp : ∀ z, S z ∈ saturatedPolars n k)
     (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
     (h12 : ∀ u v w, S u v w=S v u w)
     (ha : ∀ u y, S u u y=0) :
     S=0 ∨ S=thirdAtZero (referenceLift n k) := by
-  have hxxx := cubic_pure_block n hn hcard k hk S hp hl h12 ha
-  obtain ⟨hyy,hm⟩ := cubic_mixed_block n hn hcard k hk S hp hl ha
+  have hxxx := cubic_pure_block_fromPolars n hn hcard k hk hpol S hp hl h12 ha
+  obtain ⟨hyy,hm⟩ := cubic_mixed_block_fromPolars n hn hcard k hk hpol S hp hl ha
   have h23 (u v w) : S u v w=S u w v := by
     obtain ⟨_,_,_,hs,_,_⟩ := hp u
     exact hs v w
@@ -3404,6 +3531,17 @@ theorem cubic_tensor_rigidity [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     rcases w with ⟨x,y⟩
     rw [hsplit,href,href,href,reference_third]
 
+theorem cubic_tensor_rigidity [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (h12 : ∀ u v w, S u v w=S v u w)
+    (ha : ∀ u y, S u u y=0) :
+    S=0 ∨ S=thirdAtZero (referenceLift n k) := by
+  exact cubic_tensor_rigidity_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hp hl h12 ha
+
 theorem thirdAtZero_swap {V : Type*} [AddCommGroup V] (P : V → K) (u v w : V) :
     thirdAtZero P u v w=thirdAtZero P v u w := by
   simp only [thirdAtZero,secondDifference,firstDifference,zero_add]
@@ -3411,8 +3549,9 @@ theorem thirdAtZero_swap {V : Type*} [AddCommGroup V] (P : V → K) (u v w : V) 
       show w+u=u+w by abel,show w+v=v+w by abel]
   ring
 
-theorem thirdAtZero_of_spanning [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem thirdAtZero_of_spanning_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
     (hs : ∀ u v, S u v → saturatedPair n k u v)
     (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
@@ -3426,7 +3565,7 @@ theorem thirdAtZero_of_spanning [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     have h := cubic_contraction_of_spanning n k S hs hspan P hb he a (hc a)
     obtain ⟨_,hh⟩ := h
     exact hh
-  refine cubic_tensor_rigidity n hn hcard k hk _ hp ?_ (thirdAtZero_swap P) ?_
+  refine cubic_tensor_rigidity_fromPolars n hn hcard k hk hpol _ hp ?_ (thirdAtZero_swap P) ?_
   · intro u v x y
     obtain ⟨_,hL,_,_,_,_⟩ := hp x
     rw [thirdAtZero_swap P (u+v) x,hL,thirdAtZero_swap P x u,thirdAtZero_swap P x v]
@@ -3435,6 +3574,20 @@ theorem thirdAtZero_of_spanning [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     obtain ⟨_,_,_,_,halt,_⟩ := hp y
     rw [hsy u y,thirdAtZero_swap P u y]
     exact halt u
+
+theorem thirdAtZero_of_spanning [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hs : ∀ u v, S u v → saturatedPair n k u v)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (hc : ∀ a u v z, secondDifference (firstDifference P a) u v z=
+      secondDifference (firstDifference P a) u v 0) :
+    thirdAtZero P=0 ∨ thirdAtZero P=thirdAtZero (referenceLift n k) := by
+  exact thirdAtZero_of_spanning_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hs hspan P hb he hc
 
 theorem thirdAtZero_eq_zero_iff {V : Type*} [AddCommGroup V] (P : V → K) :
     thirdAtZero P=0 ↔ ∀ u v z, secondDifference P u v z=secondDifference P u v 0 := by
@@ -3496,6 +3649,24 @@ theorem signature_of_matching_third [Fintype K] (n : ℕ) (hn : 7 ≤ n)
 
 -- The hypotheses explicitly require degree at most three. Removing
 -- this condition needs the higher-degree exclusion step.
+theorem cubic_probe_sufficiency_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hs : ∀ u v, S u v → saturatedPair n k u v)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (a b : K × traceDual n k) (hz : signedCorrelation P a b=0)
+    (hc : ∀ t u v z, secondDifference (firstDifference P t) u v z=
+      secondDifference (firstDifference P t) u v 0) :
+    (fun z => referenceLift n k z+P z) ∈ saturatedOffsetGroup n k ∧
+      sameSignature P (referenceLift n k) := by
+  rcases thirdAtZero_of_spanning_fromPolars n hn hcard k hk hpol S hs hspan P hb he hc with h | h
+  · exact (constant_second_nonzero P a b ((thirdAtZero_eq_zero_iff P).mp h a b) hz).elim
+  exact signature_of_matching_third n hn hcard k hk S hs hspan P hb he h
+
 theorem cubic_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
     (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
@@ -3509,9 +3680,8 @@ theorem cubic_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       secondDifference (firstDifference P t) u v 0) :
     (fun z => referenceLift n k z+P z) ∈ saturatedOffsetGroup n k ∧
       sameSignature P (referenceLift n k) := by
-  rcases thirdAtZero_of_spanning n hn hcard k hk S hs hspan P hb he hc with h | h
-  · exact (constant_second_nonzero P a b ((thirdAtZero_eq_zero_iff P).mp h a b) hz).elim
-  exact signature_of_matching_third n hn hcard k hk S hs hspan P hb he h
+  exact cubic_probe_sufficiency_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hs hspan P hb he a b hz hc
 
 -- The reference third difference has zero radical. This lets us
 -- exclude higher degrees by induction on the number of nonperiods.
@@ -3586,8 +3756,9 @@ theorem secondDifference_first_zero {V : Type*} [AddCommGroup V] (P : V → K)
   rw [second_first_commute,h (z+a),h z]
   linear_combination secondDifference P u v 0*h2
 
-theorem thirdAtZero_of_constant_probes [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem thirdAtZero_of_constant_probes_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
     (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
     (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
@@ -3604,7 +3775,7 @@ theorem thirdAtZero_of_constant_probes [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       exact fun u v huv => secondDifference_first_zero P a u v (he u v huv) 0
     obtain ⟨_,hh⟩ := h
     exact hh
-  refine cubic_tensor_rigidity n hn hcard k hk _ hp ?_ (thirdAtZero_swap P) ?_
+  refine cubic_tensor_rigidity_fromPolars n hn hcard k hk hpol _ hp ?_ (thirdAtZero_swap P) ?_
   · intro u v x y
     obtain ⟨_,hL,_,_,_,_⟩ := hp x
     rw [thirdAtZero_swap P (u+v) x,hL,thirdAtZero_swap P x u,thirdAtZero_swap P x v]
@@ -3614,11 +3785,24 @@ theorem thirdAtZero_of_constant_probes [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     rw [hsy u y,thirdAtZero_swap P u y]
     exact halt u
 
+theorem thirdAtZero_of_constant_probes [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v → ∀ z, secondDifference P u v z=secondDifference P u v 0)
+    (hc : ∀ a u v z, secondDifference (firstDifference P a) u v z=
+      secondDifference (firstDifference P a) u v 0) :
+    thirdAtZero P=0 ∨ thirdAtZero P=thirdAtZero (referenceLift n k) := by
+  exact thirdAtZero_of_constant_probes_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hspan P hb he hc
+
 -- Taking a difference preserves periods. Along a nonperiod, the
 -- difference has strictly fewer nonperiods and is itself periodic in
 -- that direction. A reference third derivative would contradict this.
-theorem spanning_degree_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem spanning_degree_bound_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
     (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
     (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
@@ -3650,7 +3834,7 @@ theorem spanning_degree_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
           secondDifference (firstDifference Q t) u v 0 :=
         (hzero u v h z).trans (hzero u v h 0).symm
       have hc := ih _ hlt (firstDifference Q t) hbit hconst rfl
-      rcases thirdAtZero_of_constant_probes n hn hcard k hk S hspan _ hbit hconst hc with hz | hr
+      rcases thirdAtZero_of_constant_probes_fromPolars n hn hcard k hk hpol S hspan _ hbit hconst hc with hz | hr
       · exact hz
       · have ht0 : t=0 := by
           apply reference_third_radical n hn hcard k hk
@@ -3674,7 +3858,39 @@ theorem spanning_degree_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       funext a u v
       simp [thirdAtZero,secondDifference,firstDifference]
 
+theorem spanning_degree_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v → ∀ z, secondDifference P u v z=secondDifference P u v 0) :
+    ∀ t u v z, secondDifference (firstDifference P t) u v z=
+      secondDifference (firstDifference P t) u v 0 := by
+  exact spanning_degree_bound_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hspan P hb he
+
 -- There is no degree restriction on P here.
+theorem spanning_probe_sufficiency_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
+    (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
+    (hs : ∀ u v, S u v → saturatedPair n k u v)
+    (hspan : letI := observationModule n k; wedgeSpan (saturatedPair n k) ≤ wedgeSpan S)
+    (P : (K × traceDual n k) → K) (hb : ∀ z, bit (P z))
+    (he : ∀ u v, S u v →
+      signedCorrelation P u v=signedCorrelation (referenceLift n k) u v)
+    (a b : K × traceDual n k) (hz : signedCorrelation P a b=0) :
+    (fun z => referenceLift n k z+P z) ∈ saturatedOffsetGroup n k ∧
+      sameSignature P (referenceLift n k) := by
+  apply cubic_probe_sufficiency_fromPolars n hn hcard k hk hpol S hs hspan P hb he a b hz
+  apply spanning_degree_bound_fromPolars n hn hcard k hk hpol S hspan P hb
+  intro u v h z
+  rcases hs u v h with hpos | hneg
+  · have hp := (signedCorrelation_pos_iff P u v).mp ((he u v h).trans hpos)
+    exact (hp z).trans (hp 0).symm
+  · have hp := (signedCorrelation_neg_iff P hb u v).mp ((he u v h).trans hneg)
+    exact (hp z).trans (hp 0).symm
+
 theorem spanning_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
     (S : (K × traceDual n k) → (K × traceDual n k) → Prop)
@@ -3686,14 +3902,8 @@ theorem spanning_probe_sufficiency [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (a b : K × traceDual n k) (hz : signedCorrelation P a b=0) :
     (fun z => referenceLift n k z+P z) ∈ saturatedOffsetGroup n k ∧
       sameSignature P (referenceLift n k) := by
-  apply cubic_probe_sufficiency n hn hcard k hk S hs hspan P hb he a b hz
-  apply spanning_degree_bound n hn hcard k hk S hspan P hb
-  intro u v h z
-  rcases hs u v h with hpos | hneg
-  · have hp := (signedCorrelation_pos_iff P u v).mp ((he u v h).trans hpos)
-    exact (hp z).trans (hp 0).symm
-  · have hp := (signedCorrelation_neg_iff P hb u v).mp ((he u v h).trans hneg)
-    exact (hp z).trans (hp 0).symm
+  exact spanning_probe_sufficiency_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) S hs hspan P hb he a b hz
 
 def signatureFiber [Fintype K] (n : ℕ) (k : K) : Set ((K × traceDual n k) → K) :=
   {P | (∀ z, bit (P z)) ∧ sameSignature P (referenceLift n k)}
@@ -3701,8 +3911,9 @@ def signatureFiber [Fintype K] (n : ℕ) (k : K) : Set ((K × traceDual n k) →
 def translateOffset [Fintype K] (n : ℕ) (k : K) (f : saturatedOffsetGroup n k)
     (z : K × traceDual n k) : K := referenceLift n k z+f.val z
 
-theorem signatureFiber_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+theorem signatureFiber_eq_range_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     signatureFiber n k=Set.range (translateOffset n k) := by
   apply Set.ext
   intro P
@@ -3710,7 +3921,7 @@ theorem signatureFiber_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   · rintro ⟨hb,he⟩
     obtain ⟨a,ha⟩ := reference_zero_probe n hn hcard k hk
     have hz : signedCorrelation P (a,0) (1,0)=0 := (he _ _).trans ha
-    have hf := (spanning_probe_sufficiency n hn hcard k hk (saturatedPair n k)
+    have hf := (spanning_probe_sufficiency_fromPolars n hn hcard k hk hpol (saturatedPair n k)
       (fun _ _ h => h) le_rfl P hb (fun u v _ => he u v) (a,0) (1,0) hz).1
     refine ⟨⟨_,hf⟩,?_⟩
     funext z
@@ -3722,8 +3933,15 @@ theorem signatureFiber_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     have hb : ∀ z, bit (f.val z) := f.property.1
     exact fun z => bit_add _ _ (referenceLift_bit n hcard k z) (hb z)
 
-theorem signatureFiber_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem signatureFiber_eq_range [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    signatureFiber n k=Set.range (translateOffset n k) := by
+  exact signatureFiber_eq_range_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
+
+theorem signatureFiber_card_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     Nat.card (signatureFiber n k)=2^(4*n) := by
   have hi : Function.Injective (translateOffset n k) := by
     intro f g h
@@ -3732,8 +3950,14 @@ theorem signatureFiber_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     have hz := congrFun h z
     unfold translateOffset at hz
     exact add_left_cancel hz
-  rw [signatureFiber_eq_range n hn hcard k hk,← Nat.card_congr (Equiv.ofInjective _ hi)]
-  exact saturatedOffset_card n hn hcard k hk
+  rw [signatureFiber_eq_range_fromPolars n hn hcard k hk hpol,← Nat.card_congr (Equiv.ofInjective _ hi)]
+  exact saturatedOffset_card_fromPolars n hn hcard k hk hpol
+
+theorem signatureFiber_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Nat.card (signatureFiber n k)=2^(4*n) := by
+  exact signatureFiber_card_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 -- Quotient only by input translations and binary affine additions.
 def translationAffine {V : Type*} [AddCommGroup V] (P Q : V → K) : Prop :=
@@ -3776,11 +4000,18 @@ theorem quadraticPart_mem [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   simp only [quadraticPart_polar]
   exact explicitPolar_mem n hn hcard k hk p
 
+theorem fiberRepresentative_mem_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) (e : Bool) :
+    fiberRepresentative n k e ∈ signatureFiber n k := by
+  rw [signatureFiber_eq_range_fromPolars n hn hcard k hk hpol]
+  exact ⟨⟨_,quadraticPart_mem n hn hcard k hk (0,e,0)⟩,rfl⟩
+
 theorem fiberRepresentative_mem [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (e : Bool) :
     fiberRepresentative n k e ∈ signatureFiber n k := by
-  rw [signatureFiber_eq_range n hn hcard k hk]
-  exact ⟨⟨_,quadraticPart_mem n hn hcard k hk (0,e,0)⟩,rfl⟩
+  exact fiberRepresentative_mem_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) e
 
 theorem representative_second [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (e : Bool)
@@ -3808,22 +4039,23 @@ theorem representative_second [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   have h0 : ((0 : traceDual n k):K)=0 := rfl
   simp only [explicitPolar,h0,zero_mul,hb,mul_zero,hz,hcomm] <;> ring
 
-theorem fiber_two_representatives [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem fiber_two_representatives_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (P : (K × traceDual n k) → K) (hp : P ∈ signatureFiber n k) :
     ∃! e : Bool, translationAffine P (fiberRepresentative n k e) := by
   have hb : ∀ z, bit (P z) := hp.1
   have hr (e : Bool) : ∀ z, bit (fiberRepresentative n k e z) :=
-    (fiberRepresentative_mem n hn hcard k hk e).1
+    (fiberRepresentative_mem_fromPolars n hn hcard k hk hpol e).1
   obtain ⟨w,hw⟩ := trace_pairing_nonzero n (by omega) hcard k hk
   have he : ∃ p : traceDual n k × Bool × K, ∀ u v,
       secondDifference P u v 0=secondDifference (referenceLift n k) u v 0+
         explicitPolar n k p u v := by
-    rw [signatureFiber_eq_range n hn hcard k hk] at hp
+    rw [signatureFiber_eq_range_fromPolars n hn hcard k hk hpol] at hp
     obtain ⟨f,hf⟩ := hp
     have hmem : f.val ∈ (saturatedOffsetGroup n k : Set ((K × traceDual n k) → K)) :=
       f.property
-    rw [saturatedOffset_eq_range n hn hcard k w hk hw] at hmem
+    rw [saturatedOffset_eq_range_fromPolars n hn hcard k w hk hpol hw] at hmem
     obtain ⟨q,hq⟩ := hmem
     refine ⟨q.1,?_⟩
     intro u v
@@ -3846,6 +4078,13 @@ theorem fiber_two_representatives [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       exact add_left_cancel hx.symm
     exact congrArg (fun p : traceDual n k × Bool × K => p.2.1) hid
 
+theorem fiber_two_representatives [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (P : (K × traceDual n k) → K) (hp : P ∈ signatureFiber n k) :
+    ∃! e : Bool, translationAffine P (fiberRepresentative n k e) := by
+  exact fiber_two_representatives_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) P hp
+
 def fiberSetoid [Fintype K] (n : ℕ) (k : K) : Setoid (signatureFiber n k) where
   r P Q := translationAffine P.val Q.val
   iseqv := by
@@ -3867,24 +4106,25 @@ def fiberSetoid [Fintype K] (n : ℕ) (k : K) : Setoid (signatureFiber n k) wher
       rw [h z,g (z+t),map_add,add_assoc z t s,AddMonoidHom.add_apply]
       ring
 
-theorem signatureFiber_quotient_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+theorem signatureFiber_quotient_card_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     Nat.card (Quotient (fiberSetoid n k))=2 := by
   let R : Bool → signatureFiber n k := fun e =>
-    ⟨_,fiberRepresentative_mem n hn hcard k hk e⟩
+    ⟨_,fiberRepresentative_mem_fromPolars n hn hcard k hk hpol e⟩
   let F : Bool → Quotient (fiberSetoid n k) :=
     fun e => Quotient.mk (fiberSetoid n k) (R e)
   have hi : Function.Injective F := by
     intro e b h
     change Quotient.mk (fiberSetoid n k) (R e)=Quotient.mk (fiberSetoid n k) (R b) at h
     have he : (fiberSetoid n k).r (R e) (R b) := Quotient.exact h
-    have hr := fiber_two_representatives n hn hcard k hk (R e).val (R e).property
+    have hr := fiber_two_representatives_fromPolars n hn hcard k hk hpol (R e).val (R e).property
     exact hr.unique ((fiberSetoid n k).refl (R e)) he
   have hs : Function.Surjective F := by
     intro q
     refine Quotient.inductionOn q ?_
     intro P
-    obtain ⟨e,he,_⟩ := fiber_two_representatives n hn hcard k hk P.val P.property
+    obtain ⟨e,he,_⟩ := fiber_two_representatives_fromPolars n hn hcard k hk hpol P.val P.property
     refine ⟨e,?_⟩
     change Quotient.mk (fiberSetoid n k) (R e)=Quotient.mk (fiberSetoid n k) P
     symm
@@ -3892,6 +4132,12 @@ theorem signatureFiber_quotient_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     exact he
   rw [← Nat.card_congr (Equiv.ofBijective F ⟨hi,hs⟩),Nat.card_eq_fintype_card,
     Fintype.card_bool]
+
+theorem signatureFiber_quotient_card [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    Nat.card (Quotient (fiberSetoid n k))=2 := by
+  exact signatureFiber_quotient_card_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 -- Milestone 4. A binary alternating form admits a quadratic primitive.
 -- Accumulate its upper triangle one basis direction at a time.
@@ -3978,18 +4224,6 @@ def probeCertifies [Fintype K] (n : ℕ) (k : K) {I : Type*}
     (∀ i, signedCorrelation P (p i).1 (p i).2=
       signedCorrelation (referenceLift n k) (p i).1 (p i).2) →
     sameSignature P (referenceLift n k)
-
-theorem reference_zero_of_not_saturated [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
-    (u v : K × traceDual n k) (h : ¬ saturatedPair n k u v) :
-    signedCorrelation (referenceLift n k) u v=0 := by
-  classical
-  rcases u with ⟨a,c⟩
-  rcases v with ⟨b,d⟩
-  rw [saturatedPair_iff n (by omega) hcard k hk] at h
-  rw [reference_correlation_formula n (by omega) hcard k hk]
-  unfold referenceExpected
-  rw [if_neg h]
 
 -- A nonsaturated row contributes no constraint on a quadratic offset.
 section ProbeRows
@@ -4111,18 +4345,27 @@ theorem certifying_probe_not_surjective [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     exact (zero_ne_one hg).elim
 
 set_option maxHeartbeats 1600000 in
-theorem fixed_probe_lower_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) {I : Type*} [Fintype I]
+theorem fixed_probe_lower_bound_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) {I : Type*} [Fintype I]
     (p : I → (K × traceDual n k) × (K × traceDual n k))
     (hc : probeCertifies n k p) :
     Nat.choose (2*n-1) 2 - 2*n + 1 ≤ Fintype.card I := by
   letI := observationModule n k
   have hr : Module.finrank (ZMod 2) (wedgeSpan (saturatedPair n k)) =
-      Nat.choose (2*n-1) 2 - 2*n := saturatedWedge_rank n hn hcard k hk
+      Nat.choose (2*n-1) 2 - 2*n := saturatedWedge_rank_fromPolars n hn hcard k hk hpol
   rw [← hr]
   exact binary_probe_dimension _ (probeWedgeMap (saturatedPair n k) p)
     (certifying_probe_kernel n hn hcard k hk p hc)
     (certifying_probe_not_surjective n hn hcard k hk p hc)
+
+theorem fixed_probe_lower_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) {I : Type*} [Fintype I]
+    (p : I → (K × traceDual n k) × (K × traceDual n k))
+    (hc : probeCertifies n k p) :
+    Nat.choose (2*n-1) 2 - 2*n + 1 ≤ Fintype.card I := by
+  exact fixed_probe_lower_bound_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) p hc
 
 -- Over the binary field this condition says the two directions are independent.
 def independentProbe {V : Type*} [Zero V] (u v : V) : Prop :=
@@ -4204,8 +4447,9 @@ theorem independent_zero_probe [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     linear_combination h2
 
 set_option maxHeartbeats 1600000 in
-theorem optimal_probe_family [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+theorem optimal_probe_family_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     ∃ p : Option (Fin (Nat.choose (2*n-1) 2 - 2*n)) →
         (K × traceDual n k) × (K × traceDual n k),
       (∀ i, independentProbe (p i).1 (p i).2) ∧
@@ -4214,7 +4458,7 @@ theorem optimal_probe_family [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       probeCertifies n k p := by
   letI := observationModule n k
   obtain ⟨q,hs,hi,hspan⟩ := wedge_basis_probes (saturatedPair n k)
-    (Nat.choose (2*n-1) 2 - 2*n) (saturatedWedge_rank n hn hcard k hk)
+    (Nat.choose (2*n-1) 2 - 2*n) (saturatedWedge_rank_fromPolars n hn hcard k hk hpol)
   obtain ⟨a,b,hab,hz⟩ := independent_zero_probe n hn hcard k hk
   refine ⟨fun i => Option.elim i (a,b) q,?_,hs,hz,?_⟩
   · rintro (_|i)
@@ -4230,8 +4474,19 @@ theorem optimal_probe_family [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       have hi' : signedCorrelation P (q i).1 (q i).2=
           signedCorrelation (referenceLift n k) (q i).1 (q i).2 := he (some i)
       simpa only [h] using hi'
-    exact (spanning_probe_sufficiency n hn hcard k hk _ hs' hspan P hb he' a b
+    exact (spanning_probe_sufficiency_fromPolars n hn hcard k hk hpol _ hs' hspan P hb he' a b
       ((he none).trans hz)).2
+
+theorem optimal_probe_family [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    ∃ p : Option (Fin (Nat.choose (2*n-1) 2 - 2*n)) →
+        (K × traceDual n k) × (K × traceDual n k),
+      (∀ i, independentProbe (p i).1 (p i).2) ∧
+      (∀ i, saturatedPair n k (p (some i)).1 (p (some i)).2) ∧
+      signedCorrelation (referenceLift n k) (p none).1 (p none).2=0 ∧
+      probeCertifies n k p := by
+  exact optimal_probe_family_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 theorem aggregate_probe_count (n : ℕ) (hn : 7 ≤ n) :
     Nat.choose (2*n-1) 2 - 2*n + 1=2*n^2-5*n+2 := by
@@ -4245,14 +4500,15 @@ theorem aggregate_probe_count (n : ℕ) (hn : 7 ≤ n) :
 -- State the minimum using exactly m labelled probes. Reindex the basis
 -- and extra zero observation by a single finite interval.
 set_option maxHeartbeats 1200000 in
-theorem exact_fixed_probe_minimum [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+theorem exact_fixed_probe_minimum_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
     IsLeast {m : ℕ | ∃ p : Fin m → (K × traceDual n k) × (K × traceDual n k),
       (∀ i, independentProbe (p i).1 (p i).2) ∧ probeCertifies n k p}
       (2*n^2-5*n+2) := by
   classical
   constructor
-  · obtain ⟨q,hi,_,_,hc⟩ := optimal_probe_family n hn hcard k hk
+  · obtain ⟨q,hi,_,_,hc⟩ := optimal_probe_family_fromPolars n hn hcard k hk hpol
     have hsize : Fintype.card (Option (Fin (Nat.choose (2*n-1) 2 - 2*n))) =
         2*n^2-5*n+2 := by
       rw [Fintype.card_option,Fintype.card_fin,aggregate_probe_count n hn]
@@ -4263,8 +4519,16 @@ theorem exact_fixed_probe_minimum [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     intro i
     simpa only [Equiv.symm_apply_apply] using he (e i)
   · rintro m ⟨p,_,hc⟩
-    have h := fixed_probe_lower_bound n hn hcard k hk p hc
+    have h := fixed_probe_lower_bound_fromPolars n hn hcard k hk hpol p hc
     rwa [Fintype.card_fin,aggregate_probe_count n hn] at h
+
+theorem exact_fixed_probe_minimum [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    IsLeast {m : ℕ | ∃ p : Fin m → (K × traceDual n k) × (K × traceDual n k),
+      (∀ i, independentProbe (p i).1 (p i).2) ∧ probeCertifies n k p}
+      (2*n^2-5*n+2) := by
+  exact exact_fixed_probe_minimum_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 -- A strategy chooses the next pair, or halts, from the signed answers
 -- seen so far. At a halt it decides whether to accept that history.
@@ -4309,6 +4573,20 @@ theorem reference_path_certifies [Fintype K] (n : ℕ) (k : K)
   obtain ⟨i,rfl⟩ := List.mem_iff_get.mp hq
   exact he i
 
+theorem deterministic_adaptive_probe_lower_bound_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
+    (query : List ℤ → Option ((K × traceDual n k) × (K × traceDual n k)))
+    (accept : List ℤ → Bool)
+    (sound : ∀ P : (K × traceDual n k) → K, (∀ z, bit (P z)) →
+      ∀ qs, acceptingPath query accept P [] qs → sameSignature P (referenceLift n k))
+    (qs : List ((K × traceDual n k) × (K × traceDual n k)))
+    (hp : acceptingPath query accept (referenceLift n k) [] qs) :
+    2*n^2-5*n+2 ≤ qs.length := by
+  have h := fixed_probe_lower_bound_fromPolars n hn hcard k hk hpol qs.get
+    (reference_path_certifies n k query accept sound qs hp)
+  rwa [Fintype.card_fin,aggregate_probe_count n hn] at h
+
 theorem deterministic_adaptive_probe_lower_bound [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
     (query : List ℤ → Option ((K × traceDual n k) × (K × traceDual n k)))
@@ -4318,9 +4596,8 @@ theorem deterministic_adaptive_probe_lower_bound [Fintype K] (n : ℕ) (hn : 7 �
     (qs : List ((K × traceDual n k) × (K × traceDual n k)))
     (hp : acceptingPath query accept (referenceLift n k) [] qs) :
     2*n^2-5*n+2 ≤ qs.length := by
-  have h := fixed_probe_lower_bound n hn hcard k hk qs.get
-    (reference_path_certifies n k query accept sound qs hp)
-  rwa [Fintype.card_fin,aggregate_probe_count n hn] at h
+  exact deterministic_adaptive_probe_lower_bound_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) query accept sound qs hp
 
 -- A fixed schedule is a deterministic strategy which uses only the
 -- history length to choose its next probe.
@@ -4389,25 +4666,33 @@ theorem fixed_schedule_adaptive_cost [Fintype K] (n : ℕ) (k : K) {m : ℕ}
   · rw [scheduled_path_iff]
     simp [accept]
 
+theorem exact_adaptive_probe_minimum_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) :
+    IsLeast (adaptiveProbeCosts n k) (2*n^2-5*n+2) := by
+  constructor
+  · obtain ⟨p,hi,hc⟩ := (exact_fixed_probe_minimum_fromPolars n hn hcard k hk hpol).1
+    exact fixed_schedule_adaptive_cost n k p hi hc
+  · rintro m ⟨query,accept,_,he,qs,hq,rfl⟩
+    exact deterministic_adaptive_probe_lower_bound_fromPolars n hn hcard k hk hpol query accept
+      (fun P hb path hp => (he P hb).mp ⟨path,hp⟩) qs hq
+
 theorem exact_adaptive_probe_minimum [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
     IsLeast (adaptiveProbeCosts n k) (2*n^2-5*n+2) := by
-  constructor
-  · obtain ⟨p,hi,hc⟩ := (exact_fixed_probe_minimum n hn hcard k hk).1
-    exact fixed_schedule_adaptive_cost n k p hi hc
-  · rintro m ⟨query,accept,_,he,qs,hq,rfl⟩
-    exact deterministic_adaptive_probe_lower_bound n hn hcard k hk query accept
-      (fun P hb path hp => (he P hb).mp ⟨path,hp⟩) qs hq
+  exact exact_adaptive_probe_minimum_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk)
 
 -- Expose the full fiber in the manuscript's coordinates, including
 -- uniqueness after fixing a normalization of the affine parameters.
-theorem signatureFiber_explicit_iff [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem signatureFiber_explicit_iff_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (hw : traceF n (w*k)=1) (P : (K × traceDual n k) → K) :
     P ∈ signatureFiber n k ↔
       ∃! p, ∀ z, P z=referenceLift n k z+explicitOffset n k w p z := by
-  rw [signatureFiber_eq_range n hn hcard k hk]
-  have hr := saturatedOffset_eq_range n hn hcard k w hk hw
+  rw [signatureFiber_eq_range_fromPolars n hn hcard k hk hpol]
+  have hr := saturatedOffset_eq_range_fromPolars n hn hcard k w hk hpol hw
   constructor
   · rintro ⟨f,rfl⟩
     have hf : f.val ∈ Set.range (explicitOffset n k w) := by
@@ -4431,6 +4716,14 @@ theorem signatureFiber_explicit_iff [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       exact ⟨p,rfl⟩
     exact ⟨⟨_,hf⟩,funext (fun z => (hp z).symm)⟩
 
+theorem signatureFiber_explicit_iff [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k w : K) (hk : k≠0)
+    (hw : traceF n (w*k)=1) (P : (K × traceDual n k) → K) :
+    P ∈ signatureFiber n k ↔
+      ∃! p, ∀ z, P z=referenceLift n k z+explicitOffset n k w p z := by
+  exact signatureFiber_explicit_iff_fromPolars n hn hcard k w hk
+    (saturatedPolars_eq_range n hn hcard k hk) hw P
+
 -- Section 6. A dependency among wedges gives the same dependency
 -- among the second differences of every binary quadratic function.
 theorem quadratic_wedge_relation {V I : Type*} [AddCommGroup V] [Module (ZMod 2) V]
@@ -4451,8 +4744,9 @@ theorem quadratic_wedge_relation {V I : Type*} [AddCommGroup V] [Module (ZMod 2)
 -- The augmented rank test can be witnessed by an explicit subset t.
 -- The wedge rows sum to zero, but the reference parity bits sum to one.
 set_option maxHeartbeats 1600000 in
-theorem saturated_certificate_of_odd_relation [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) {I : Type*}
+theorem saturated_certificate_of_odd_relation_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) {I : Type*}
     (p : I → (K × traceDual n k) × (K × traceDual n k))
     (hs : ∀ i, saturatedPair n k (p i).1 (p i).2)
     (hrank : letI := observationModule n k
@@ -4474,7 +4768,7 @@ theorem saturated_certificate_of_odd_relation [Fintype K] (n : ℕ) (hn : 7 ≤ 
     exact ⟨u,v,hs' u v h,rfl⟩
   have hspan : wedgeSpan (saturatedPair n k) ≤ wedgeSpan S := by
     have hr : Module.finrank (ZMod 2) (wedgeSpan (saturatedPair n k)) =
-        Nat.choose (2*n-1) 2 - 2*n := saturatedWedge_rank n hn hcard k hk
+        Nat.choose (2*n-1) 2 - 2*n := saturatedWedge_rank_fromPolars n hn hcard k hk hpol
     have hr' : Module.finrank (ZMod 2) (wedgeSpan S) =
         Nat.choose (2*n-1) 2 - 2*n := hrank
     exact (Submodule.eq_of_le_of_finrank_eq hle (hr'.trans hr.symm)).ge
@@ -4485,14 +4779,14 @@ theorem saturated_certificate_of_odd_relation [Fintype K] (n : ℕ) (hn : 7 ≤ 
     simpa only [h] using he i
   have hc : ∀ a u v z, secondDifference (firstDifference P a) u v z=
       secondDifference (firstDifference P a) u v 0 := by
-    apply spanning_degree_bound n hn hcard k hk S hspan P hb
+    apply spanning_degree_bound_fromPolars n hn hcard k hk hpol S hspan P hb
     intro u v h z
     rcases hs' u v h with hpos | hneg
     · have hp := (signedCorrelation_pos_iff P u v).mp ((he' u v h).trans hpos)
       exact (hp z).trans (hp 0).symm
     · have hp := (signedCorrelation_neg_iff P hb u v).mp ((he' u v h).trans hneg)
       exact (hp z).trans (hp 0).symm
-  rcases thirdAtZero_of_spanning n hn hcard k hk S hs' hspan P hb he' hc with h | h
+  rcases thirdAtZero_of_spanning_fromPolars n hn hcard k hk hpol S hs' hspan P hb he' hc with h | h
   · have hz := quadratic_wedge_relation P hb ((thirdAtZero_eq_zero_iff P).mp h) p t hw
     have heq : (∑ i ∈ t, secondDifference P (p i).1 (p i).2 0) =
         ∑ i ∈ t, secondDifference (referenceLift n k) (p i).1 (p i).2 0 := by
@@ -4501,6 +4795,21 @@ theorem saturated_certificate_of_odd_relation [Fintype K] (n : ℕ) (hn : 7 ≤ 
       exact (saturated_agreement_iff n hcard k P hb _ _ (hs i)).mp (he i) 0
     exact (zero_ne_one (hz.symm.trans (heq.trans ho))).elim
   · exact (signature_of_matching_third n hn hcard k hk S hs' hspan P hb he' h).2
+
+theorem saturated_certificate_of_odd_relation [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) {I : Type*}
+    (p : I → (K × traceDual n k) × (K × traceDual n k))
+    (hs : ∀ i, saturatedPair n k (p i).1 (p i).2)
+    (hrank : letI := observationModule n k
+             Module.finrank (ZMod 2) (wedgeSpan (fun u v => ∃ i, p i=(u,v))) =
+               Nat.choose (2*n-1) 2 - 2*n)
+    (t : Finset I)
+    (hw : letI := observationModule n k
+          (∑ i ∈ t, wedgePair (p i).1 (p i).2)=0)
+    (ho : (∑ i ∈ t, secondDifference (referenceLift n k) (p i).1 (p i).2 0)=1) :
+    probeCertifies n k p := by
+  exact saturated_certificate_of_odd_relation_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) p hs hrank t hw ho
 
 -- Section 6. The quotient dual changes contragrediently under scaling.
 def cubeScale (n : ℕ) (k l s : K) (hs : s ≠ 0) (hl : l=s^3*k) :
@@ -5380,8 +5689,9 @@ theorem common_separating_probe {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
 -- This existence argument uses the audited general rank. It does not
 -- assert that a particular archived list of R basis probes is independent.
 set_option maxHeartbeats 2400000 in
-theorem saturatedCertificate_of_obstruction [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+theorem saturatedCertificate_of_obstruction_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k))
     (hbad : ∀ Q : (K × traceDual n k) → K, (∀ z, bit (Q z)) →
       (∀ u v z, secondDifference Q u v z=secondDifference Q u v 0) →
       ∃ u v, saturatedPair n k u v ∧
@@ -5391,7 +5701,7 @@ theorem saturatedCertificate_of_obstruction [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   letI := observationModule n k
   let r := Nat.choose (2*n-1) 2 - 2*n
   obtain ⟨q,hs,hi,hspan⟩ := wedge_basis_probes (saturatedPair n k) r
-    (saturatedWedge_rank n hn hcard k hk)
+    (saturatedWedge_rank_fromPolars n hn hcard k hk hpol)
   let S (u v : K × traceDual n k) := ∃ i, q i=(u,v)
   obtain ⟨a,b,hab,ht,hex⟩ := common_separating_probe S (saturatedPair n k) hspan
     (referenceLift n k) hbad
@@ -5409,14 +5719,14 @@ theorem saturatedCertificate_of_obstruction [Fintype K] (n : ℕ) (hn : 7 ≤ n)
       simpa only [h] using hi'
     have hc : ∀ t u v z, secondDifference (firstDifference P t) u v z=
         secondDifference (firstDifference P t) u v 0 := by
-      apply spanning_degree_bound n hn hcard k hk S hspan P hb
+      apply spanning_degree_bound_fromPolars n hn hcard k hk hpol S hspan P hb
       intro u v h z
       rcases hs' u v h with hpos | hneg
       · have hh := (signedCorrelation_pos_iff P u v).mp ((he' u v h).trans hpos)
         exact (hh z).trans (hh 0).symm
       · have hh := (signedCorrelation_neg_iff P hb u v).mp ((he' u v h).trans hneg)
         exact (hh z).trans (hh 0).symm
-    rcases thirdAtZero_of_spanning n hn hcard k hk S hs' hspan P hb he' hc with h|h
+    rcases thirdAtZero_of_spanning_fromPolars n hn hcard k hk hpol S hs' hspan P hb he' hc with h|h
     · have hq := (thirdAtZero_eq_zero_iff P).mp h
       have hh := hex P hb hq (fun u v huv =>
         (saturated_agreement_iff n hcard k P hb u v (hs' u v huv)).mp (he' u v huv) 0)
@@ -5436,6 +5746,16 @@ theorem saturatedCertificate_of_obstruction [Fintype K] (n : ℕ) (hn : 7 ≤ n)
   intro i
   simpa only [Equiv.symm_apply_apply] using he (e i)
 
+theorem saturatedCertificate_of_obstruction [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hbad : ∀ Q : (K × traceDual n k) → K, (∀ z, bit (Q z)) →
+      (∀ u v z, secondDifference Q u v z=secondDifference Q u v 0) →
+      ∃ u v, saturatedPair n k u v ∧
+        secondDifference Q u v 0≠secondDifference (referenceLift n k) u v 0) :
+    saturatedCertificate n k (2*n^2-5*n+2) := by
+  exact saturatedCertificate_of_obstruction_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) hbad
+
 -- The remaining input for a release relation is a coordinate assignment
 -- realizing its constant parities on the actual reference lift.
 def realizesPackedRows (n : ℕ) (k : K) (rows : List (ℕ × ℕ × ℕ)) : Prop :=
@@ -5444,14 +5764,15 @@ def realizesPackedRows (n : ℕ) (k : K) (rows : List (ℕ × ℕ × ℕ)) : Pro
       (unpackDirection b r.2.1 (2*n-1)) z=packedParity K r.2.2
 
 set_option maxHeartbeats 1200000 in
-theorem saturatedCertificate_of_packed [Fintype K] (n : ℕ) (hn : 7 ≤ n)
-    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (rows : List (ℕ × ℕ × ℕ))
+theorem saturatedCertificate_of_packed_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) (rows : List (ℕ × ℕ × ℕ))
     (hcheck : packedRelationCheck (2*n-1) rows=true)
     (hreal : realizesPackedRows n k rows) :
     saturatedCertificate n k (2*n^2-5*n+2) := by
   letI := observationModule n k
   obtain ⟨b,hb⟩ := hreal
-  apply saturatedCertificate_of_obstruction n hn hcard k hk
+  apply saturatedCertificate_of_obstruction_fromPolars n hn hcard k hk hpol
   intro Q hQ hq
   by_contra h
   apply packedRelationCheck_obstruction b (2*n-1) rows hcheck Q hQ hq
@@ -5476,6 +5797,14 @@ theorem saturatedCertificate_of_packed [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     by_contra hn'
     exact h ⟨u,v,hs,hn'⟩
   exact he.trans (hd 0)
+
+theorem saturatedCertificate_of_packed [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (rows : List (ℕ × ℕ × ℕ))
+    (hcheck : packedRelationCheck (2*n-1) rows=true)
+    (hreal : realizesPackedRows n k rows) :
+    saturatedCertificate n k (2*n^2-5*n+2) := by
+  exact saturatedCertificate_of_packed_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) rows hcheck hreal
 
 theorem reference_third_add_left (n : ℕ) (k : K) (u v a b : K × traceDual n k) :
     thirdAtZero (referenceLift n k) (a+b) u v=
@@ -5541,105 +5870,22 @@ theorem releaseSamples_realize (n : ℕ) (k : K) (rows : List (ℕ × ℕ × ℕ
   exact reference_affine_samples n k b (2*n-1) hc _ _ _
     (he r hr 0 (Or.inl rfl)) (fun i hi => he r hr (b i) (Or.inr ⟨i,hi,rfl⟩))
 
+theorem saturatedCertificate_of_samples_fromPolars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hpol : saturatedPolars n k=Set.range (explicitPolar n k)) (rows : List (ℕ × ℕ × ℕ))
+    (hcheck : packedRelationCheck (2*n-1) rows=true)
+    (hs : releaseSamples n k rows) :
+    saturatedCertificate n k (2*n^2-5*n+2) :=
+  saturatedCertificate_of_packed_fromPolars n hn hcard k hk hpol rows hcheck
+    (releaseSamples_realize n k rows hs)
+
 theorem saturatedCertificate_of_samples [Fintype K] (n : ℕ) (hn : 7 ≤ n)
     (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) (rows : List (ℕ × ℕ × ℕ))
     (hcheck : packedRelationCheck (2*n-1) rows=true)
     (hs : releaseSamples n k rows) :
-    saturatedCertificate n k (2*n^2-5*n+2) :=
-  saturatedCertificate_of_packed n hn hcard k hk rows hcheck
-    (releaseSamples_realize n k rows hs)
-
-theorem releaseSamples_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
-    (h1 : releaseSamples 7 (1:K) releaseRows_7_1)
-    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
-  have c1 := saturatedCertificate_of_samples 7 (by decide) hcard (1:K) one_ne_zero
-    releaseRows_7_1 releaseRelation_7_1 h1
-  exact saturatedCertificate_odd_cases 7 65 (by decide) hcard c1 k hk
-
-theorem releaseSamples_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
-    (x : K) (hp : x^8+x^4+x^3+x+1=0)
-    (h1 : releaseSamples 8 (1:K) releaseRows_8_1)
-    (ha : releaseSamples 8 x releaseRows_8_2)
-    (hb : releaseSamples 8 (x^2) releaseRows_8_4)
-    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
-  have c1 := saturatedCertificate_of_samples 8 (by decide) hcard (1:K) one_ne_zero
-    releaseRows_8_1 releaseRelation_8_1 h1
-  have hx : x≠0 := by
-    intro hz
-    rw [hz] at hp
-    simp at hp
-  have hy : x^2≠0 := pow_ne_zero 2 hx
-  have ca := saturatedCertificate_of_samples 8 (by decide) hcard x hx
-    releaseRows_8_2 releaseRelation_8_2 ha
-  have cb := saturatedCertificate_of_samples 8 (by decide) hcard (x^2) hy
-    releaseRows_8_4 releaseRelation_8_4 hb
-  exact saturatedCertificate_release_8 90 hcard x hp c1 ca cb k hk
-
-theorem releaseSamples_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
-    (h1 : releaseSamples 9 (1:K) releaseRows_9_1)
-    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
-  have c1 := saturatedCertificate_of_samples 9 (by decide) hcard (1:K) one_ne_zero
-    releaseRows_9_1 releaseRelation_9_1 h1
-  exact saturatedCertificate_odd_cases 9 119 (by decide) hcard c1 k hk
-
-theorem releaseSamples_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
-    (x : K) (hp : x^10+x^3+1=0)
-    (h1 : releaseSamples 10 (1:K) releaseRows_10_1)
-    (ha : releaseSamples 10 x releaseRows_10_2)
-    (hb : releaseSamples 10 (x+1) releaseRows_10_3)
-    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
-  have c1 := saturatedCertificate_of_samples 10 (by decide) hcard (1:K) one_ne_zero
-    releaseRows_10_1 releaseRelation_10_1 h1
-  have hx : x≠0 := by
-    intro hz
-    rw [hz] at hp
-    simp at hp
-  have hy : x+1≠0 := by
-    intro hz
-    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
-    have he : x=1 := by linear_combination hz-h2
-    rw [he] at hp
-    simp only [one_pow] at hp
-    apply (one_ne_zero : (1:K)≠0)
-    linear_combination hp-h2
-  have ca := saturatedCertificate_of_samples 10 (by decide) hcard x hx
-    releaseRows_10_2 releaseRelation_10_2 ha
-  have cb := saturatedCertificate_of_samples 10 (by decide) hcard (x+1) hy
-    releaseRows_10_3 releaseRelation_10_3 hb
-  exact saturatedCertificate_release_10 152 hcard x hp c1 ca cb k hk
-
-theorem releaseSamples_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
-    (h1 : releaseSamples 11 (1:K) releaseRows_11_1)
-    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
-  have c1 := saturatedCertificate_of_samples 11 (by decide) hcard (1:K) one_ne_zero
-    releaseRows_11_1 releaseRelation_11_1 h1
-  exact saturatedCertificate_odd_cases 11 189 (by decide) hcard c1 k hk
-
-theorem releaseSamples_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
-    (x : K) (hp : x^12+x^6+x^4+x+1=0)
-    (h1 : releaseSamples 12 (1:K) releaseRows_12_1)
-    (ha : releaseSamples 12 x releaseRows_12_2)
-    (hb : releaseSamples 12 (x+1) releaseRows_12_3)
-    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
-  have c1 := saturatedCertificate_of_samples 12 (by decide) hcard (1:K) one_ne_zero
-    releaseRows_12_1 releaseRelation_12_1 h1
-  have hx : x≠0 := by
-    intro hz
-    rw [hz] at hp
-    simp at hp
-  have hy : x+1≠0 := by
-    intro hz
-    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
-    have he : x=1 := by linear_combination hz-h2
-    rw [he] at hp
-    simp only [one_pow] at hp
-    apply (one_ne_zero : (1:K)≠0)
-    linear_combination hp-2*h2
-  have ca := saturatedCertificate_of_samples 12 (by decide) hcard x hx
-    releaseRows_12_2 releaseRelation_12_2 ha
-  have cb := saturatedCertificate_of_samples 12 (by decide) hcard (x+1) hy
-    releaseRows_12_3 releaseRelation_12_3 hb
-  exact saturatedCertificate_release_12 230 hcard x hp c1 ca cb k hk
+    saturatedCertificate n k (2*n^2-5*n+2) := by
+  exact saturatedCertificate_of_samples_fromPolars n hn hcard k hk
+    (saturatedPolars_eq_range n hn hcard k hk) rows hcheck hs
 
 -- Section 6 numerical replay. A word stores x in the low n bits and the
 -- quotient dual index in the next n-1 bits. p includes its monic term.
@@ -6029,84 +6275,6 @@ theorem releaseFrame_samples (n : ℕ) (k x : K) (p line pivot : ℕ)
     releaseSamples n k rows :=
   packedSampleCheck_realize n k _ rows (releaseFrame_chart n k x p line pivot ht hp hf) hs
 
-theorem releaseFrame_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
-    (x : K) (hp : x^7+x+1=0)
-    (h1 : releaseFrame 7 (1:K) x 1 0)
-    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
-  have hpoly : packedScalar x (7+1) 131=0 := by
-    change (0:K)+x^0+x^1+0+0+0+0+0+x^7=0
-    linear_combination hp
-  exact releaseSamples_certificate_7 hcard
-    (releaseFrame_samples 7 (1:K) x 131 1 0 (by decide) hpoly h1 _ releaseSampleCheck_7_1)
-    k hk
-
-theorem releaseFrame_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
-    (x : K) (hp : x^8+x^4+x^3+x+1=0)
-    (h1 : releaseFrame 8 (1:K) x 1 0)
-    (ha : releaseFrame 8 x x 2 1)
-    (hb : releaseFrame 8 (x^2) x 4 2)
-    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
-  have hpoly : packedScalar x (8+1) 283=0 := by
-    change (0:K)+x^0+x^1+0+x^3+x^4+0+0+0+x^8=0
-    linear_combination hp
-  exact releaseSamples_certificate_8 hcard x hp
-    (releaseFrame_samples 8 (1:K) x 283 1 0 (by decide) hpoly h1 _ releaseSampleCheck_8_1)
-    (releaseFrame_samples 8 x x 283 2 1 (by decide) hpoly ha _ releaseSampleCheck_8_2)
-    (releaseFrame_samples 8 (x^2) x 283 4 2 (by decide) hpoly hb _ releaseSampleCheck_8_4)
-    k hk
-
-theorem releaseFrame_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
-    (x : K) (hp : x^9+x^4+1=0)
-    (h1 : releaseFrame 9 (1:K) x 1 0)
-    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
-  have hpoly : packedScalar x (9+1) 529=0 := by
-    change (0:K)+x^0+0+0+0+x^4+0+0+0+0+x^9=0
-    linear_combination hp
-  exact releaseSamples_certificate_9 hcard
-    (releaseFrame_samples 9 (1:K) x 529 1 0 (by decide) hpoly h1 _ releaseSampleCheck_9_1)
-    k hk
-
-theorem releaseFrame_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
-    (x : K) (hp : x^10+x^3+1=0)
-    (h1 : releaseFrame 10 (1:K) x 1 0)
-    (ha : releaseFrame 10 x x 2 1)
-    (hb : releaseFrame 10 (x+1) x 3 0)
-    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
-  have hpoly : packedScalar x (10+1) 1033=0 := by
-    change (0:K)+x^0+0+0+x^3+0+0+0+0+0+0+x^10=0
-    linear_combination hp
-  exact releaseSamples_certificate_10 hcard x hp
-    (releaseFrame_samples 10 (1:K) x 1033 1 0 (by decide) hpoly h1 _ releaseSampleCheck_10_1)
-    (releaseFrame_samples 10 x x 1033 2 1 (by decide) hpoly ha _ releaseSampleCheck_10_2)
-    (releaseFrame_samples 10 (x+1) x 1033 3 0 (by decide) hpoly hb _ releaseSampleCheck_10_3)
-    k hk
-
-theorem releaseFrame_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
-    (x : K) (hp : x^11+x^2+1=0)
-    (h1 : releaseFrame 11 (1:K) x 1 0)
-    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
-  have hpoly : packedScalar x (11+1) 2053=0 := by
-    change (0:K)+x^0+0+x^2+0+0+0+0+0+0+0+0+x^11=0
-    linear_combination hp
-  exact releaseSamples_certificate_11 hcard
-    (releaseFrame_samples 11 (1:K) x 2053 1 0 (by decide) hpoly h1 _ releaseSampleCheck_11_1)
-    k hk
-
-theorem releaseFrame_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
-    (x : K) (hp : x^12+x^6+x^4+x+1=0)
-    (h1 : releaseFrame 12 (1:K) x 1 0)
-    (ha : releaseFrame 12 x x 2 1)
-    (hb : releaseFrame 12 (x+1) x 3 0)
-    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
-  have hpoly : packedScalar x (12+1) 4179=0 := by
-    change (0:K)+x^0+x^1+0+0+x^4+0+x^6+0+0+0+0+0+x^12=0
-    linear_combination hp
-  exact releaseSamples_certificate_12 hcard x hp
-    (releaseFrame_samples 12 (1:K) x 4179 1 0 (by decide) hpoly h1 _ releaseSampleCheck_12_1)
-    (releaseFrame_samples 12 x x 4179 2 1 (by decide) hpoly ha _ releaseSampleCheck_12_2)
-    (releaseFrame_samples 12 (x+1) x 4179 3 0 (by decide) hpoly hb _ releaseSampleCheck_12_3)
-    k hk
-
 -- Trace tests and a left inverse for the release coordinates.
 def packedTraceLoop (n p : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
@@ -6326,114 +6494,6 @@ theorem releaseFrameCheck_12_3 :
       [2089,1044,522,261,130,65,32,16,8,4,2,1,3133,522,261,130,65,32,16,8,4,2,1]=true := by
   decide +kernel
 
-theorem releaseRoot_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
-    (x : K) (hp : x^7+x+1=0)
-    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
-  have hpoly : packedScalar x (7+1) 131=0 := by
-    change (0:K)+x^0+x^1+0+0+0+0+0+x^7=0
-    linear_combination hp
-  have hl1 : packedScalar x 7 1=(1:K) := by
-    change (0:K)+x^0+0+0+0+0+0+0=(1:K)
-    ring
-  have h1 := packedFrameCheck_realize 7 (by decide) hcard (1:K) x 131 1 0
-    (by decide) hpoly hl1 _ releaseFrameCheck_7_1
-  exact releaseFrame_certificate_7 hcard x hp h1 k hk
-
-theorem releaseRoot_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
-    (x : K) (hp : x^8+x^4+x^3+x+1=0)
-    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
-  have hpoly : packedScalar x (8+1) 283=0 := by
-    change (0:K)+x^0+x^1+0+x^3+x^4+0+0+0+x^8=0
-    linear_combination hp
-  have hl1 : packedScalar x 8 1=(1:K) := by
-    change (0:K)+x^0+0+0+0+0+0+0+0=(1:K)
-    ring
-  have h1 := packedFrameCheck_realize 8 (by decide) hcard (1:K) x 283 1 0
-    (by decide) hpoly hl1 _ releaseFrameCheck_8_1
-  have hl2 : packedScalar x 8 2=x := by
-    change (0:K)+0+x^1+0+0+0+0+0+0=x
-    ring
-  have ha := packedFrameCheck_realize 8 (by decide) hcard x x 283 2 1
-    (by decide) hpoly hl2 _ releaseFrameCheck_8_2
-  have hl4 : packedScalar x 8 4=(x^2) := by
-    change (0:K)+0+0+x^2+0+0+0+0+0=(x^2)
-    ring
-  have hb := packedFrameCheck_realize 8 (by decide) hcard (x^2) x 283 4 2
-    (by decide) hpoly hl4 _ releaseFrameCheck_8_4
-  exact releaseFrame_certificate_8 hcard x hp h1 ha hb k hk
-
-theorem releaseRoot_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
-    (x : K) (hp : x^9+x^4+1=0)
-    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
-  have hpoly : packedScalar x (9+1) 529=0 := by
-    change (0:K)+x^0+0+0+0+x^4+0+0+0+0+x^9=0
-    linear_combination hp
-  have hl1 : packedScalar x 9 1=(1:K) := by
-    change (0:K)+x^0+0+0+0+0+0+0+0+0=(1:K)
-    ring
-  have h1 := packedFrameCheck_realize 9 (by decide) hcard (1:K) x 529 1 0
-    (by decide) hpoly hl1 _ releaseFrameCheck_9_1
-  exact releaseFrame_certificate_9 hcard x hp h1 k hk
-
-theorem releaseRoot_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
-    (x : K) (hp : x^10+x^3+1=0)
-    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
-  have hpoly : packedScalar x (10+1) 1033=0 := by
-    change (0:K)+x^0+0+0+x^3+0+0+0+0+0+0+x^10=0
-    linear_combination hp
-  have hl1 : packedScalar x 10 1=(1:K) := by
-    change (0:K)+x^0+0+0+0+0+0+0+0+0+0=(1:K)
-    ring
-  have h1 := packedFrameCheck_realize 10 (by decide) hcard (1:K) x 1033 1 0
-    (by decide) hpoly hl1 _ releaseFrameCheck_10_1
-  have hl2 : packedScalar x 10 2=x := by
-    change (0:K)+0+x^1+0+0+0+0+0+0+0+0=x
-    ring
-  have ha := packedFrameCheck_realize 10 (by decide) hcard x x 1033 2 1
-    (by decide) hpoly hl2 _ releaseFrameCheck_10_2
-  have hl3 : packedScalar x 10 3=(x+1) := by
-    change (0:K)+x^0+x^1+0+0+0+0+0+0+0+0=(x+1)
-    ring
-  have hb := packedFrameCheck_realize 10 (by decide) hcard (x+1) x 1033 3 0
-    (by decide) hpoly hl3 _ releaseFrameCheck_10_3
-  exact releaseFrame_certificate_10 hcard x hp h1 ha hb k hk
-
-theorem releaseRoot_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
-    (x : K) (hp : x^11+x^2+1=0)
-    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
-  have hpoly : packedScalar x (11+1) 2053=0 := by
-    change (0:K)+x^0+0+x^2+0+0+0+0+0+0+0+0+x^11=0
-    linear_combination hp
-  have hl1 : packedScalar x 11 1=(1:K) := by
-    change (0:K)+x^0+0+0+0+0+0+0+0+0+0+0=(1:K)
-    ring
-  have h1 := packedFrameCheck_realize 11 (by decide) hcard (1:K) x 2053 1 0
-    (by decide) hpoly hl1 _ releaseFrameCheck_11_1
-  exact releaseFrame_certificate_11 hcard x hp h1 k hk
-
-theorem releaseRoot_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
-    (x : K) (hp : x^12+x^6+x^4+x+1=0)
-    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
-  have hpoly : packedScalar x (12+1) 4179=0 := by
-    change (0:K)+x^0+x^1+0+0+x^4+0+x^6+0+0+0+0+0+x^12=0
-    linear_combination hp
-  have hl1 : packedScalar x 12 1=(1:K) := by
-    change (0:K)+x^0+0+0+0+0+0+0+0+0+0+0+0=(1:K)
-    ring
-  have h1 := packedFrameCheck_realize 12 (by decide) hcard (1:K) x 4179 1 0
-    (by decide) hpoly hl1 _ releaseFrameCheck_12_1
-  have hl2 : packedScalar x 12 2=x := by
-    change (0:K)+0+x^1+0+0+0+0+0+0+0+0+0+0=x
-    ring
-  have ha := packedFrameCheck_realize 12 (by decide) hcard x x 4179 2 1
-    (by decide) hpoly hl2 _ releaseFrameCheck_12_2
-  have hl3 : packedScalar x 12 3=(x+1) := by
-    change (0:K)+x^0+x^1+0+0+0+0+0+0+0+0+0+0=(x+1)
-    ring
-  have hb := packedFrameCheck_realize 12 (by decide) hcard (x+1) x 4179 3 0
-    (by decide) hpoly hl3 _ releaseFrameCheck_12_3
-  exact releaseFrame_certificate_12 hcard x hp h1 ha hb k hk
-
 -- A root in the algebraic closure is fixed by the size-q Frobenius.
 def packedSquares (n p : ℕ) : ℕ → ℕ
   | 0 => 2
@@ -6466,190 +6526,6 @@ theorem packedRoot_descend [Fintype K] (n p : ℕ) (hn : 1 < n)
   have hr : ((X ^ Nat.card K - X : K[X]).map (algebraMap K (AlgebraicClosure K))).IsRoot a := by
     rw [IsRoot.def,Polynomial.map_sub,Polynomial.map_pow,map_X,eval_sub,eval_pow,eval_X,hq,sub_self]
   exact hspl.mem_range_of_isRoot hne hr
-
-open Polynomial in
-theorem releaseCertificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
-    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
-  have hd : degree (X^7+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
-    have hd0 : natDegree (X^7 : (AlgebraicClosure K)[X])=7 := by simp
-    have hd1 : natDegree (X^7+X : (AlgebraicClosure K)[X])=7 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
-      rw [hd0]
-      norm_num
-    have hd2 : natDegree (X^7+X+1 : (AlgebraicClosure K)[X])=7 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
-      rw [hd1]
-      norm_num
-    intro hzero
-    have he := hd2
-    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
-    norm_num at he
-  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
-  have he : a^7+a+1=0 := by simpa [IsRoot.def] using ha
-  have hp : packedScalar a (7+1) 131=0 := by
-    change (0:AlgebraicClosure K)+a^0+a^1+0+0+0+0+0+a^7=0
-    linear_combination he
-  obtain ⟨x,hx⟩ := packedRoot_descend 7 131 (by decide) hcard (by decide)
-    (by decide +kernel) a hp
-  refine releaseRoot_certificate_7 hcard x ?_ k hk
-  apply (algebraMap K (AlgebraicClosure K)).injective
-  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
-
-open Polynomial in
-theorem releaseCertificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
-    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
-  have hd : degree (X^8+X^4+X^3+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
-    have hd0 : natDegree (X^8 : (AlgebraicClosure K)[X])=8 := by simp
-    have hd1 : natDegree (X^8+X^4 : (AlgebraicClosure K)[X])=8 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
-      rw [hd0]
-      norm_num
-    have hd2 : natDegree (X^8+X^4+X^3 : (AlgebraicClosure K)[X])=8 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
-      rw [hd1]
-      norm_num
-    have hd3 : natDegree (X^8+X^4+X^3+X : (AlgebraicClosure K)[X])=8 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd2]
-      rw [hd2]
-      norm_num
-    have hd4 : natDegree (X^8+X^4+X^3+X+1 : (AlgebraicClosure K)[X])=8 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd3]
-      rw [hd3]
-      norm_num
-    intro hzero
-    have he := hd4
-    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
-    norm_num at he
-  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
-  have he : a^8+a^4+a^3+a+1=0 := by simpa [IsRoot.def] using ha
-  have hp : packedScalar a (8+1) 283=0 := by
-    change (0:AlgebraicClosure K)+a^0+a^1+0+a^3+a^4+0+0+0+a^8=0
-    linear_combination he
-  obtain ⟨x,hx⟩ := packedRoot_descend 8 283 (by decide) hcard (by decide)
-    (by decide +kernel) a hp
-  refine releaseRoot_certificate_8 hcard x ?_ k hk
-  apply (algebraMap K (AlgebraicClosure K)).injective
-  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
-
-open Polynomial in
-theorem releaseCertificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
-    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
-  have hd : degree (X^9+X^4+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
-    have hd0 : natDegree (X^9 : (AlgebraicClosure K)[X])=9 := by simp
-    have hd1 : natDegree (X^9+X^4 : (AlgebraicClosure K)[X])=9 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
-      rw [hd0]
-      norm_num
-    have hd2 : natDegree (X^9+X^4+1 : (AlgebraicClosure K)[X])=9 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
-      rw [hd1]
-      norm_num
-    intro hzero
-    have he := hd2
-    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
-    norm_num at he
-  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
-  have he : a^9+a^4+1=0 := by simpa [IsRoot.def] using ha
-  have hp : packedScalar a (9+1) 529=0 := by
-    change (0:AlgebraicClosure K)+a^0+0+0+0+a^4+0+0+0+0+a^9=0
-    linear_combination he
-  obtain ⟨x,hx⟩ := packedRoot_descend 9 529 (by decide) hcard (by decide)
-    (by decide +kernel) a hp
-  refine releaseRoot_certificate_9 hcard x ?_ k hk
-  apply (algebraMap K (AlgebraicClosure K)).injective
-  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
-
-open Polynomial in
-theorem releaseCertificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
-    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
-  have hd : degree (X^10+X^3+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
-    have hd0 : natDegree (X^10 : (AlgebraicClosure K)[X])=10 := by simp
-    have hd1 : natDegree (X^10+X^3 : (AlgebraicClosure K)[X])=10 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
-      rw [hd0]
-      norm_num
-    have hd2 : natDegree (X^10+X^3+1 : (AlgebraicClosure K)[X])=10 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
-      rw [hd1]
-      norm_num
-    intro hzero
-    have he := hd2
-    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
-    norm_num at he
-  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
-  have he : a^10+a^3+1=0 := by simpa [IsRoot.def] using ha
-  have hp : packedScalar a (10+1) 1033=0 := by
-    change (0:AlgebraicClosure K)+a^0+0+0+a^3+0+0+0+0+0+0+a^10=0
-    linear_combination he
-  obtain ⟨x,hx⟩ := packedRoot_descend 10 1033 (by decide) hcard (by decide)
-    (by decide +kernel) a hp
-  refine releaseRoot_certificate_10 hcard x ?_ k hk
-  apply (algebraMap K (AlgebraicClosure K)).injective
-  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
-
-open Polynomial in
-theorem releaseCertificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
-    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
-  have hd : degree (X^11+X^2+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
-    have hd0 : natDegree (X^11 : (AlgebraicClosure K)[X])=11 := by simp
-    have hd1 : natDegree (X^11+X^2 : (AlgebraicClosure K)[X])=11 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
-      rw [hd0]
-      norm_num
-    have hd2 : natDegree (X^11+X^2+1 : (AlgebraicClosure K)[X])=11 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
-      rw [hd1]
-      norm_num
-    intro hzero
-    have he := hd2
-    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
-    norm_num at he
-  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
-  have he : a^11+a^2+1=0 := by simpa [IsRoot.def] using ha
-  have hp : packedScalar a (11+1) 2053=0 := by
-    change (0:AlgebraicClosure K)+a^0+0+a^2+0+0+0+0+0+0+0+0+a^11=0
-    linear_combination he
-  obtain ⟨x,hx⟩ := packedRoot_descend 11 2053 (by decide) hcard (by decide)
-    (by decide +kernel) a hp
-  refine releaseRoot_certificate_11 hcard x ?_ k hk
-  apply (algebraMap K (AlgebraicClosure K)).injective
-  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
-
-open Polynomial in
-theorem releaseCertificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
-    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
-  have hd : degree (X^12+X^6+X^4+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
-    have hd0 : natDegree (X^12 : (AlgebraicClosure K)[X])=12 := by simp
-    have hd1 : natDegree (X^12+X^6 : (AlgebraicClosure K)[X])=12 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
-      rw [hd0]
-      norm_num
-    have hd2 : natDegree (X^12+X^6+X^4 : (AlgebraicClosure K)[X])=12 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
-      rw [hd1]
-      norm_num
-    have hd3 : natDegree (X^12+X^6+X^4+X : (AlgebraicClosure K)[X])=12 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd2]
-      rw [hd2]
-      norm_num
-    have hd4 : natDegree (X^12+X^6+X^4+X+1 : (AlgebraicClosure K)[X])=12 := by
-      rw [natDegree_add_eq_left_of_natDegree_lt,hd3]
-      rw [hd3]
-      norm_num
-    intro hzero
-    have he := hd4
-    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
-    norm_num at he
-  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
-  have he : a^12+a^6+a^4+a+1=0 := by simpa [IsRoot.def] using ha
-  have hp : packedScalar a (12+1) 4179=0 := by
-    change (0:AlgebraicClosure K)+a^0+a^1+0+0+a^4+0+a^6+0+0+0+0+0+a^12=0
-    linear_combination he
-  obtain ⟨x,hx⟩ := packedRoot_descend 12 4179 (by decide) hcard (by decide)
-    (by decide +kernel) a hp
-  refine releaseRoot_certificate_12 hcard x ?_ k hk
-  apply (algebraMap K (AlgebraicClosure K)).injective
-  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
 
 -- Independent elimination. Label 2 marks an auxiliary coordinate, never an observed parity.
 
@@ -7224,6 +7100,1211 @@ theorem rankSamples_12_3 :
     packedSampleCheck 23 (packedReference 12 4179 3 0) (rankObserved rankRows_12_3)=true := by
   decide +kernel
 
+-- Read a packed upper triangle in the exterior square of the actual domain.
+section RankDecoding
+variable {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
+
+def rankDecode (b : ℕ → V) : ℕ → ℕ → ExteriorAlgebra.exteriorPower (ZMod 2) 2 V
+  | 0, _ => 0
+  | m+1, w => rankDecode b m (w >>> m) + wedgePair (b m) (unpackDirection b w m)
+
+theorem rankDecode_xor (b : ℕ → V) (m u v : ℕ) :
+    rankDecode b m (u ^^^ v)=rankDecode b m u+rankDecode b m v := by
+  induction m generalizing u v with
+  | zero => simp [rankDecode]
+  | succ m ih =>
+    simp only [rankDecode,Nat.shiftRight_xor_distrib,ih,unpackDirection_xor,wedgePair_add_right]
+    abel
+
+theorem rankDecode_zero (b : ℕ → V) (m : ℕ) : rankDecode b m 0=0 := by
+  have h := rankDecode_xor b m 0 0
+  rw [Nat.xor_zero] at h
+  exact add_left_cancel (h.symm.trans (add_zero _).symm)
+
+theorem rankDecode_word (b : ℕ → V) (m u v : ℕ) :
+    rankDecode b m (rankWord u v m)=
+      wedgePair (unpackDirection b u m) (unpackDirection b v m) := by
+  induction m with
+  | zero => simp [rankDecode,unpackDirection,wedgePair_diag]
+  | succ m ih =>
+    let a := binaryWedgeRow m u v
+    let r := packedLow m a
+    have hr : r < 2^m := by
+      unfold r packedLow
+      rw [Nat.and_two_pow_sub_one_eq_mod]
+      exact Nat.mod_lt _ (by positivity)
+    have hword : rankWord u v (m+1)=2^m * rankWord u v m+r := by
+      simp only [rankWord,r,packedLow,a,binaryWedgeRow]
+    have ht : rankWord u v (m+1) >>> m=rankWord u v m := by
+      apply Nat.eq_of_testBit_eq
+      intro i
+      rw [hword,Nat.testBit_shiftRight,Nat.testBit_two_pow_mul_add _ hr]
+      simp
+    have hl (i : ℕ) (hi : i < m) :
+        (rankWord u v (m+1)).testBit i=a.testBit i := by
+      rw [hword,Nat.testBit_two_pow_mul_add _ hr,if_pos hi]
+      unfold r packedLow
+      rw [Nat.testBit_and,Nat.testBit_two_pow_sub_one]
+      simp [hi]
+    have hlow : ∀ j ≤ m, unpackDirection b (rankWord u v (m+1)) j=unpackDirection b a j := by
+      intro j
+      induction j with
+      | zero => intro _; rfl
+      | succ j hj =>
+        intro h
+        simp only [unpackDirection,hj (by omega),hl j (by omega)]
+    rw [rankDecode,ht,ih,hlow m le_rfl,unpackDirection_wedge_step]
+    <;> rfl
+
+theorem rankCheck_ext (b : ℕ → V) (m c : ℕ) (rs : List (ℕ × ℕ × ℕ))
+    (hc : rankCheck m c rs=true) (hcover : ∀ z, ∃ w, unpackDirection b w m=z)
+    (A B : V → V → K)
+    (ha : ∀ a b, bit (A a b)) (hal : ∀ a b c, A (a+b) c=A a c+A b c)
+    (har : ∀ a b c, A a (b+c)=A a b+A a c) (haa : ∀ a, A a a=0)
+    (hb : ∀ a b, bit (B a b)) (hbl : ∀ a b c, B (a+b) c=B a c+B b c)
+    (hbr : ∀ a b c, B a (b+c)=B a b+B a c) (hba : ∀ a, B a a=0)
+    (he : ∀ r ∈ rs, A (unpackDirection b r.1 m) (unpackDirection b r.2.1 m)=
+      B (unpackDirection b r.1 m) (unpackDirection b r.2.1 m)) : A=B := by
+  let ι : ZMod 2 →+* K := ZMod.castHom (dvd_refl 2) K
+  obtain ⟨f,hf⟩ := readWedge_exists ι A ha hal har haa
+  obtain ⟨g,hg⟩ := readWedge_exists ι B hb hbl hbr hba
+  subst A
+  subst B
+  let P (w : ℕ) := ι (f (rankDecode b m w))=ι (g (rankDecode b m w))
+  have hx (u v : ℕ) (hu : P u) (hv : P v) : P (u ^^^ v) := by
+    unfold P at hu hv ⊢
+    simp only [rankDecode_xor,map_add,hu,hv]
+  have hz : P 0 := by simp [P,rankDecode_zero]
+  have h := rankPivot_sound P hz hx _ _ (Bool.and_eq_true.mp hc).2 (by
+    intro x h
+    obtain ⟨r,hr,rfl⟩ := List.mem_map.mp h
+    unfold P
+    rw [rankDecode_word]
+    exact he r hr)
+  funext x y
+  obtain ⟨u,rfl⟩ := hcover x
+  obtain ⟨v,rfl⟩ := hcover y
+  have hd := h _ (rankWord_bound u v m)
+  unfold P at hd
+  rw [rankDecode_word] at hd
+  exact hd
+
+end RankDecoding
+
+def rankBound [Fintype K] (n : ℕ) (k : K) (c : ℕ) : Prop :=
+  ∃ f : saturatedPolars n k → (Fin c → Bool), Function.Injective f
+
+set_option maxHeartbeats 1200000 in
+theorem rankBound_of_samples [Fintype K] (n : ℕ) (hcard : Fintype.card K=2^n)
+    (k : K) (rs : List (ℕ × ℕ × ℕ)) (hc : rankCheck (2*n-1) (2*n) rs=true)
+    (hs : releaseSamples n k (rankObserved rs)) : rankBound n k (2*n) := by
+  classical
+  letI := observationModule n k
+  obtain ⟨b,hb,he⟩ := hs
+  let u := fun r : ℕ × ℕ × ℕ => unpackDirection b r.1 (2*n-1)
+  let v := fun r : ℕ × ℕ × ℕ => unpackDirection b r.2.1 (2*n-1)
+  have hs' (r) (hr : r ∈ rankObserved rs) : saturatedPair n k (u r) (v r) := by
+    have hd := reference_affine_samples n k b _ hb (u r) (v r) (packedParity K r.2.2)
+      (he r hr 0 (Or.inl rfl)) (fun i hi => he r hr (b i) (Or.inr ⟨i,hi,rfl⟩))
+    by_cases hbit : r.2.2.testBit 0=true
+    · apply Or.inr
+      apply (signedCorrelation_neg_iff _ (referenceLift_bit n hcard k) _ _).mpr
+      intro z
+      rw [hd]
+      simp [packedParity,hbit]
+    · apply Or.inl
+      apply (signedCorrelation_pos_iff _ _ _).mpr
+      intro z
+      rw [hd]
+      simp [packedParity,hbit]
+  have hlen : (rankComplement rs).length=2*n := beq_iff_eq.mp (Bool.and_eq_true.mp hc).1
+  let read := fun (A : saturatedPolars n k) (i : Fin (rankComplement rs).length) =>
+    decide (A.val (u ((rankComplement rs).get i)) (v ((rankComplement rs).get i))=1)
+  suffices rankBound n k (rankComplement rs).length by rwa [hlen] at this
+  refine ⟨read,?_⟩
+  intro A B h
+  obtain ⟨ha,hal,har,_,haa,hav⟩ := A.property
+  obtain ⟨hd,hdl,hdr,_,hda,hdv⟩ := B.property
+  apply Subtype.ext
+  apply rankCheck_ext b _ _ rs hc hb A.val B.val ha hal har haa hd hdl hdr hda
+  intro r hr
+  change A.val (u r) (v r)=B.val (u r) (v r)
+  by_cases h2 : r.2.2=2
+  · have hmem : r ∈ rankComplement rs := List.mem_filter.mpr ⟨hr,beq_iff_eq.mpr h2⟩
+    obtain ⟨i,hi⟩ := List.mem_iff_get.mp hmem
+    have h' := congrFun h i
+    unfold read at h'
+    rw [hi] at h'
+    rcases ha (u r) (v r) with h1|h1 <;> rcases hd (u r) (v r) with h3|h3 <;>
+      simp [h1,h3] at h' ⊢
+  · have hm : r ∈ rankObserved rs := List.mem_filter.mpr ⟨hr,by simp [h2]⟩
+    rw [hav _ _ (hs' r hm),hdv _ _ (hs' r hm)]
+
+theorem rankBound_scale [Fintype K] (n : ℕ) (k l s : K)
+    (hs : s ≠ 0) (hl : l=s^3*k) (m : ℕ) (hc : rankBound n k m) :
+    rankBound n l m := by
+  let e := cubeScale n k l s hs hl
+  have pull (A : saturatedPolars n l) :
+      (fun u v => A.val (e u) (e v)) ∈ saturatedPolars n k := by
+    obtain ⟨hb,hL,hR,hsym,ha,hv⟩ := A.property
+    refine ⟨fun a b => hb _ _,?_,?_,fun a b => hsym _ _,fun a => ha _,?_⟩
+    · intro u v w
+      rw [map_add,hL]
+    · intro u v w
+      rw [map_add,hR]
+    · intro u v huv
+      apply hv
+      unfold saturatedPair at huv ⊢
+      rw [show signedCorrelation (referenceLift n l) (e u) (e v)=
+          signedCorrelation (referenceLift n k) u v from cubeScale_correlation n k l s hs hl u v,
+        ← Fintype.card_congr e.toEquiv]
+      exact huv
+  obtain ⟨f,hf⟩ := hc
+  refine ⟨fun A => f ⟨_,pull A⟩,?_⟩
+  intro A B h
+  have he := congrArg Subtype.val (hf h)
+  apply Subtype.ext
+  funext u v
+  obtain ⟨a,rfl⟩ := e.surjective u
+  obtain ⟨b,rfl⟩ := e.surjective v
+  exact congrFun (congrFun he a) b
+
+theorem rankBound_polars [Fintype K] (n : ℕ) (hn : 7 ≤ n)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (hc : rankBound n k (2*n)) :
+    saturatedPolars n k=Set.range (explicitPolar n k) := by
+  classical
+  obtain ⟨f,hf⟩ := hc
+  let g : traceDual n k × Bool × K → saturatedPolars n k :=
+    fun p => ⟨_,explicitPolar_mem n hn hcard k hk p⟩
+  have hi : Function.Injective g := by
+    intro a b h
+    exact explicitPolar_injective n hn hcard k hk (congrArg Subtype.val h)
+  have hj : Function.Bijective (f ∘ g) := by
+    apply (Fintype.bijective_iff_injective_and_card _).mpr
+    refine ⟨hf.comp hi,?_⟩
+    rw [Fintype.card_prod,Fintype.card_prod,traceDual_card n (by omega) hcard k hk,
+      Fintype.card_fun,Fintype.card_fin,Fintype.card_bool,hcard,← mul_assoc,← pow_succ,← pow_add]
+    congr 1
+    omega
+  apply Set.ext
+  intro A
+  constructor
+  · intro h
+    obtain ⟨p,hp⟩ := hj.2 (f ⟨A,h⟩)
+    exact ⟨p,congrArg Subtype.val (show g p=⟨A,h⟩ from hf hp)⟩
+  · rintro ⟨p,rfl⟩
+    exact explicitPolar_mem n hn hcard k hk p
+
+theorem rankBound_three_reps [Fintype K] (n m d : ℕ) (hd : 0 < d)
+    (hsize : Fintype.card K-1=3*d) (a b : K)
+    (ha : a≠0) (hb : b≠0) (ha1 : a^d≠1) (hb1 : b^d≠1) (hab : a^d≠b^d)
+    (c1 : rankBound n (1:K) m)
+    (ca : rankBound n a m) (cb : rankBound n b m)
+    (k : K) (hk : k≠0) : rankBound n k m := by
+  have hc (u : K) (hu : u≠0) : (u^d)^3=1 := by
+    rw [← pow_mul,mul_comm d,← hsize]
+    exact FiniteField.pow_card_sub_one_eq_one u hu
+  have move (u : K) (hu : u≠0) (he : k^d=u^d) (c : rankBound n u m) :
+      rankBound n k m := by
+    obtain ⟨s,hs,heq⟩ := equal_cube_character d hd hsize k u hk hu he
+    exact rankBound_scale n u k s hs heq m c
+  rcases cube_character_trichotomy _ _ _ (hc k hk) (hc a ha) (hc b hb) ha1 hb1 hab with h|h|h
+  · exact move 1 one_ne_zero (h.trans (one_pow d).symm) c1
+  · exact move a ha h ca
+  · exact move b hb h cb
+
+theorem rankBound_odd_cases [Fintype K] (n m : ℕ)
+    (hn : n=7 ∨ n=9 ∨ n=11) (hcard : Fintype.card K=2^n)
+    (c : rankBound n (1:K) m) (k : K) (hk : k≠0) :
+    rankBound n k m := by
+  have hex : ∃ t : ℕ, t*3=2*Fintype.card K-1 := by
+    rw [hcard]
+    rcases hn with rfl|rfl|rfl
+    · exact ⟨85,by decide⟩
+    · exact ⟨341,by decide⟩
+    · exact ⟨1365,by decide⟩
+  obtain ⟨t,ht⟩ := hex
+  have hs : k=(k^t)^3*1 := by
+    have hpos : 0 < Fintype.card K := Fintype.card_pos
+    rw [mul_one,← pow_mul,ht,show 2*Fintype.card K-1=Fintype.card K+(Fintype.card K-1) by omega,
+      pow_add,FiniteField.pow_card,FiniteField.pow_card_sub_one_eq_one k hk,mul_one]
+  exact rankBound_scale n 1 k (k^t) (pow_ne_zero _ hk) hs m c
+
+theorem rankBound_character_pair [Fintype K] (n m d : ℕ) (hd : 0 < d)
+    (hsize : Fintype.card K-1=3*d) (a b : K)
+    (hp : (a^d)^2+a^d+1=0 ∧ a^d+b^d=1)
+    (c1 : rankBound n (1:K) m)
+    (ca : rankBound n a m) (cb : rankBound n b m)
+    (k : K) (hk : k≠0) : rankBound n k m := by
+  have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+  obtain ⟨hu,hv⟩ := hp
+  have h0 : a^d≠0 := by
+    intro h
+    rw [h] at hu
+    simp at hu
+  have h1 : a^d≠1 := by
+    intro h
+    rw [h] at hu
+    apply (one_ne_zero : (1:K)≠0)
+    linear_combination hu - h2
+  have hb0 : b^d≠0 := by
+    intro h
+    rw [h,add_zero] at hv
+    exact h1 hv
+  have hb1 : b^d≠1 := by
+    intro h
+    rw [h] at hv
+    exact h0 (add_right_cancel (hv.trans (zero_add _).symm))
+  have hab : a^d≠b^d := by
+    intro h
+    rw [← h] at hv
+    apply (one_ne_zero : (1:K)≠0)
+    linear_combination a^d*h2 - hv
+  exact rankBound_three_reps n m d hd hsize a b
+    (fun h => h0 (by rw [h,zero_pow hd.ne'])) (fun h => hb0 (by rw [h,zero_pow hd.ne']))
+    h1 hb1 hab c1 ca cb k hk
+
+theorem rankBound_release_8 [Fintype K] (m : ℕ)
+    (hcard : Fintype.card K=2^8) (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (c1 : rankBound 8 (1:K) m)
+    (ca : rankBound 8 x m) (cb : rankBound 8 (x^2) m)
+    (k : K) (hk : k≠0) : rankBound 8 k m :=
+  rankBound_character_pair 8 m 85 (by decide)
+    (by rw [hcard]; decide) x (x^2) (release_characters_8 x hp) c1 ca cb k hk
+
+theorem rankBound_release_10 [Fintype K] (m : ℕ)
+    (hcard : Fintype.card K=2^10) (x : K) (hp : x^10+x^3+1=0)
+    (c1 : rankBound 10 (1:K) m)
+    (ca : rankBound 10 x m) (cb : rankBound 10 (x+1) m)
+    (k : K) (hk : k≠0) : rankBound 10 k m :=
+  rankBound_character_pair 10 m 341 (by decide)
+    (by rw [hcard]; decide) x (x+1) (release_characters_10 x hp) c1 ca cb k hk
+
+theorem rankBound_release_12 [Fintype K] (m : ℕ)
+    (hcard : Fintype.card K=2^12) (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (c1 : rankBound 12 (1:K) m)
+    (ca : rankBound 12 x m) (cb : rankBound 12 (x+1) m)
+    (k : K) (hk : k≠0) : rankBound 12 k m :=
+  rankBound_character_pair 12 m 1365 (by decide)
+    (by rw [hcard]; decide) x (x+1) (release_characters_12 x hp) c1 ca cb k hk
+
+set_option maxHeartbeats 1800000 in
+theorem rankRoot_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (x : K) (hp : x^7+x+1=0)
+    (k : K) (hk : k≠0) : rankBound 7 k (2*7) := by
+  have hpoly : packedScalar x (7+1) 131=0 := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+x^7=0
+    linear_combination hp
+  have hl1 : packedScalar x 7 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 7 (by decide) hcard (1:K) x 131 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_7_1
+  have c0 : rankBound 7 (1:K) (2*7) :=
+    rankBound_of_samples 7 hcard (1:K) rankRows_7_1 rankVerified_7_1
+      (releaseFrame_samples 7 (1:K) x 131 1 0 (by decide) hpoly h1 _ rankSamples_7_1)
+  exact rankBound_odd_cases 7 (2*7) (by decide) hcard c0 k hk
+
+open Polynomial in
+theorem rankFinite_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (k : K) (hk : k≠0) : rankBound 7 k (2*7) := by
+  have hd : degree (X^7+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^7 : (AlgebraicClosure K)[X])=7 := by simp
+    have hd1 : natDegree (X^7+X : (AlgebraicClosure K)[X])=7 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^7+X+1 : (AlgebraicClosure K)[X])=7 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^7+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (7+1) 131=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+0+0+0+0+a^7=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 7 131 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine rankRoot_7 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+set_option maxHeartbeats 1800000 in
+theorem rankRoot_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (k : K) (hk : k≠0) : rankBound 8 k (2*8) := by
+  have hpoly : packedScalar x (8+1) 283=0 := by
+    change (0:K)+x^0+x^1+0+x^3+x^4+0+0+0+x^8=0
+    linear_combination hp
+  have hl1 : packedScalar x 8 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 8 (by decide) hcard (1:K) x 283 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_8_1
+  have hl2 : packedScalar x 8 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 8 (by decide) hcard x x 283 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_8_2
+  have hl4 : packedScalar x 8 4=(x^2) := by
+    change (0:K)+0+0+x^2+0+0+0+0+0=(x^2)
+    ring
+  have hb := packedFrameCheck_realize 8 (by decide) hcard (x^2) x 283 4 2
+    (by decide) hpoly hl4 _ releaseFrameCheck_8_4
+  have c0 : rankBound 8 (1:K) (2*8) :=
+    rankBound_of_samples 8 hcard (1:K) rankRows_8_1 rankVerified_8_1
+      (releaseFrame_samples 8 (1:K) x 283 1 0 (by decide) hpoly h1 _ rankSamples_8_1)
+  have c1 : rankBound 8 x (2*8) :=
+    rankBound_of_samples 8 hcard x rankRows_8_2 rankVerified_8_2
+      (releaseFrame_samples 8 x x 283 2 1 (by decide) hpoly ha _ rankSamples_8_2)
+  have c2 : rankBound 8 (x^2) (2*8) :=
+    rankBound_of_samples 8 hcard (x^2) rankRows_8_4 rankVerified_8_4
+      (releaseFrame_samples 8 (x^2) x 283 4 2 (by decide) hpoly hb _ rankSamples_8_4)
+  exact rankBound_release_8 (2*8) hcard x hp c0 c1 c2 k hk
+
+open Polynomial in
+theorem rankFinite_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (k : K) (hk : k≠0) : rankBound 8 k (2*8) := by
+  have hd : degree (X^8+X^4+X^3+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^8 : (AlgebraicClosure K)[X])=8 := by simp
+    have hd1 : natDegree (X^8+X^4 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^8+X^4+X^3 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    have hd3 : natDegree (X^8+X^4+X^3+X : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd2]
+      rw [hd2]
+      norm_num
+    have hd4 : natDegree (X^8+X^4+X^3+X+1 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd3]
+      rw [hd3]
+      norm_num
+    intro hzero
+    have he := hd4
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^8+a^4+a^3+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (8+1) 283=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+a^3+a^4+0+0+0+a^8=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 8 283 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine rankRoot_8 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+set_option maxHeartbeats 1800000 in
+theorem rankRoot_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (x : K) (hp : x^9+x^4+1=0)
+    (k : K) (hk : k≠0) : rankBound 9 k (2*9) := by
+  have hpoly : packedScalar x (9+1) 529=0 := by
+    change (0:K)+x^0+0+0+0+x^4+0+0+0+0+x^9=0
+    linear_combination hp
+  have hl1 : packedScalar x 9 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 9 (by decide) hcard (1:K) x 529 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_9_1
+  have c0 : rankBound 9 (1:K) (2*9) :=
+    rankBound_of_samples 9 hcard (1:K) rankRows_9_1 rankVerified_9_1
+      (releaseFrame_samples 9 (1:K) x 529 1 0 (by decide) hpoly h1 _ rankSamples_9_1)
+  exact rankBound_odd_cases 9 (2*9) (by decide) hcard c0 k hk
+
+open Polynomial in
+theorem rankFinite_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (k : K) (hk : k≠0) : rankBound 9 k (2*9) := by
+  have hd : degree (X^9+X^4+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^9 : (AlgebraicClosure K)[X])=9 := by simp
+    have hd1 : natDegree (X^9+X^4 : (AlgebraicClosure K)[X])=9 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^9+X^4+1 : (AlgebraicClosure K)[X])=9 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^9+a^4+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (9+1) 529=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+0+0+a^4+0+0+0+0+a^9=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 9 529 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine rankRoot_9 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+set_option maxHeartbeats 1800000 in
+theorem rankRoot_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (x : K) (hp : x^10+x^3+1=0)
+    (k : K) (hk : k≠0) : rankBound 10 k (2*10) := by
+  have hpoly : packedScalar x (10+1) 1033=0 := by
+    change (0:K)+x^0+0+0+x^3+0+0+0+0+0+0+x^10=0
+    linear_combination hp
+  have hl1 : packedScalar x 10 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 10 (by decide) hcard (1:K) x 1033 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_10_1
+  have hl2 : packedScalar x 10 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 10 (by decide) hcard x x 1033 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_10_2
+  have hl3 : packedScalar x 10 3=(x+1) := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+0+0+0=(x+1)
+    ring
+  have hb := packedFrameCheck_realize 10 (by decide) hcard (x+1) x 1033 3 0
+    (by decide) hpoly hl3 _ releaseFrameCheck_10_3
+  have c0 : rankBound 10 (1:K) (2*10) :=
+    rankBound_of_samples 10 hcard (1:K) rankRows_10_1 rankVerified_10_1
+      (releaseFrame_samples 10 (1:K) x 1033 1 0 (by decide) hpoly h1 _ rankSamples_10_1)
+  have c1 : rankBound 10 x (2*10) :=
+    rankBound_of_samples 10 hcard x rankRows_10_2 rankVerified_10_2
+      (releaseFrame_samples 10 x x 1033 2 1 (by decide) hpoly ha _ rankSamples_10_2)
+  have c2 : rankBound 10 (x+1) (2*10) :=
+    rankBound_of_samples 10 hcard (x+1) rankRows_10_3 rankVerified_10_3
+      (releaseFrame_samples 10 (x+1) x 1033 3 0 (by decide) hpoly hb _ rankSamples_10_3)
+  exact rankBound_release_10 (2*10) hcard x hp c0 c1 c2 k hk
+
+open Polynomial in
+theorem rankFinite_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (k : K) (hk : k≠0) : rankBound 10 k (2*10) := by
+  have hd : degree (X^10+X^3+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^10 : (AlgebraicClosure K)[X])=10 := by simp
+    have hd1 : natDegree (X^10+X^3 : (AlgebraicClosure K)[X])=10 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^10+X^3+1 : (AlgebraicClosure K)[X])=10 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^10+a^3+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (10+1) 1033=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+0+a^3+0+0+0+0+0+0+a^10=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 10 1033 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine rankRoot_10 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+set_option maxHeartbeats 1800000 in
+theorem rankRoot_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (x : K) (hp : x^11+x^2+1=0)
+    (k : K) (hk : k≠0) : rankBound 11 k (2*11) := by
+  have hpoly : packedScalar x (11+1) 2053=0 := by
+    change (0:K)+x^0+0+x^2+0+0+0+0+0+0+0+0+x^11=0
+    linear_combination hp
+  have hl1 : packedScalar x 11 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 11 (by decide) hcard (1:K) x 2053 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_11_1
+  have c0 : rankBound 11 (1:K) (2*11) :=
+    rankBound_of_samples 11 hcard (1:K) rankRows_11_1 rankVerified_11_1
+      (releaseFrame_samples 11 (1:K) x 2053 1 0 (by decide) hpoly h1 _ rankSamples_11_1)
+  exact rankBound_odd_cases 11 (2*11) (by decide) hcard c0 k hk
+
+open Polynomial in
+theorem rankFinite_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (k : K) (hk : k≠0) : rankBound 11 k (2*11) := by
+  have hd : degree (X^11+X^2+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^11 : (AlgebraicClosure K)[X])=11 := by simp
+    have hd1 : natDegree (X^11+X^2 : (AlgebraicClosure K)[X])=11 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^11+X^2+1 : (AlgebraicClosure K)[X])=11 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^11+a^2+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (11+1) 2053=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+a^2+0+0+0+0+0+0+0+0+a^11=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 11 2053 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine rankRoot_11 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+set_option maxHeartbeats 1800000 in
+theorem rankRoot_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (k : K) (hk : k≠0) : rankBound 12 k (2*12) := by
+  have hpoly : packedScalar x (12+1) 4179=0 := by
+    change (0:K)+x^0+x^1+0+0+x^4+0+x^6+0+0+0+0+0+x^12=0
+    linear_combination hp
+  have hl1 : packedScalar x 12 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 12 (by decide) hcard (1:K) x 4179 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_12_1
+  have hl2 : packedScalar x 12 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 12 (by decide) hcard x x 4179 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_12_2
+  have hl3 : packedScalar x 12 3=(x+1) := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+0+0+0+0+0=(x+1)
+    ring
+  have hb := packedFrameCheck_realize 12 (by decide) hcard (x+1) x 4179 3 0
+    (by decide) hpoly hl3 _ releaseFrameCheck_12_3
+  have c0 : rankBound 12 (1:K) (2*12) :=
+    rankBound_of_samples 12 hcard (1:K) rankRows_12_1 rankVerified_12_1
+      (releaseFrame_samples 12 (1:K) x 4179 1 0 (by decide) hpoly h1 _ rankSamples_12_1)
+  have c1 : rankBound 12 x (2*12) :=
+    rankBound_of_samples 12 hcard x rankRows_12_2 rankVerified_12_2
+      (releaseFrame_samples 12 x x 4179 2 1 (by decide) hpoly ha _ rankSamples_12_2)
+  have c2 : rankBound 12 (x+1) (2*12) :=
+    rankBound_of_samples 12 hcard (x+1) rankRows_12_3 rankVerified_12_3
+      (releaseFrame_samples 12 (x+1) x 4179 3 0 (by decide) hpoly hb _ rankSamples_12_3)
+  exact rankBound_release_12 (2*12) hcard x hp c0 c1 c2 k hk
+
+open Polynomial in
+theorem rankFinite_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (k : K) (hk : k≠0) : rankBound 12 k (2*12) := by
+  have hd : degree (X^12+X^6+X^4+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^12 : (AlgebraicClosure K)[X])=12 := by simp
+    have hd1 : natDegree (X^12+X^6 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^12+X^6+X^4 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    have hd3 : natDegree (X^12+X^6+X^4+X : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd2]
+      rw [hd2]
+      norm_num
+    have hd4 : natDegree (X^12+X^6+X^4+X+1 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd3]
+      rw [hd3]
+      norm_num
+    intro hzero
+    have he := hd4
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^12+a^6+a^4+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (12+1) 4179=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+0+a^4+0+a^6+0+0+0+0+0+a^12=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 12 4179 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine rankRoot_12 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+theorem finitePolars [Fintype K] (n : ℕ) (hn : 7 ≤ n) (hn' : n ≤ 12)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    saturatedPolars n k=Set.range (explicitPolar n k) := by
+  apply rankBound_polars n hn hcard k hk
+  interval_cases n
+  · exact rankFinite_7 hcard k hk
+  · exact rankFinite_8 hcard k hk
+  · exact rankFinite_9 hcard k hk
+  · exact rankFinite_10 hcard k hk
+  · exact rankFinite_11 hcard k hk
+  · exact rankFinite_12 hcard k hk
+
+theorem releaseSamples_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (h1 : releaseSamples 7 (1:K) releaseRows_7_1)
+    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
+  have c1 := saturatedCertificate_of_samples_fromPolars 7 (by decide) hcard (1:K) one_ne_zero
+    (finitePolars 7 (by decide) (by decide) hcard (1:K) one_ne_zero)
+    releaseRows_7_1 releaseRelation_7_1 h1
+  exact saturatedCertificate_odd_cases 7 65 (by decide) hcard c1 k hk
+
+theorem releaseSamples_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (h1 : releaseSamples 8 (1:K) releaseRows_8_1)
+    (ha : releaseSamples 8 x releaseRows_8_2)
+    (hb : releaseSamples 8 (x^2) releaseRows_8_4)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
+  have c1 := saturatedCertificate_of_samples_fromPolars 8 (by decide) hcard (1:K) one_ne_zero
+    (finitePolars 8 (by decide) (by decide) hcard (1:K) one_ne_zero)
+    releaseRows_8_1 releaseRelation_8_1 h1
+  have hx : x≠0 := by
+    intro hz
+    rw [hz] at hp
+    simp at hp
+  have hy : x^2≠0 := pow_ne_zero 2 hx
+  have ca := saturatedCertificate_of_samples_fromPolars 8 (by decide) hcard x hx
+    (finitePolars 8 (by decide) (by decide) hcard x hx)
+    releaseRows_8_2 releaseRelation_8_2 ha
+  have cb := saturatedCertificate_of_samples_fromPolars 8 (by decide) hcard (x^2) hy
+    (finitePolars 8 (by decide) (by decide) hcard (x^2) hy)
+    releaseRows_8_4 releaseRelation_8_4 hb
+  exact saturatedCertificate_release_8 90 hcard x hp c1 ca cb k hk
+
+theorem releaseSamples_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (h1 : releaseSamples 9 (1:K) releaseRows_9_1)
+    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
+  have c1 := saturatedCertificate_of_samples_fromPolars 9 (by decide) hcard (1:K) one_ne_zero
+    (finitePolars 9 (by decide) (by decide) hcard (1:K) one_ne_zero)
+    releaseRows_9_1 releaseRelation_9_1 h1
+  exact saturatedCertificate_odd_cases 9 119 (by decide) hcard c1 k hk
+
+theorem releaseSamples_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (x : K) (hp : x^10+x^3+1=0)
+    (h1 : releaseSamples 10 (1:K) releaseRows_10_1)
+    (ha : releaseSamples 10 x releaseRows_10_2)
+    (hb : releaseSamples 10 (x+1) releaseRows_10_3)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
+  have c1 := saturatedCertificate_of_samples_fromPolars 10 (by decide) hcard (1:K) one_ne_zero
+    (finitePolars 10 (by decide) (by decide) hcard (1:K) one_ne_zero)
+    releaseRows_10_1 releaseRelation_10_1 h1
+  have hx : x≠0 := by
+    intro hz
+    rw [hz] at hp
+    simp at hp
+  have hy : x+1≠0 := by
+    intro hz
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have he : x=1 := by linear_combination hz-h2
+    rw [he] at hp
+    simp only [one_pow] at hp
+    apply (one_ne_zero : (1:K)≠0)
+    linear_combination hp-h2
+  have ca := saturatedCertificate_of_samples_fromPolars 10 (by decide) hcard x hx
+    (finitePolars 10 (by decide) (by decide) hcard x hx)
+    releaseRows_10_2 releaseRelation_10_2 ha
+  have cb := saturatedCertificate_of_samples_fromPolars 10 (by decide) hcard (x+1) hy
+    (finitePolars 10 (by decide) (by decide) hcard (x+1) hy)
+    releaseRows_10_3 releaseRelation_10_3 hb
+  exact saturatedCertificate_release_10 152 hcard x hp c1 ca cb k hk
+
+theorem releaseSamples_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (h1 : releaseSamples 11 (1:K) releaseRows_11_1)
+    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
+  have c1 := saturatedCertificate_of_samples_fromPolars 11 (by decide) hcard (1:K) one_ne_zero
+    (finitePolars 11 (by decide) (by decide) hcard (1:K) one_ne_zero)
+    releaseRows_11_1 releaseRelation_11_1 h1
+  exact saturatedCertificate_odd_cases 11 189 (by decide) hcard c1 k hk
+
+theorem releaseSamples_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (h1 : releaseSamples 12 (1:K) releaseRows_12_1)
+    (ha : releaseSamples 12 x releaseRows_12_2)
+    (hb : releaseSamples 12 (x+1) releaseRows_12_3)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
+  have c1 := saturatedCertificate_of_samples_fromPolars 12 (by decide) hcard (1:K) one_ne_zero
+    (finitePolars 12 (by decide) (by decide) hcard (1:K) one_ne_zero)
+    releaseRows_12_1 releaseRelation_12_1 h1
+  have hx : x≠0 := by
+    intro hz
+    rw [hz] at hp
+    simp at hp
+  have hy : x+1≠0 := by
+    intro hz
+    have h2 : (2:K)=0 := CharP.cast_eq_zero K 2
+    have he : x=1 := by linear_combination hz-h2
+    rw [he] at hp
+    simp only [one_pow] at hp
+    apply (one_ne_zero : (1:K)≠0)
+    linear_combination hp-2*h2
+  have ca := saturatedCertificate_of_samples_fromPolars 12 (by decide) hcard x hx
+    (finitePolars 12 (by decide) (by decide) hcard x hx)
+    releaseRows_12_2 releaseRelation_12_2 ha
+  have cb := saturatedCertificate_of_samples_fromPolars 12 (by decide) hcard (x+1) hy
+    (finitePolars 12 (by decide) (by decide) hcard (x+1) hy)
+    releaseRows_12_3 releaseRelation_12_3 hb
+  exact saturatedCertificate_release_12 230 hcard x hp c1 ca cb k hk
+
+theorem releaseFrame_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (x : K) (hp : x^7+x+1=0)
+    (h1 : releaseFrame 7 (1:K) x 1 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
+  have hpoly : packedScalar x (7+1) 131=0 := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+x^7=0
+    linear_combination hp
+  exact releaseSamples_certificate_7 hcard
+    (releaseFrame_samples 7 (1:K) x 131 1 0 (by decide) hpoly h1 _ releaseSampleCheck_7_1)
+    k hk
+
+theorem releaseFrame_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (h1 : releaseFrame 8 (1:K) x 1 0)
+    (ha : releaseFrame 8 x x 2 1)
+    (hb : releaseFrame 8 (x^2) x 4 2)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
+  have hpoly : packedScalar x (8+1) 283=0 := by
+    change (0:K)+x^0+x^1+0+x^3+x^4+0+0+0+x^8=0
+    linear_combination hp
+  exact releaseSamples_certificate_8 hcard x hp
+    (releaseFrame_samples 8 (1:K) x 283 1 0 (by decide) hpoly h1 _ releaseSampleCheck_8_1)
+    (releaseFrame_samples 8 x x 283 2 1 (by decide) hpoly ha _ releaseSampleCheck_8_2)
+    (releaseFrame_samples 8 (x^2) x 283 4 2 (by decide) hpoly hb _ releaseSampleCheck_8_4)
+    k hk
+
+theorem releaseFrame_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (x : K) (hp : x^9+x^4+1=0)
+    (h1 : releaseFrame 9 (1:K) x 1 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
+  have hpoly : packedScalar x (9+1) 529=0 := by
+    change (0:K)+x^0+0+0+0+x^4+0+0+0+0+x^9=0
+    linear_combination hp
+  exact releaseSamples_certificate_9 hcard
+    (releaseFrame_samples 9 (1:K) x 529 1 0 (by decide) hpoly h1 _ releaseSampleCheck_9_1)
+    k hk
+
+theorem releaseFrame_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (x : K) (hp : x^10+x^3+1=0)
+    (h1 : releaseFrame 10 (1:K) x 1 0)
+    (ha : releaseFrame 10 x x 2 1)
+    (hb : releaseFrame 10 (x+1) x 3 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
+  have hpoly : packedScalar x (10+1) 1033=0 := by
+    change (0:K)+x^0+0+0+x^3+0+0+0+0+0+0+x^10=0
+    linear_combination hp
+  exact releaseSamples_certificate_10 hcard x hp
+    (releaseFrame_samples 10 (1:K) x 1033 1 0 (by decide) hpoly h1 _ releaseSampleCheck_10_1)
+    (releaseFrame_samples 10 x x 1033 2 1 (by decide) hpoly ha _ releaseSampleCheck_10_2)
+    (releaseFrame_samples 10 (x+1) x 1033 3 0 (by decide) hpoly hb _ releaseSampleCheck_10_3)
+    k hk
+
+theorem releaseFrame_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (x : K) (hp : x^11+x^2+1=0)
+    (h1 : releaseFrame 11 (1:K) x 1 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
+  have hpoly : packedScalar x (11+1) 2053=0 := by
+    change (0:K)+x^0+0+x^2+0+0+0+0+0+0+0+0+x^11=0
+    linear_combination hp
+  exact releaseSamples_certificate_11 hcard
+    (releaseFrame_samples 11 (1:K) x 2053 1 0 (by decide) hpoly h1 _ releaseSampleCheck_11_1)
+    k hk
+
+theorem releaseFrame_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (h1 : releaseFrame 12 (1:K) x 1 0)
+    (ha : releaseFrame 12 x x 2 1)
+    (hb : releaseFrame 12 (x+1) x 3 0)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
+  have hpoly : packedScalar x (12+1) 4179=0 := by
+    change (0:K)+x^0+x^1+0+0+x^4+0+x^6+0+0+0+0+0+x^12=0
+    linear_combination hp
+  exact releaseSamples_certificate_12 hcard x hp
+    (releaseFrame_samples 12 (1:K) x 4179 1 0 (by decide) hpoly h1 _ releaseSampleCheck_12_1)
+    (releaseFrame_samples 12 x x 4179 2 1 (by decide) hpoly ha _ releaseSampleCheck_12_2)
+    (releaseFrame_samples 12 (x+1) x 4179 3 0 (by decide) hpoly hb _ releaseSampleCheck_12_3)
+    k hk
+
+theorem releaseRoot_certificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (x : K) (hp : x^7+x+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
+  have hpoly : packedScalar x (7+1) 131=0 := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+x^7=0
+    linear_combination hp
+  have hl1 : packedScalar x 7 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 7 (by decide) hcard (1:K) x 131 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_7_1
+  exact releaseFrame_certificate_7 hcard x hp h1 k hk
+
+theorem releaseRoot_certificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (x : K) (hp : x^8+x^4+x^3+x+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
+  have hpoly : packedScalar x (8+1) 283=0 := by
+    change (0:K)+x^0+x^1+0+x^3+x^4+0+0+0+x^8=0
+    linear_combination hp
+  have hl1 : packedScalar x 8 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 8 (by decide) hcard (1:K) x 283 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_8_1
+  have hl2 : packedScalar x 8 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 8 (by decide) hcard x x 283 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_8_2
+  have hl4 : packedScalar x 8 4=(x^2) := by
+    change (0:K)+0+0+x^2+0+0+0+0+0=(x^2)
+    ring
+  have hb := packedFrameCheck_realize 8 (by decide) hcard (x^2) x 283 4 2
+    (by decide) hpoly hl4 _ releaseFrameCheck_8_4
+  exact releaseFrame_certificate_8 hcard x hp h1 ha hb k hk
+
+theorem releaseRoot_certificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (x : K) (hp : x^9+x^4+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
+  have hpoly : packedScalar x (9+1) 529=0 := by
+    change (0:K)+x^0+0+0+0+x^4+0+0+0+0+x^9=0
+    linear_combination hp
+  have hl1 : packedScalar x 9 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 9 (by decide) hcard (1:K) x 529 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_9_1
+  exact releaseFrame_certificate_9 hcard x hp h1 k hk
+
+theorem releaseRoot_certificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (x : K) (hp : x^10+x^3+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
+  have hpoly : packedScalar x (10+1) 1033=0 := by
+    change (0:K)+x^0+0+0+x^3+0+0+0+0+0+0+x^10=0
+    linear_combination hp
+  have hl1 : packedScalar x 10 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 10 (by decide) hcard (1:K) x 1033 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_10_1
+  have hl2 : packedScalar x 10 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 10 (by decide) hcard x x 1033 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_10_2
+  have hl3 : packedScalar x 10 3=(x+1) := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+0+0+0=(x+1)
+    ring
+  have hb := packedFrameCheck_realize 10 (by decide) hcard (x+1) x 1033 3 0
+    (by decide) hpoly hl3 _ releaseFrameCheck_10_3
+  exact releaseFrame_certificate_10 hcard x hp h1 ha hb k hk
+
+theorem releaseRoot_certificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (x : K) (hp : x^11+x^2+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
+  have hpoly : packedScalar x (11+1) 2053=0 := by
+    change (0:K)+x^0+0+x^2+0+0+0+0+0+0+0+0+x^11=0
+    linear_combination hp
+  have hl1 : packedScalar x 11 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 11 (by decide) hcard (1:K) x 2053 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_11_1
+  exact releaseFrame_certificate_11 hcard x hp h1 k hk
+
+theorem releaseRoot_certificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (x : K) (hp : x^12+x^6+x^4+x+1=0)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
+  have hpoly : packedScalar x (12+1) 4179=0 := by
+    change (0:K)+x^0+x^1+0+0+x^4+0+x^6+0+0+0+0+0+x^12=0
+    linear_combination hp
+  have hl1 : packedScalar x 12 1=(1:K) := by
+    change (0:K)+x^0+0+0+0+0+0+0+0+0+0+0+0=(1:K)
+    ring
+  have h1 := packedFrameCheck_realize 12 (by decide) hcard (1:K) x 4179 1 0
+    (by decide) hpoly hl1 _ releaseFrameCheck_12_1
+  have hl2 : packedScalar x 12 2=x := by
+    change (0:K)+0+x^1+0+0+0+0+0+0+0+0+0+0=x
+    ring
+  have ha := packedFrameCheck_realize 12 (by decide) hcard x x 4179 2 1
+    (by decide) hpoly hl2 _ releaseFrameCheck_12_2
+  have hl3 : packedScalar x 12 3=(x+1) := by
+    change (0:K)+x^0+x^1+0+0+0+0+0+0+0+0+0+0=(x+1)
+    ring
+  have hb := packedFrameCheck_realize 12 (by decide) hcard (x+1) x 4179 3 0
+    (by decide) hpoly hl3 _ releaseFrameCheck_12_3
+  exact releaseFrame_certificate_12 hcard x hp h1 ha hb k hk
+
+open Polynomial in
+theorem releaseCertificate_7 [Fintype K] (hcard : Fintype.card K=2^7)
+    (k : K) (hk : k≠0) : saturatedCertificate 7 k 65 := by
+  have hd : degree (X^7+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^7 : (AlgebraicClosure K)[X])=7 := by simp
+    have hd1 : natDegree (X^7+X : (AlgebraicClosure K)[X])=7 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^7+X+1 : (AlgebraicClosure K)[X])=7 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^7+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (7+1) 131=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+0+0+0+0+a^7=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 7 131 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_7 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_8 [Fintype K] (hcard : Fintype.card K=2^8)
+    (k : K) (hk : k≠0) : saturatedCertificate 8 k 90 := by
+  have hd : degree (X^8+X^4+X^3+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^8 : (AlgebraicClosure K)[X])=8 := by simp
+    have hd1 : natDegree (X^8+X^4 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^8+X^4+X^3 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    have hd3 : natDegree (X^8+X^4+X^3+X : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd2]
+      rw [hd2]
+      norm_num
+    have hd4 : natDegree (X^8+X^4+X^3+X+1 : (AlgebraicClosure K)[X])=8 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd3]
+      rw [hd3]
+      norm_num
+    intro hzero
+    have he := hd4
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^8+a^4+a^3+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (8+1) 283=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+a^3+a^4+0+0+0+a^8=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 8 283 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_8 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_9 [Fintype K] (hcard : Fintype.card K=2^9)
+    (k : K) (hk : k≠0) : saturatedCertificate 9 k 119 := by
+  have hd : degree (X^9+X^4+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^9 : (AlgebraicClosure K)[X])=9 := by simp
+    have hd1 : natDegree (X^9+X^4 : (AlgebraicClosure K)[X])=9 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^9+X^4+1 : (AlgebraicClosure K)[X])=9 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^9+a^4+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (9+1) 529=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+0+0+a^4+0+0+0+0+a^9=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 9 529 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_9 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_10 [Fintype K] (hcard : Fintype.card K=2^10)
+    (k : K) (hk : k≠0) : saturatedCertificate 10 k 152 := by
+  have hd : degree (X^10+X^3+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^10 : (AlgebraicClosure K)[X])=10 := by simp
+    have hd1 : natDegree (X^10+X^3 : (AlgebraicClosure K)[X])=10 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^10+X^3+1 : (AlgebraicClosure K)[X])=10 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^10+a^3+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (10+1) 1033=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+0+a^3+0+0+0+0+0+0+a^10=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 10 1033 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_10 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_11 [Fintype K] (hcard : Fintype.card K=2^11)
+    (k : K) (hk : k≠0) : saturatedCertificate 11 k 189 := by
+  have hd : degree (X^11+X^2+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^11 : (AlgebraicClosure K)[X])=11 := by simp
+    have hd1 : natDegree (X^11+X^2 : (AlgebraicClosure K)[X])=11 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^11+X^2+1 : (AlgebraicClosure K)[X])=11 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    intro hzero
+    have he := hd2
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^11+a^2+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (11+1) 2053=0 := by
+    change (0:AlgebraicClosure K)+a^0+0+a^2+0+0+0+0+0+0+0+0+a^11=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 11 2053 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_11 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+open Polynomial in
+theorem releaseCertificate_12 [Fintype K] (hcard : Fintype.card K=2^12)
+    (k : K) (hk : k≠0) : saturatedCertificate 12 k 230 := by
+  have hd : degree (X^12+X^6+X^4+X+1 : (AlgebraicClosure K)[X]) ≠ 0 := by
+    have hd0 : natDegree (X^12 : (AlgebraicClosure K)[X])=12 := by simp
+    have hd1 : natDegree (X^12+X^6 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd0]
+      rw [hd0]
+      norm_num
+    have hd2 : natDegree (X^12+X^6+X^4 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd1]
+      rw [hd1]
+      norm_num
+    have hd3 : natDegree (X^12+X^6+X^4+X : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd2]
+      rw [hd2]
+      norm_num
+    have hd4 : natDegree (X^12+X^6+X^4+X+1 : (AlgebraicClosure K)[X])=12 := by
+      rw [natDegree_add_eq_left_of_natDegree_lt,hd3]
+      rw [hd3]
+      norm_num
+    intro hzero
+    have he := hd4
+    rw [eq_C_of_degree_le_zero hzero.le,natDegree_C] at he
+    norm_num at he
+  obtain ⟨a,ha⟩ := IsAlgClosed.exists_root _ hd
+  have he : a^12+a^6+a^4+a+1=0 := by simpa [IsRoot.def] using ha
+  have hp : packedScalar a (12+1) 4179=0 := by
+    change (0:AlgebraicClosure K)+a^0+a^1+0+0+a^4+0+a^6+0+0+0+0+0+a^12=0
+    linear_combination he
+  obtain ⟨x,hx⟩ := packedRoot_descend 12 4179 (by decide) hcard (by decide)
+    (by decide +kernel) a hp
+  refine releaseRoot_certificate_12 hcard x ?_ k hk
+  apply (algebraMap K (AlgebraicClosure K)).injective
+  simpa only [_root_.map_add,_root_.map_pow,_root_.map_one,_root_.map_zero,hx] using he
+
+
+-- All finite conclusions share the checked polar bound. No scalar classification premise.
+theorem finiteSaturated [Fintype K] (n : ℕ) (hn : 7 ≤ n) (hmax : n ≤ 12)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    saturatedCertificate n k (2*n^2-5*n+2) := by
+  interval_cases n
+  · exact releaseCertificate_7 hcard k hk
+  · exact releaseCertificate_8 hcard k hk
+  · exact releaseCertificate_9 hcard k hk
+  · exact releaseCertificate_10 hcard k hk
+  · exact releaseCertificate_11 hcard k hk
+  · exact releaseCertificate_12 hcard k hk
+
+theorem finiteCubic [Fintype K] (n : ℕ) (hn : 7 ≤ n) (hmax : n ≤ 12)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0)
+    (S : (K × traceDual n k) → (K × traceDual n k) → (K × traceDual n k) → K)
+    (hp : ∀ z, S z ∈ saturatedPolars n k)
+    (hl : ∀ u v x y, S (u+v) x y=S u x y+S v x y)
+    (h12 : ∀ u v w, S u v w=S v u w)
+    (ha : ∀ u y, S u u y=0) :
+    S=0 ∨ S=thirdAtZero (referenceLift n k) :=
+  cubic_tensor_rigidity_fromPolars n hn hcard k hk
+    (finitePolars n hn hmax hcard k hk) S hp hl h12 ha
+
+theorem finiteTheorem3 [Fintype K] (n : ℕ) (hn : 7 ≤ n) (hmax : n ≤ 12)
+    (hcard : Fintype.card K=2^n) (k : K) (hk : k≠0) :
+    (∀ w : K, traceF n (w*k)=1 → ∀ P : (K × traceDual n k) → K,
+      P ∈ signatureFiber n k ↔ ∃! p, ∀ z, P z=referenceLift n k z+explicitOffset n k w p z) ∧
+    Nat.card (signatureFiber n k)=2^(4*n) ∧
+    Nat.card (Quotient (fiberSetoid n k))=2 ∧
+    (∀ P ∈ signatureFiber n k, ∃! e : Bool, translationAffine P (fiberRepresentative n k e)) ∧
+    IsLeast {m : ℕ | ∃ p : Fin m → (K × traceDual n k) × (K × traceDual n k),
+      (∀ i, independentProbe (p i).1 (p i).2) ∧ probeCertifies n k p} (2*n^2-5*n+2) ∧
+    IsLeast (adaptiveProbeCosts n k) (2*n^2-5*n+2) ∧
+    saturatedCertificate n k (2*n^2-5*n+2) := by
+  have h := finitePolars n hn hmax hcard k hk
+  exact ⟨fun w hw P => signatureFiber_explicit_iff_fromPolars n hn hcard k w hk h hw P,
+    signatureFiber_card_fromPolars n hn hcard k hk h,
+    signatureFiber_quotient_card_fromPolars n hn hcard k hk h,
+    fun P hp => fiber_two_representatives_fromPolars n hn hcard k hk h P hp,
+    exact_fixed_probe_minimum_fromPolars n hn hcard k hk h,
+    exact_adaptive_probe_minimum_fromPolars n hn hcard k hk h,
+    finiteSaturated n hn hmax hcard k hk⟩
+
+-- Check the kernel dependency graph in addition to the axiom whitelist.
+-- No theorem is introduced by this inspection.
+set_option maxHeartbeats 30000000 in
+run_cmd do
+  let env := (← Lean.getEnv).checked.get
+  let blocked : List Lean.Name := [``hypothesisQ_scalar, ``jointScalar_hypothesisQ,
+    ``saturatedPolars_eq_range, ``saturated_polar_classification_forward,
+    ``saturated_cross_translation, ``CoefficientBridge.low_gap_classification_from_polar,
+    ``CoefficientBridge.paper001_classification, ``CoefficientBridge.paper001_apn_classification]
+  let required : List Lean.Name := [``finitePolars, ``rankPivot_sound, ``rankCheck_ext,
+    ``rankSamples_7_1,
+    ``rankVerified_7_1,
+    ``rankSamples_8_1,
+    ``rankVerified_8_1,
+    ``rankSamples_8_2,
+    ``rankVerified_8_2,
+    ``rankSamples_8_4,
+    ``rankVerified_8_4,
+    ``rankSamples_9_1,
+    ``rankVerified_9_1,
+    ``rankSamples_10_1,
+    ``rankVerified_10_1,
+    ``rankSamples_10_2,
+    ``rankVerified_10_2,
+    ``rankSamples_10_3,
+    ``rankVerified_10_3,
+    ``rankSamples_11_1,
+    ``rankVerified_11_1,
+    ``rankSamples_12_1,
+    ``rankVerified_12_1,
+    ``rankSamples_12_2,
+    ``rankVerified_12_2,
+    ``rankSamples_12_3,
+    ``rankVerified_12_3]
+  for root in [``finiteTheorem3, ``finiteCubic] do
+    let mut todo : List Lean.Name := [root]
+    let mut seen : Lean.NameSet := {}
+    for _ in [:50000] do
+      let c :: rest := todo | break
+      todo := rest
+      if seen.contains c then continue
+      seen := seen.insert c
+      if blocked.contains c then
+        throwError "Forbidden classification dependency {c} in {root}"
+      let some info := env.find? c | throwError "Missing kernel declaration {c}"
+      for a in info.getUsedConstantsAsSet do
+        if a.toString.contains "HackingMath" then todo := a :: todo
+    unless todo.isEmpty do throwError "Dependency walk exceeded budget"
+    for a in required do
+      unless seen.contains a do throwError "Missing finite dependency {a} in {root}"
+    logInfo m!"Finite dependency audit passed for {root}"
+
 end
 end HackingMath.Paper002
 
@@ -7685,3 +8766,65 @@ end HackingMath.Paper002
 #print axioms HackingMath.Paper002.rankSamples_12_1
 #print axioms HackingMath.Paper002.rankSamples_12_2
 #print axioms HackingMath.Paper002.rankSamples_12_3
+#print axioms HackingMath.Paper002.mixed_contraction_parameter_fromPolars
+#print axioms HackingMath.Paper002.cubic_pure_block_fromPolars
+#print axioms HackingMath.Paper002.saturatedPolars_card_fromPolars
+#print axioms HackingMath.Paper002.saturatedPolar_finrank_fromPolars
+#print axioms HackingMath.Paper002.saturatedOffset_eq_range_fromPolars
+#print axioms HackingMath.Paper002.saturatedOffset_card_fromPolars
+#print axioms HackingMath.Paper002.saturatedOffset_finrank_fromPolars
+#print axioms HackingMath.Paper002.saturatedWedge_annihilator_card_fromPolars
+#print axioms HackingMath.Paper002.saturatedWedge_rank_fromPolars
+#print axioms HackingMath.Paper002.cubic_mixed_block_fromPolars
+#print axioms HackingMath.Paper002.cubic_tensor_rigidity_fromPolars
+#print axioms HackingMath.Paper002.thirdAtZero_of_spanning_fromPolars
+#print axioms HackingMath.Paper002.cubic_probe_sufficiency_fromPolars
+#print axioms HackingMath.Paper002.thirdAtZero_of_constant_probes_fromPolars
+#print axioms HackingMath.Paper002.spanning_degree_bound_fromPolars
+#print axioms HackingMath.Paper002.spanning_probe_sufficiency_fromPolars
+#print axioms HackingMath.Paper002.signatureFiber_eq_range_fromPolars
+#print axioms HackingMath.Paper002.signatureFiber_card_fromPolars
+#print axioms HackingMath.Paper002.fiberRepresentative_mem_fromPolars
+#print axioms HackingMath.Paper002.fiber_two_representatives_fromPolars
+#print axioms HackingMath.Paper002.signatureFiber_quotient_card_fromPolars
+#print axioms HackingMath.Paper002.fixed_probe_lower_bound_fromPolars
+#print axioms HackingMath.Paper002.optimal_probe_family_fromPolars
+#print axioms HackingMath.Paper002.exact_fixed_probe_minimum_fromPolars
+#print axioms HackingMath.Paper002.deterministic_adaptive_probe_lower_bound_fromPolars
+#print axioms HackingMath.Paper002.exact_adaptive_probe_minimum_fromPolars
+#print axioms HackingMath.Paper002.signatureFiber_explicit_iff_fromPolars
+#print axioms HackingMath.Paper002.saturated_certificate_of_odd_relation_fromPolars
+#print axioms HackingMath.Paper002.saturatedCertificate_of_obstruction_fromPolars
+#print axioms HackingMath.Paper002.saturatedCertificate_of_packed_fromPolars
+#print axioms HackingMath.Paper002.saturatedCertificate_of_samples_fromPolars
+#print axioms HackingMath.Paper002.rankDecode
+#print axioms HackingMath.Paper002.rankDecode_xor
+#print axioms HackingMath.Paper002.rankDecode_zero
+#print axioms HackingMath.Paper002.rankDecode_word
+#print axioms HackingMath.Paper002.rankCheck_ext
+#print axioms HackingMath.Paper002.rankBound
+#print axioms HackingMath.Paper002.rankBound_of_samples
+#print axioms HackingMath.Paper002.rankBound_scale
+#print axioms HackingMath.Paper002.rankBound_polars
+#print axioms HackingMath.Paper002.rankBound_three_reps
+#print axioms HackingMath.Paper002.rankBound_odd_cases
+#print axioms HackingMath.Paper002.rankBound_character_pair
+#print axioms HackingMath.Paper002.rankBound_release_8
+#print axioms HackingMath.Paper002.rankBound_release_10
+#print axioms HackingMath.Paper002.rankBound_release_12
+#print axioms HackingMath.Paper002.rankRoot_7
+#print axioms HackingMath.Paper002.rankFinite_7
+#print axioms HackingMath.Paper002.rankRoot_8
+#print axioms HackingMath.Paper002.rankFinite_8
+#print axioms HackingMath.Paper002.rankRoot_9
+#print axioms HackingMath.Paper002.rankFinite_9
+#print axioms HackingMath.Paper002.rankRoot_10
+#print axioms HackingMath.Paper002.rankFinite_10
+#print axioms HackingMath.Paper002.rankRoot_11
+#print axioms HackingMath.Paper002.rankFinite_11
+#print axioms HackingMath.Paper002.rankRoot_12
+#print axioms HackingMath.Paper002.rankFinite_12
+#print axioms HackingMath.Paper002.finitePolars
+#print axioms HackingMath.Paper002.finiteSaturated
+#print axioms HackingMath.Paper002.finiteCubic
+#print axioms HackingMath.Paper002.finiteTheorem3
